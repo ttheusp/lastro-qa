@@ -1,0 +1,59 @@
+package qa.framework.tools.qabench;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/** Um cenário da bateria (benchmark/cenarios/*.yaml, ADR-0016 seção 2). */
+public record Cenario(
+        String id,
+        int n,
+        double tetoUsdPorEtapa,
+        List<String> ferramentas,
+        List<Etapa> etapas,
+        List<String> removerDaCopia,
+        List<Substituicao> substituirNaCopia,
+        List<Pattern> marcadoresProibidos) {
+
+    public record Etapa(String skill, String prompt, List<String> saidas) { }
+
+    public record Substituicao(Pattern regex, String por) { }
+
+    public static Cenario read(Path file) {
+        try {
+            JsonNode root = YAMLMapper.builder().build().readTree(Files.readString(file));
+            var etapas = new ArrayList<Etapa>();
+            for (JsonNode e : root.path("etapas")) {
+                etapas.add(new Etapa(e.path("skill").asString(), e.path("prompt").asString().strip(), texts(e.path("saidas"))));
+            }
+            var subs = new ArrayList<Substituicao>();
+            for (JsonNode s : root.path("substituir_na_copia")) {
+                subs.add(new Substituicao(Pattern.compile(s.path("regex").asString()), s.path("por").asString("")));
+            }
+            var marcadores = new ArrayList<Pattern>();
+            for (String m : texts(root.path("marcadores_proibidos"))) {
+                marcadores.add(Pattern.compile(m));
+            }
+            if (etapas.isEmpty()) {
+                throw new IllegalArgumentException(file + ": o cenário não tem etapas");
+            }
+            return new Cenario(root.path("id").asString(), root.path("n").asInt(3), root.path("teto_usd_por_etapa").asDouble(3.0),
+                    texts(root.path("ferramentas")), etapas, texts(root.path("remover_da_copia")), subs, marcadores);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Falha ao ler o cenário " + file, e);
+        }
+    }
+
+    private static List<String> texts(JsonNode array) {
+        var list = new ArrayList<String>();
+        array.forEach(n -> list.add(n.asString()));
+        return list;
+    }
+}

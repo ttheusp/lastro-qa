@@ -1,0 +1,5 @@
+# Ambiente local: o {{componente}} rodando na máquina do dev (bootRun) ou no docker compose do time.
+ambiente:
+  nome: local
+  api-base-url: http://localhost:8080
+  kafka-bootstrap-servers: localhost:9092

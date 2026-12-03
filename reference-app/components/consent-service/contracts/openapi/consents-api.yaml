@@ -1,0 +1,120 @@
+openapi: 3.1.0
+info:
+  title: consents-api
+  version: 1.0.0
+  description: API de consentimentos de pagamento (fictícia). Contrato do produtor consent-service (ADR-0008).
+servers:
+  - url: http://localhost:8081
+paths:
+  /consents:
+    post:
+      operationId: createConsent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateConsentRequest' }
+      responses:
+        '201':
+          description: Consentimento criado, aguardando autorização.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consent' }
+        '400': { $ref: '#/components/responses/Error' }
+  /consents/{id}:
+    get:
+      operationId: getConsent
+      parameters: [ { $ref: '#/components/parameters/ConsentId' } ]
+      responses:
+        '200':
+          description: Consentimento.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consent' }
+        '404': { $ref: '#/components/responses/Error' }
+  /consents/{id}/authorise:
+    post:
+      operationId: authoriseConsent
+      parameters: [ { $ref: '#/components/parameters/ConsentId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/ConsentOk' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /consents/{id}/reject:
+    post:
+      operationId: rejectConsent
+      parameters: [ { $ref: '#/components/parameters/ConsentId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/ConsentOk' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /consents/{id}/revoke:
+    post:
+      operationId: revokeConsent
+      parameters: [ { $ref: '#/components/parameters/ConsentId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/ConsentOk' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+components:
+  parameters:
+    ConsentId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    ConsentOk:
+      description: Consentimento depois da transição.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Consent' }
+    Error:
+      description: Erro.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Amount:
+      type: string
+      pattern: '^\d{1,16}\.\d{2}$'
+      examples: ['1000.00']
+    CreateConsentRequest:
+      type: object
+      additionalProperties: false
+      required: [type, maxAmountPerPayment, expirationDateTime]
+      properties:
+        type: { enum: [SINGLE, RECURRING] }
+        maxAmountPerPayment: { $ref: '#/components/schemas/Amount' }
+        expirationDateTime: { type: string, format: date-time }
+    Consent:
+      type: object
+      additionalProperties: false
+      required: [consentId, type, status, maxAmountPerPayment, expirationDateTime, createdAt, updatedAt]
+      properties:
+        consentId: { type: string, format: uuid }
+        type: { enum: [SINGLE, RECURRING] }
+        status: { enum: [AWAITING_AUTHORISATION, AUTHORISED, REJECTED, REVOKED, EXPIRED, CONSUMED] }
+        maxAmountPerPayment: { $ref: '#/components/schemas/Amount' }
+        expirationDateTime: { type: string, format: date-time, pattern: 'Z$' }
+        createdAt: { type: string, format: date-time, pattern: 'Z$' }
+        updatedAt: { type: string, format: date-time, pattern: 'Z$' }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [timestamp, code, message, error, details]
+      properties:
+        timestamp: { type: string, format: date-time, pattern: 'Z$' }
+        code:
+          enum: [CONSENT_NOT_FOUND, INVALID_STATUS_TRANSITION, INVALID_REQUEST]
+        message: { type: string, minLength: 1 }
+        error: { type: string, minLength: 1, description: 'Frase do status HTTP.' }
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [reference, message]
+            properties:
+              reference: { type: string, minLength: 1, description: 'Caminho do campo (ex.: creditor.account).' }
+              message: { type: string, minLength: 1 }

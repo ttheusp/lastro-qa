@@ -1,0 +1,118 @@
+# 01. Primeiro uso: instalar num repositório e conferir na IDE
+
+Vale para qualquer repositório: componente existente, componente novo ou projeto de teste. As diferenças de cada caso estão nos guias [02](02-componente-existente.md), [03](03-componente-novo.md) e [04](04-projeto-de-teste-do-ambiente-integrado.md). Faça este primeiro.
+
+**Pré-requisitos:**
+
+- o framework já está no GitLab da empresa ([00](00-levar-para-a-empresa.md));
+- a máquina tem JDK 21 e Git;
+- qualquer mantenedor do repositório pode instalar.
+
+## 1. Escolher alvos e packs
+
+**Alvos** (`--alvos`): os agentes que o time usa. O framework gera os arquivos que cada um lê.
+
+| Valor | Quando usar |
+|---|---|
+| `copilot` | GitHub Copilot no IntelliJ ou no VS Code. **É o padrão do piloto** |
+| `copilot,claude` | Alguém do time também usa o Claude Code. As skills vão para `.claude/skills/`, que o Copilot também lê |
+| `codex` | Só se um time pedir. Não foi validado |
+
+**Packs** (`--packs`): as tecnologias do repositório. Cada pack traz padrões que as skills aplicam.
+
+| Pack | Use quando | Precisa de |
+|---|---|---|
+| `java-spring` | Todo componente Java + Spring (base dos demais) | — |
+| `rest-api` | Expõe ou consome API REST | `java-spring` |
+| `kafka` | Produz ou consome eventos Kafka | `java-spring`, `rest-api` |
+| `postgresql` | Usa PostgreSQL | `java-spring` |
+| `oracle`, `mongodb`, `redis` | Usa o banco correspondente | `java-spring` |
+
+Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O kit tem infra de teste (Testcontainers × embedded) para PostgreSQL e Kafka. Para Oracle, MongoDB e Redis, o pack traz os padrões, mas o teste integrado usa a infra que o time já tem.
+
+**Extras** (`--extras`, opcional):
+
+| Extra | O que é |
+|---|---|
+| `agentes` (padrão) | Agent `qa-revisor`, um revisor só de leitura para o code review da suíte |
+| `hooks` | Bloqueia o agente quando ele tenta gravar `Thread.sleep` num teste. **No Copilot, hooks estão em preview, e no IntelliJ não foram validados.** Deixe para depois do piloto |
+
+## 2. Instalar
+
+Baixe o framework uma vez, numa pasta ao lado dos seus repositórios:
+
+```powershell
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+```
+
+Na raiz do repositório do time, numa branch nova:
+
+```powershell
+git switch -c adota-qa-framework
+```
+
+```powershell
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+```
+
+Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0` com as credenciais do Git que você já usa.
+
+Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--pacote` ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)).
+
+### O que aparece no repositório
+
+| Arquivo ou pasta | O que é | De quem é |
+|---|---|---|
+| `AGENTS.md` | O núcleo do framework, entre `<!-- qa-framework:begin -->` e `<!-- qa-framework:end -->`. O Copilot lê sozinho | **Só o bloco** é do framework. O resto do arquivo é do time |
+| `.github/instructions/qa-codigo-de-teste-java.instructions.md` | Regras do código de teste Java, aplicadas só aos arquivos de teste | Framework |
+| `.github/skills/qa-*/` | As 10 skills do ciclo | Framework |
+| `.github/agents/qa-revisor.agent.md` | O revisor só de leitura (extra `agentes`) | Framework |
+| `.qa/qa-framework.properties` | O **manifesto**: versão, fonte, alvos, packs. Editável: depois de mudar, rode `update` | Time |
+| `.qa/qa-framework.lock` | O sha256 de cada arquivo gerenciado, para detectar edição à mão | Framework |
+| `.qa/bin/QaSync.java` | A própria CLI, para `update` e `check` sem baixar nada | Framework |
+| `.qa/kit/` | O kit de teste como código-fonte: evidência, infra, Kafka | Framework |
+| `.qa/local/regras.md`, `.qa/local/excecoes.md` | Convenções do time e exceções aos inegociáveis. O framework **nunca** mexe aqui depois de criar | Time |
+
+**Arquivo do framework não se edita à mão.** O `check` e o CI acusam a diferença, e o `update` se recusa a sobrescrever sem `--forcar`. Para personalizar, use `.qa/local/` ([07](07-manter-e-atualizar.md)).
+
+### Commit e MR
+
+Comite **tudo** o que o `init` criou, inclusive `.qa/kit/` e o lock, num MR próprio:
+
+```powershell
+git add -A; git commit -m "Adota qa-framework 1.0.0"
+```
+
+Título sugerido: **"Adota qa-framework 1.0.0"**. O time revisa o que entrou antes de passar a usar.
+
+## 3. Conferir na IDE
+
+1. Abra o repositório no IntelliJ e o chat do Copilot, em **modo agente** (*Agent*). Não há configuração: o Copilot lê o `AGENTS.md` sozinho.
+2. **Pergunta de sanidade:** "quais regras de QA você segue neste repositório?". A resposta tem que citar o **qa-framework**, os inegociáveis (por exemplo: plano aprovado antes do código, sem espera fixa, asserção completa) e as skills `qa-*`.
+3. Digite `/qa-` no chat. As 10 skills aparecem na lista.
+
+| O que aconteceu | O que fazer |
+|---|---|
+| A resposta não cita o qa-framework | O plugin pode ser antigo e não ler o `AGENTS.md`. Atualize o plugin, ou use o modo de compatibilidade: `copilot.instrucoes=copilot-instructions` no manifesto e `update`. O núcleo passa a ir para `.github/copilot-instructions.md` |
+| `/qa-` não lista as skills | Versão do plugin sem skills, ou política da organização. **O essencial continua funcionando:** peça em linguagem natural ("analise os requisitos desta história com o qa-framework"). O núcleo tem o roteiro das etapas |
+
+## 4. Primeiro comando
+
+Pegue uma história do sprint, de preferência uma pequena, e rode:
+
+```text
+/qa-analise-requisitos PROJ-123
+```
+
+- **Com o MCP do Jira:** o agente lê a história sozinho.
+- **Sem MCP:** cole a história (Regras, Critérios de aceite e Definições técnicas) na mesma mensagem.
+
+O agente grava `qa/historias/PROJ-123/analise.md` com:
+
+- as regras e os critérios numerados (`REGRA-n`, `CA-n`);
+- as ambiguidades;
+- as lacunas;
+- os requisitos não funcionais esquecidos;
+- as perguntas para o refinamento, com quem deve responder cada uma.
+
+Daqui em diante, siga o [ciclo da história](06-ciclo-da-historia.md).

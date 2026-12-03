@@ -1,0 +1,126 @@
+# Changelog
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)).
+
+## [1.0.0] - 2026-12-02
+
+Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026. Os times instalam pela tag `v1.0.0` ([docs/uso](docs/uso/README.md)). Os artefatos das histórias da aplicação de referência (`qa/historias/`) continuam marcados com a versão `0.1.0`, com que foram produzidos.
+
+### Núcleo, regras e conhecimento (Fase 2)
+
+- Núcleo sempre presente no `AGENTS.md`.
+- Regras de código de teste Java aplicadas por caminho.
+- Princípios:
+  - camadas de teste;
+  - técnicas de design;
+  - Zephyr;
+  - rastreabilidade;
+  - evidências;
+  - garantias de confiança.
+- Checklists:
+  - riscos sistêmicos;
+  - performance;
+  - revisão da suíte (com severidade: parametrização que falta e camada errada sem outra cobertura são bloqueantes).
+- Exemplos bons e ruins.
+- Packs: `java-spring`, `rest-api`, `kafka`, `postgresql`, `oracle`, `mongodb`, `redis`.
+
+### Skills (Fase 4)
+
+- As 10 skills do ciclo:
+  - `qa-analise-requisitos`;
+  - `qa-analise-risco`;
+  - `qa-estrategia-testes`;
+  - `qa-design-casos`;
+  - `qa-automacao`;
+  - `qa-evidencias`;
+  - `qa-relatorio`;
+  - `qa-revisao-suite`;
+  - `qa-refatoracao-testes`;
+  - `qa-mapa-sistema`.
+- Todas foram validadas às cegas na aplicação de referência, com Opus e com Sonnet, por um executor separado de quem constrói.
+- Os exemplos dentro das skills vêm de outro domínio, para não contaminar a validação.
+
+### Kit de teste (Fase 4)
+
+- `kit-evidence`: modelo canônico de evidência ([ADR-0011](docs/adr/0011-modelo-de-evidencia.md)), integração com JUnit 5 e TestNG, e TCK.
+- `kit-infra`:
+  - Testcontainers × embedded, com o modo escolhido por `qa.infra.mode` ([ADR-0010](docs/adr/0010-testcontainers-e-embedded.md));
+  - falha de rede (Toxiproxy);
+  - `kit-postgresql`.
+- `kit-kafka`: porta `EventStreamTestSupport` com TCK ([ADR-0009](docs/adr/0009-kafka-em-testes.md)).
+
+### Ferramentas e CI (Fase 4)
+
+- `tools/test-lint`: lint estático das proibições da seção 6.9 do briefing.
+- `tools/evidence`: validação de evidências e matriz de rastreabilidade plano × evidências.
+- `tools/contracts`: contratos de eventos por JSON Schema e compatibilidade com a última tag. Campo opcional novo em objeto fechado é **erro** (CC-10).
+- `tools/system-map`:
+  - validação e renderização do mapa do sistema;
+  - extrator do código (`ComponentFacts`);
+  - regra de drift MAPA-008.
+- Template de CI do GitLab, com os gates:
+  - lint;
+  - plano aprovado;
+  - evidências;
+  - contratos;
+  - seleção de jornadas E2E pelo mapa.
+- Mutação incremental: PIT só nas classes alteradas no MR.
+
+### Distribuição e adaptadores (Fase 5)
+
+- `tools/qa-build`:
+  - gera `dist/` para Copilot, Claude Code e Codex a partir da fonte única ([ADR-0001](docs/adr/0001-fonte-unica-e-adaptadores.md));
+  - é determinístico e tem `--verificar` para o CI;
+  - o build falha se o bloco do `AGENTS.md` passar de metade do limite do Codex.
+- `tools/qa-sync`: CLI `init`, `update`, `check` e `diff`, com:
+  - manifesto e lock com sha256;
+  - blocos entre marcadores;
+  - camada N3 (`.qa/local/`) intocada;
+  - conflito que interrompe a gravação inteira;
+  - validação de dependências entre packs;
+  - complemento interno (overlay, [ADR-0005](docs/adr/0005-complemento-interno-overlay.md));
+  - fonte por pasta local ou por tag git.
+- **Perfis do `init`** (`api` e `projeto-de-teste`):
+  - esqueleto de build com source sets por camada, `testFixtures`, kit e mutação;
+  - build-logic e catálogo de versões gerenciados em `.qa/`;
+  - o esqueleto só é criado em repositório sem build;
+  - o `projeto-de-teste` usa Spring para a configuração por ambiente (`application-<ambiente>.yml`, escolhido por `-Pambiente`), com RestAssured, JsonUnit, validador de JSON Schema, Awaitility e o kit.
+- **Repositório Maven trocável** (`qaMavenUrl`, `qaMavenUsuario`, `qaMavenSenha`, pelo `~/.gradle/gradle.properties` ou por `ORG_GRADLE_PROJECT_*` no CI): o kit, o build-logic, os perfis e as ferramentas trocam o Maven Central pelo proxy da empresa sem editar arquivo gerenciado.
+- Propriedades `qa.infra.*` repassadas aos testes (imagens Docker e modo da infra por `-P`).
+- Extras opcionais nos três agentes:
+  - agent `qa-revisor`, só de leitura;
+  - hook `QaGuard`, que bloqueia espera fixa em teste, salvo com exceção registrada.
+- CI:
+  - job `qa-framework:check` (drift) no template dos times;
+  - template `qa-api-test.gitlab-ci.yml` para o projeto do ambiente integrado, e o job oculto `.qa-api-test-disparo` no template do componente, que dispara a suíte depois do deploy em uat;
+  - CI do próprio framework (testes das ferramentas, `dist/` atualizado, kit).
+- Bateria de validação contínua das skills ([ADR-0016](docs/adr/0016-validacao-continua-do-framework.md)):
+  - gabarito em YAML;
+  - checagem de pistas no framework;
+  - executor headless com Claude Code.
+
+### Documentação de uso
+
+- [docs/uso/](docs/uso/README.md): levar o framework para a empresa (o que levar, onde hospedar, rede), primeiro uso, componente existente, componente novo, projeto de teste do ambiente integrado, testes locais, ciclo da história, manter e atualizar, problemas comuns.
+
+### Corrigido
+
+- O `qa:lint-testes` analisava o código do framework instalado em `.qa/` (o kit). Agora ignora esse caminho.
+- No Windows, o `QaSync` com `--fonte` por URL (`https://...`) quebrava antes de clonar, porque tratava a URL como caminho. Agora a URL é reconhecida primeiro, e um teste instala por URL a partir de uma tag.
+
+- A mutação incremental rodava os testes que o `check` exclui (quarentena, `expoe-bug-plantado`) e falhava por "suíte não verde". Agora recebe as mesmas tags excluídas.
+- Avisos de depreciação do Gradle 10 no kit e no build-logic.
+- Termos do gabarito que estavam nos exemplos do framework (8 pistas). Agora vêm de outro domínio, e a checagem de pistas fica sem erros.
+- O N-04 só apontava `.qa/system-map/`. Agora cobre `system-map/` na raiz e o mapa de cada componente em repositório com vários componentes.
+
+### Limitações conhecidas (para o piloto)
+
+- **Nenhum workflow foi executado no Copilot nem no Codex.** O que está provado:
+  - os arquivos seguem a documentação oficial de 02/12/2026;
+  - o `QaSync` os instala;
+  - o plugin JetBrains da empresa lê o `AGENTS.md` e as skills.
+
+  A primeira medição no Copilot é o primeiro passo do piloto.
+- A bateria do ADR-0016 rodou só o spike (Haiku 1x, Sonnet 2x). Faltam N=3 no Sonnet e a execução do Opus, e a cota de 5 horas é o gargalo.
+- A fonte git do `QaSync` e os jobs de CI não foram testados contra um GitLab real.
+- Os hooks do Copilot estão em preview.

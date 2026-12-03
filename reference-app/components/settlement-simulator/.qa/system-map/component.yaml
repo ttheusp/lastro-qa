@@ -1,0 +1,27 @@
+apiVersion: qa-framework/system-map/v1
+kind: Component
+metadata:
+  name: settlement-simulator
+  domain: payments
+  team: time-pagamentos
+  description: Simula o arranjo de liquidação externo (fictício). Recebe pedidos por HTTP e informa o resultado por Kafka.
+spec:
+  type: external-simulator
+  responsibilities:
+    - Aceitar pedidos de liquidação
+    - Publicar o resultado da liquidação conforme regras de simulação configuráveis
+  apis:
+    provides:
+      - id: settlement-api
+        type: rest
+        spec: contracts/openapi/settlement-api.yaml
+        operations:
+          - { id: requestSettlement, method: POST, path: /settlements, idempotency: unknown }
+  topics:
+    produces:
+      - name: settlement.result.v1
+        key: paymentId
+        schema: contracts/events/settlement.result.v1.schema.json
+        ordering: per-key
+        delivery: at-least-once
+        headers: [eventId]

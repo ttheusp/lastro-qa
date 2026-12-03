@@ -1,0 +1,40 @@
+apiVersion: qa-framework/system-map/v1
+kind: Component
+metadata:
+  name: payment-status-processor
+  domain: payments
+  team: time-pagamentos
+  description: Aplica no pagamento o resultado de liquidação informado pelo arranjo.
+spec:
+  type: consumer
+  responsibilities:
+    - Atualizar o status do pagamento conforme o resultado da liquidação
+    - Publicar a mudança de status do pagamento
+  entityAccess:
+    - entity: Payment
+      mode: write
+      fields: [status, statusReason, settledAt, updatedAt]
+      transitions: ["PENDING_SETTLEMENT->SETTLED", "PENDING_SETTLEMENT->REJECTED"]
+      via: "topic:settlement.result.v1"
+      notes: Escreve diretamente no payments-db (store do payment-initiation-service).
+  topics:
+    consumes:
+      - name: settlement.result.v1
+        group: payment-status-processor
+        idempotency: none
+        assumesOrdering: unknown
+        retry: "2 novas tentativas com 1 s de intervalo (FixedBackOff(1000, 2)); depois, a DLQ na mesma partição"
+        dlq: settlement.result.v1.dlq
+        notes: >-
+          Fatos do código, incorporados em 02/12/2026 (SO-01, aprovado pelo mantenedor).
+          idempotency none: o eventId do resultado não é usado; repetir o evento refaz o UPDATE e publica outro
+          payments.status-changed.v1 com um eventId novo (SettlementResultListener.java:34-44).
+          retry/dlq: DefaultErrorHandler com DeadLetterPublishingRecoverer (PaymentStatusProcessorApplication.java:38-41).
+    produces:
+      - name: payments.status-changed.v1
+        key: paymentId
+        schema: ../payment-initiation-service/contracts/events/payments.status-changed.v1.schema.json
+        ordering: per-key
+        delivery: at-least-once
+        headers: [eventId, eventType, eventVersion]
+        notes: Mesmo tópico (e mesmo contrato, mantido no payment-initiation-service) também produzido pelo payment-initiation-service.

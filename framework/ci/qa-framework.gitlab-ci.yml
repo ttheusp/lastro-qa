@@ -1,0 +1,199 @@
+# Template de CI do qa-framework v1.0.0 (Fase 4): os quality gates da arquitetura (docs/01-arquitetura.md, seção 9).
+#
+# Uso no .gitlab-ci.yml do componente (o repositório do framework fica no GitLab corporativo, ADR-0004):
+#
+#   include:
+#     - project: '<grupo>/qa-framework'
+#       ref: 'v1.0.0'
+#       file: '/framework/ci/qa-framework.gitlab-ci.yml'
+#   variables:
+#     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'   # clone das ferramentas na mesma tag
+#     QA_FRAMEWORK_REF: 'v1.0.0'
+#
+# Os jobs ficam no stage "test" (existe por padrão no GitLab) e usam "needs" para a ordem. Nenhum job escreve fora
+# do pipeline: os relatórios saem como artefatos.
+#
+# | Job                  | Gate                                                        | Bloqueia?                    |
+# |----------------------|-------------------------------------------------------------|------------------------------|
+# | qa-framework:check   | Arquivos do framework sem drift e na versão do manifesto (ADR-0004) | sim (drift); versão nova só avisa |
+# | qa:lint-testes       | Proibições da seção 6.9 detectáveis de forma estática (QL)  | sim (ERRO)                   |
+# | qa:mapa-sistema      | Mapa do sistema: schema + regras MAPA, drift código × mapa  | sim (ERRO)                   |
+# | qa:contratos         | Exemplos dos JSON Schemas dos eventos válidos (ADR-0008)    | sim                          |
+# | qa:compat-contratos  | Contratos compatíveis com a última tag (ADR-0008, item 5)   | sim (ERRO; MAJOR nova aceita)|
+# | qa:testes            | unitário → integrado → funcional, SEMPRE com containers     | sim                          |
+# | qa:evidencias        | Evidências conforme o modelo (EV) + matriz de rastreabilidade | sim (ERRO)                 |
+# | qa:plano-aprovado    | Teste de história só com o plano aprovado (ADR-0015, N-01)  | sim (só em MR)               |
+# | qa:mutacao           | PIT só nas classes alteradas no MR                          | não, até calibrar no piloto  |
+
+variables:
+  # Onde estão as ferramentas do framework (tools/). Vazio = clonar QA_FRAMEWORK_REPO na QA_FRAMEWORK_REF.
+  QA_FRAMEWORK_DIR: ""
+  QA_FRAMEWORK_REPO: ""
+  QA_FRAMEWORK_REF: "v1.0.0"
+  # Pasta da aplicação dentro do repositório (raiz = ".").
+  QA_APP_DIR: "."
+  # Caminhos relativos a QA_APP_DIR, separados por espaço.
+  QA_TEST_SOURCES: "."                                   # o lint analisa os .java fora de src/main
+  QA_SYSTEM_MAP_PATHS: ".qa/system-map"                  # fragmento + snapshot do domínio (.qa/system-map/dominio)
+  QA_COMPONENT_DIRS: "."                                 # pastas de componente de onde o extrator lê os fatos (MAPA-008)
+  QA_CONTRACT_SCHEMAS: "contracts/events/*.schema.json"
+  QA_CONTRACT_DIRS: "contracts"                          # OpenAPI e JSON Schemas comparados com a última tag
+  QA_PLANS: "qa/historias/*/plano.md"
+  QA_STORIES_DIR: "qa/historias"
+  QA_EXCEPTIONS_FILE: ".qa/local/excecoes.md"
+  # Mutação: limite mínimo do score nas classes alteradas (0 = só relatório, até calibrar no piloto).
+  QA_MUTATION_THRESHOLD: "0"
+  # Imagem com JDK 21 (as ferramentas e o Gradle do componente precisam dele).
+  QA_JDK_IMAGE: "eclipse-temurin:21-jdk"
+  # Testcontainers no runner: Docker-in-Docker por padrão. Se o runner monta o socket do Docker, sobrescreva
+  # DOCKER_HOST e remova o service no job qa:testes do componente.
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+  TESTCONTAINERS_HOST_OVERRIDE: "docker"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+
+.qa-base:
+  image: $QA_JDK_IMAGE
+  stage: test
+  cache:
+    key: qa-gradle
+    paths: [.gradle-home/caches/, .gradle-home/wrapper/]
+  before_script:
+    # A imagem precisa de JDK 21 e git. Se a imagem da empresa já tiver git, a linha abaixo não faz nada.
+    - command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq git >/dev/null)
+    - |
+      if [ -z "$QA_FRAMEWORK_DIR" ]; then
+        if [ -z "$QA_FRAMEWORK_REPO" ]; then echo "Defina QA_FRAMEWORK_DIR ou QA_FRAMEWORK_REPO"; exit 2; fi
+        git clone --quiet --depth 1 --branch "$QA_FRAMEWORK_REF" "$QA_FRAMEWORK_REPO" /tmp/qa-framework
+        export QA_FRAMEWORK_DIR=/tmp/qa-framework
+      fi
+    - export QA_TOOLS="$QA_FRAMEWORK_DIR/tools/gradlew -p $QA_FRAMEWORK_DIR/tools -q"
+    - export QA_APP="$CI_PROJECT_DIR/$QA_APP_DIR"
+    - chmod +x "$QA_FRAMEWORK_DIR/tools/gradlew" "$QA_APP/gradlew" 2>/dev/null || true
+
+# Drift dos arquivos do framework no repositório (ADR-0004): arquivo gerenciado editado à mão, faltando ou sobrando.
+# Usa a CLI que o próprio sync instalou (.qa/bin/QaSync.java). Para clonar a fonte do manifesto, usa o CI_JOB_TOKEN
+# (o projeto do framework precisa permitir o acesso do token deste projeto). Versão mais nova disponível só avisa.
+qa-framework:check:
+  image: $QA_JDK_IMAGE
+  stage: test
+  needs: []
+  before_script:
+    - command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq git >/dev/null)
+    - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/".insteadOf "https://${CI_SERVER_HOST}/"
+  script:
+    - java "$CI_PROJECT_DIR/$QA_APP_DIR/.qa/bin/QaSync.java" check --repo "$CI_PROJECT_DIR/$QA_APP_DIR"
+
+# Proibições 6.9 que uma ferramenta verifica (Thread.sleep, asserção que sempre passa, @Disabled sem motivo,
+# catch que engole...). Exceção só com ID registrado em .qa/local/excecoes.md (comentário qa-excecao: EXC-n).
+qa:lint-testes:
+  extends: .qa-base
+  needs: []
+  script:
+    - SOURCES=""; for p in $QA_TEST_SOURCES; do SOURCES="$SOURCES $QA_APP/$p"; done
+    - $QA_TOOLS :test-lint:run --args="check --excecoes $QA_APP/$QA_EXCEPTIONS_FILE $SOURCES"
+
+qa:mapa-sistema:
+  extends: .qa-base
+  needs: []
+  script:
+    - PATHS=""; for p in $QA_SYSTEM_MAP_PATHS; do [ -e "$QA_APP/$p" ] && PATHS="$PATHS $QA_APP/$p"; done
+    # Sem mapa: aviso (amarelo), não erro. A skill qa-mapa-sistema cria o fragmento (N-04).
+    - if [ -z "$PATHS" ]; then echo "AVISO: mapa do sistema não encontrado em $QA_SYSTEM_MAP_PATHS"; exit 3; fi
+    # Fatos do código (ComponentFacts) gerados a cada pipeline, nunca versionados à mão: com eles, a MAPA-008 (drift) roda.
+    - for d in $QA_COMPONENT_DIRS; do $QA_TOOLS :system-map:run --args="extract --out $CI_PROJECT_DIR/qa-reports/fatos/$(basename "$(cd "$QA_APP/$d" && pwd)")/component.generated.yaml $QA_APP/$d"; done
+    - $QA_TOOLS :system-map:run --args="render --schema $QA_FRAMEWORK_DIR/framework/schemas/system-map.schema.json --out $CI_PROJECT_DIR/qa-reports/mapa-gerado.md $PATHS $CI_PROJECT_DIR/qa-reports/fatos"
+  allow_failure:
+    exit_codes: [3]
+  artifacts:
+    when: always
+    paths: [qa-reports/mapa-gerado.md, qa-reports/fatos/]
+
+qa:contratos:
+  extends: .qa-base
+  needs: []
+  script:
+    - SCHEMAS=$(cd "$QA_APP" && ls $QA_CONTRACT_SCHEMAS 2>/dev/null | sed "s|^|$QA_APP/|" | tr '\n' ' ')
+    - if [ -z "$SCHEMAS" ]; then echo "Nenhum schema de evento em $QA_CONTRACT_SCHEMAS"; exit 0; fi
+    - $QA_TOOLS :contracts:run --args="examples $SCHEMAS"
+
+# ADR-0008, item 5: remover campo, estreitar tipo, campo obrigatório novo ou enum alterado em relação à ÚLTIMA TAG
+# é quebra: exige v<N> novo (tópico ou caminho) ou MAJOR do contrato (info.version do OpenAPI). Sem tag: nada a comparar.
+qa:compat-contratos:
+  extends: .qa-base
+  needs: []
+  variables:
+    GIT_DEPTH: "0"            # histórico e tags completos: a última tag precisa estar no clone
+  script:
+    - git fetch --tags --quiet || true
+    - DIRS=""; for p in $QA_CONTRACT_DIRS; do [ -e "$QA_APP/$p" ] && DIRS="$DIRS $QA_APP/$p"; done
+    - if [ -z "$DIRS" ]; then echo "Nenhum contrato em $QA_CONTRACT_DIRS"; exit 0; fi
+    - $QA_TOOLS :contracts:run --args="compat --ref ultima-tag $DIRS"
+
+# CI=true faz o kit usar SEMPRE Testcontainers (ADR-0010): nada de embedded no pipeline.
+qa:testes:
+  extends: .qa-base
+  needs: []
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    CI: "true"
+  script:
+    - cd "$QA_APP" && ./gradlew check --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: [$QA_APP_DIR/**/build/test-results/**/TEST-*.xml]
+    paths:
+      - $QA_APP_DIR/**/build/qa-evidences/
+      - $QA_APP_DIR/**/build/reports/tests/
+
+qa:evidencias:
+  extends: .qa-base
+  needs: [qa:testes]
+  script:
+    - $QA_TOOLS :evidence:run --args="check $QA_APP"
+    - PLANS=""; for p in $(cd "$QA_APP" && ls $QA_PLANS 2>/dev/null); do PLANS="$PLANS --plano $QA_APP/$p"; done
+    - $QA_TOOLS :evidence:run --args="matrix $PLANS --out $CI_PROJECT_DIR/qa-reports/matriz.md --json $CI_PROJECT_DIR/qa-reports/matriz.json $QA_APP"
+  artifacts:
+    when: always
+    paths: [qa-reports/]
+
+# ADR-0015 / N-01: teste novo ou alterado com @QaEvidence(historia = X) exige qa/historias/X/plano.md com
+# status: aprovado NA BRANCH DE DESTINO (o MR de plano já foi aceito).
+qa:plano-aprovado:
+  extends: .qa-base
+  needs: []
+  script:
+    - git fetch --quiet origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - CHANGED=$(git diff --name-only --diff-filter=AM "$CI_MERGE_REQUEST_DIFF_BASE_SHA"...HEAD -- "$QA_APP_DIR" | grep '\.java$' | grep -v '/src/main/' | sed "s|^|$CI_PROJECT_DIR/|" | tr '\n' ' ')
+    - if [ -z "$CHANGED" ]; then echo "Nenhum teste novo ou alterado no MR"; exit 0; fi
+    - $QA_TOOLS :evidence:run --args="gate-plano --historias $QA_APP/$QA_STORIES_DIR --ref origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME $CHANGED"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# Lado do componente do projeto de ambiente integrado (qa-api-test.gitlab-ci.yml): depois do deploy em uat, dispara a
+# suíte do <componente>-api-test e espera o resultado. Uso: extends + needs no job de deploy do time + QA_API_TEST_PROJETO.
+.qa-api-test-disparo:
+  stage: deploy
+  trigger:
+    project: $QA_API_TEST_PROJETO
+    strategy: depend
+  variables:
+    QA_AMBIENTE: "uat"
+    QA_COMPONENTE_PIPELINE: $CI_PIPELINE_URL
+
+# PIT só nas classes de produção alteradas no MR (task do build-logic do pack java-spring). Sem classe alterada,
+# o job termina sem mutar nada.
+qa:mutacao:
+  extends: .qa-base
+  needs: []
+  script:
+    - cd "$QA_APP" && ./gradlew mutacaoAlterada --no-daemon -Pqa.mutacao.base="$CI_MERGE_REQUEST_DIFF_BASE_SHA" -Pqa.mutacao.limite="$QA_MUTATION_THRESHOLD"
+  artifacts:
+    when: always
+    paths: [$QA_APP_DIR/**/build/reports/pitest/]
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"

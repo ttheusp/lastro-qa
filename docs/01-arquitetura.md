@@ -1,0 +1,129 @@
+# Arquitetura do framework
+
+> Status: **proposta da Fase 1, aguardando aprovação.** Cada decisão está justificada no ADR indicado. A pesquisa de base está em [docs/pesquisa/](pesquisa/).
+
+## 1. Visão geral
+
+O framework tem três partes, todas versionadas juntas neste repositório:
+
+1. **Conhecimento:** princípios, padrões e checklists da seção 6, escritos como instruções para agentes.
+2. **Workflows:** uma skill por etapa do ciclo de qualidade (seção 11), com templates e pontos de aprovação.
+3. **Kit:** código Java mínimo para o que o texto não resolve sozinho: a troca entre Testcontainers e embedded, as portas de Kafka e de evidência e as suítes de conformidade (TCK).
+
+Tudo nasce numa **fonte única neutra** (`framework/`). **Adaptadores** geram os arquivos no formato de cada agente (`dist/<agente>/`). Uma **CLI de sincronização** copia esses arquivos para o repositório de cada componente, na versão fixada por ele.
+
+```mermaid
+flowchart LR
+  subgraph FW["Repositório do framework (público para a empresa, sem nada interno)"]
+    SRC["framework/<br/>núcleo · packs · skills · templates · kit · schemas"]
+    AD["adapters/<br/>copilot · claude · codex"]
+    DIST["dist/&lt;agente&gt;/<br/>(gerado e versionado)"]
+    SRC --> AD --> DIST
+  end
+  subgraph INT["Overlay interno (GitLab corporativo)"]
+    OV["packs e adaptadores das libs internas<br/>mapas reais dos domínios"]
+  end
+  subgraph COMP["Repositório de um componente"]
+    MAN[".qa/qa-framework.properties<br/>versão · alvos · packs"]
+    FILES["AGENTS.md (bloco gerenciado)<br/>skills qa-* · regras por caminho<br/>.qa/kit · .qa/system-map"]
+    LOCAL[".qa/local/ + conteúdo do time<br/>(camada do repositório)"]
+  end
+  DIST -- "QaSync (tag vX.Y.Z)" --> FILES
+  OV -- "QaSync (2ª fonte)" --> FILES
+  MAN -. define .-> FILES
+  FILES --> AG["Copilot (IntelliJ / VS Code)<br/>Claude Code · Codex"]
+  LOCAL --> AG
+  MCP["MCP opcional<br/>Jira/Confluence · GitLab · Zephyr"] -.-> AG
+```
+
+## 2. Camadas e precedência ([ADR-0002](adr/0002-camadas-e-precedencia.md))
+
+| Camada | Conteúdo | Onde fica no componente | Quem altera |
+|---|---|---|---|
+| **N1 – Núcleo corporativo** | Princípios da seção 6 e regras **inegociáveis** | Bloco gerenciado no `AGENTS.md`, skills `qa-*`, regras por caminho `qa-*` | Só o framework, via sync |
+| **N2 – Packs** | Padrões por tecnologia ou domínio (java-spring, kafka, postgresql, rest-api…), incluindo os packs internos do overlay | Referências dentro das skills, regras por caminho do pack | Só o framework ou o overlay, via sync |
+| **N3 – Repositório** | Convenções do time, exceções registradas, fragmento do mapa do sistema | Conteúdo fora do bloco gerenciado, `.qa/local/`, `.qa/system-map/component.yaml` | O time |
+
+Regra de precedência, que vai escrita no núcleo:
+
+1. Os **inegociáveis de N1** não podem ser relaxados. Um desvio só vale com uma exceção registrada em `.qa/local/excecoes.md`, e o agente cita essa exceção.
+2. Fora dos inegociáveis, **o mais específico vence**: N3 > N2 > N1.
+3. Se dois packs conflitam, o agente **para e pergunta**.
+
+## 3. Mapeamento para os agentes ([ADR-0003](adr/0003-mapeamento-para-formatos-dos-agentes.md))
+
+| Conteúdo canônico | Copilot (IntelliJ e VS Code) | Claude Code | Codex |
+|---|---|---|---|
+| Núcleo sempre presente (curto) | `AGENTS.md` (bloco gerenciado) | `CLAUDE.md` com `@AGENTS.md` | `AGENTS.md` |
+| Regras por caminho | `.github/instructions/qa-*.instructions.md` | `.claude/rules/qa-*.md` | Versão resumida no núcleo |
+| Workflows (skills) | Pasta escolhida pela regra de cobertura mínima (tabela no ADR-0003) | `.claude/skills/qa-*` | `.agents/skills/qa-*` |
+| Conhecimento detalhado | `references/` de cada skill, carregado sob demanda | idem | idem |
+| MCP (opcional) | `.mcp.json` (VS Code). No JetBrains, configuração do usuário | `.mcp.json` | `.codex/config.toml` |
+| Custom agents e hooks | Extra opcional (Fase 5), nunca essencial | idem | idem |
+
+**O essencial cabe no `AGENTS.md`.** Sem skills, o agente ainda conhece os inegociáveis, as camadas, as técnicas e os pontos de aprovação. As skills acrescentam o passo a passo e os templates.
+
+## 4. Workflows (Fase 4)
+
+Uma skill por etapa da seção 11. Os nomes seguem a especificação Agent Skills: minúsculas, sem acento, com prefixo `qa-`.
+
+| # | Skill | Entrada | Saída | Aprovação humana |
+|---|---|---|---|---|
+| 1 | `qa-analise-requisitos` | História (via MCP ou colada) | Ambiguidades, lacunas, RNFs esquecidos, perguntas para o refinamento | — |
+| 2 | `qa-analise-risco` | Saída 1 + mapa do sistema | Riscos (checklists 6.6 e 6.7), impacto × probabilidade | — |
+| 3 | `qa-estrategia-testes` | Saídas 1–2 | Plano por camada, com justificativa (6.1 e 6.2) | **Sim: plano** |
+| 4 | `qa-design-casos` | Plano | Cenários com técnica (6.3), agrupados (6.4), Gherkin para o Zephyr | **Sim: cenários** |
+| 5 | `qa-automacao` | Cenários aprovados | Código por camada (referências por camada dentro da skill) | — |
+| 6 | `qa-evidencias` | Testes | Registro pelo modelo de evidência ([ADR-0011](adr/0011-modelo-de-evidencia.md)) | — |
+| 7 | `qa-relatorio` | Resultados e evidências | Relatório técnico, de negócio e de auditoria | — |
+| 8 | `qa-revisao-suite` | Diff ou suíte | Checklist 6.9, cobertura de requisitos, mutação, performance da suíte, flakiness | **Sim: code review humano** |
+| 9 | `qa-refatoracao-testes` | Testes existentes | Testes refatorados sem perder eficácia | **Sim** |
+| — | `qa-mapa-sistema` | Código do componente | Fragmento do mapa criado ou atualizado ([ADR-0007](adr/0007-mapa-do-sistema.md)) | Revisão no MR |
+
+A rastreabilidade (seção 6.5) atravessa todas as skills. Cada artefato carrega identificadores estáveis: `REGRA-n`, `CA-n`, `RISCO-n`, a técnica, a chave do Zephyr, o teste e a evidência.
+
+## 5. Kit ([ADR-0009](adr/0009-kafka-em-testes.md), [ADR-0010](adr/0010-testcontainers-e-embedded.md), [ADR-0011](adr/0011-modelo-de-evidencia.md))
+
+O kit é distribuído **como código-fonte**, porque não há publicação de artefatos. Ele vai num *included build* do Gradle em `.qa/kit/` e oferece:
+
+- `@IntegrationTest` e a troca `qa.infra.mode = auto | containers | embedded`, sem duplicar testes;
+- a porta `EventStreamTestSupport` (Kafka), com implementação pública e TCK;
+- a porta `EvidenceRecorder`, com uma implementação simples (JSON + HTML) e TCK;
+- a tarefa de mutação incremental (PIT só nas classes alteradas no MR).
+
+## 6. Distribuição pelo GitLab ([ADR-0004](adr/0004-distribuicao-e-sincronizacao-gitlab.md))
+
+- O framework é versionado por **tags semver** no GitLab. O `dist/` de cada tag é o que vai para os times.
+- A CLI é `java .qa/bin/QaSync.java init|update|check|diff`. Ela só precisa de JDK 21 e git, que todo dev Java já tem.
+- O template de CI entra via `include:` e roda o job `qa-framework:check` (drift dos arquivos gerenciados). Os quality gates chegam nas fases seguintes.
+
+## 7. Complemento interno ([ADR-0005](adr/0005-complemento-interno-overlay.md))
+
+Este repositório não contém nada interno (regra 2.8). O que é interno, como `<lib-kafka-interna>`, a lib do Zephyr, a lib de relatório, a nova lib de evidências, o `<plataforma-interna>` e os mapas reais, entra por um **overlay** num repositório do GitLab corporativo. O overlay implementa as **portas** do kit, e os adaptadores precisam passar no **TCK**. Ele é produzido pelo mantenedor com o **Copilot em modo agente dentro da rede**, usando a skill de mantenedor `qa-complementar-framework`.
+
+## 8. MCP ([ADR-0006](adr/0006-servidores-mcp.md))
+
+- A ordem de adoção no piloto: **Atlassian Rovo MCP** (ler a história), depois **GitLab MCP** (MR, pipeline, artefatos, mapa central) e por último **SmartBear MCP para Zephyr** (criar casos depois da aprovação).
+- Toda skill tem o caminho "sem MCP": o usuário cola o conteúdo.
+- Escrita em sistema externo só acontece **depois de aprovação humana explícita** no próprio workflow.
+
+## 9. Quality gates no CI (planejados)
+
+| Gate | Fase | Bloqueia? | Onde (01/12/2026) |
+|---|---|---|---|
+| Drift dos arquivos gerenciados (`qa-framework:check`) | 5 | Sim | — |
+| Validação do mapa do sistema (schema + referências) | 3 | Sim | job `qa:mapa-sistema` (`tools/system-map`) |
+| Validação de contrato no produtor e compatibilidade com a última tag | 4 | Sim | jobs `qa:contratos` e `qa:compat-contratos` (`tools/contracts examples` e `compat --ref ultima-tag`, regras CC) |
+| Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | job `qa:mutacao` (task `mutacaoAlterada` do build-logic) |
+| Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | job `qa:lint-testes` (`tools/test-lint`, regras QL) |
+| Testes integrados sempre com Testcontainers no CI | 3 | Sim | job `qa:testes` (`CI=true`) |
+| Evidência conforme o modelo + matriz de rastreabilidade | 4 | Sim | job `qa:evidencias` (`tools/evidence`, regras EV) |
+| Teste de história só com o plano aprovado (ADR-0015) | 4 | Sim | job `qa:plano-aprovado` (`tools/evidence gate-plano`) |
+
+O template fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml).
+
+## 10. O que esta arquitetura não decide
+
+- O texto das regras e dos exemplos, que é a Fase 2.
+- O código da aplicação de referência, que é a Fase 3.
+- Os limites numéricos dos gates (mutation score, tempo de suíte), que serão calibrados no piloto (Fase 6).

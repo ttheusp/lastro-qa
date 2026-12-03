@@ -1,0 +1,21 @@
+# Mapeamento do alvo Claude Code – ADR-0001 e ADR-0003.
+alvo: claude
+descricao: Claude Code
+nucleo:
+  agents-md: sim
+  claude-md: sim          # CLAUDE.md com @AGENTS.md: sem ele, o Claude Code não lê o AGENTS.md
+regras:
+  formato: claude-paths
+  destino: .claude/rules/qa-{id}.md
+skills:
+  destino: .claude/skills
+  dispensavel-com: []
+# Extras opcionais (ADR-0003, item 5). O manifesto escolhe quais instalar (extras=agentes,hooks).
+extras:
+  agentes:
+    formato: claude-agent             # tools: Read, Glob, Grep = só leitura
+    destino: .claude/agents/{id}.md
+  hooks:
+    formato: claude-settings
+    destino: .claude/settings.json
+    gerenciado: nao                   # arquivo do time: o sync só cria se não existir; senão, avisa o trecho

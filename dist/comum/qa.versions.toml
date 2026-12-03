@@ -1,0 +1,27 @@
+# Versões das bibliotecas de teste do qa-framework (ADR-0014). Gerenciado pelo QaSync em .qa/qa.versions.toml:
+# não edite. Use no build como o catálogo "qa" (ex.: testImplementation(qa.kit.evidence)).
+# As libs gerenciadas pelo BOM do Spring Boot (JUnit, AssertJ, Mockito, Awaitility, Testcontainers, Kafka, Flyway)
+# não repetem a versão aqui.
+[versions]
+spring-boot = "4.2.0"
+jsonunit = "6.4.1"
+rest-assured = "7.0.0"
+qa-kit = "1.0.0"
+json-schema-validator = "3.0.9"
+wiremock = "3.13.2"
+pitest = "1.30.2"
+pitest-junit5 = "1.2.3"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
+jsonunit-assertj = { module = "net.javacrumbs.json-unit:json-unit-assertj", version.ref = "jsonunit" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+rest-assured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
+wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }
+kit-evidence = { module = "qa.framework.kit:kit-evidence", version.ref = "qa-kit" }
+kit-infra = { module = "qa.framework.kit:kit-infra", version.ref = "qa-kit" }
+kit-postgresql = { module = "qa.framework.kit:kit-postgresql", version.ref = "qa-kit" }
+kit-kafka = { module = "qa.framework.kit:kit-kafka", version.ref = "qa-kit" }
+pitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }
+pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitest-junit5" }

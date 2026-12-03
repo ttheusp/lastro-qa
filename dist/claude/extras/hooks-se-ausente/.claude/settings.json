@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [ { "type": "command", "command": "java \"${CLAUDE_PROJECT_DIR}/.qa/bin/QaGuard.java\" --formato claude", "timeout": 30 } ]
+      }
+    ]
+  }
+}

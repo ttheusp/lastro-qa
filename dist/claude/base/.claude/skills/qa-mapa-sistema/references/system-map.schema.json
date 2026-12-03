@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qa-framework.example.com/schemas/system-map/v1.json",
+  "title": "Mapa do sistema – qa-framework v1",
+  "description": "Valida um documento do mapa do sistema (Domain, Component ou ComponentFacts). Ver docs/03-mapa-do-sistema.md e ADR-0007.",
+  "type": "object",
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "qa-framework/system-map/v1" },
+    "kind": { "enum": ["Domain", "Component", "ComponentFacts"] },
+    "metadata": { "type": "object" },
+    "spec": { "type": "object" }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "Domain" } } }, "then": { "$ref": "#/$defs/domainDoc" } },
+    { "if": { "properties": { "kind": { "const": "Component" } } }, "then": { "$ref": "#/$defs/componentDoc" } },
+    { "if": { "properties": { "kind": { "const": "ComponentFacts" } } }, "then": { "$ref": "#/$defs/factsDoc" } }
+  ],
+
+  "$defs": {
+    "name": {
+      "description": "Identificador kebab-case, único no domínio.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 63
+    },
+    "entityName": {
+      "description": "Nome de entidade em PascalCase.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$"
+    },
+    "stateName": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" },
+    "transitionRef": {
+      "description": "Transição no formato ORIGEM->DESTINO.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*->[A-Z][A-Z0-9_]*$"
+    },
+    "via": {
+      "description": "Meio pelo qual a leitura/escrita acontece. Ex.: 'api:POST /payments', 'topic:settlement.result.v1', 'job:expire-consents', 'manual:backoffice'.",
+      "type": "string",
+      "pattern": "^(api|topic|job|manual):.+$"
+    },
+    "duration": {
+      "description": "Duração ('500ms', '2s') ou 'unknown'.",
+      "type": "string",
+      "pattern": "^([0-9]+(ms|s|m)|unknown)$"
+    },
+    "notes": { "type": "string" },
+
+    "metadataComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "domain", "team", "description"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "domain": { "$ref": "#/$defs/name" },
+        "team": { "type": "string", "minLength": 1 },
+        "repository": { "type": "string" },
+        "description": { "type": "string", "minLength": 1 }
+      }
+    },
+
+    "store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "technology"],
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "technology": { "enum": ["postgresql", "mongodb", "oracle", "redis", "databricks", "other"] },
+        "purpose": { "enum": ["system-of-record", "cache", "read-model", "other"] },
+        "sharedWith": {
+          "description": "Outros componentes que acessam este store diretamente (banco compartilhado).",
+          "type": "array", "items": { "$ref": "#/$defs/name" }, "uniqueItems": true
+        },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+
+    "index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields"],
+      "properties": {
+        "fields": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "unique": { "type": "boolean", "default": false },
+        "reason": { "type": "string" }
+      }
+    },
+
+    "stateMachine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "initial", "states", "transitions"],
+      "properties": {
+        "field": { "type": "string" },
+        "initial": { "$ref": "#/$defs/stateName" },
+        "states": {
+          "description": "Na ordem 'natural' do fluxo. Uma transição para um estado anterior da lista é tratada como regressão (MAPA-004).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "$ref": "#/$defs/stateName" },
+              "final": { "type": "boolean", "default": false },
+              "description": { "type": "string" }
+            }
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "by", "trigger"],
+            "properties": {
+              "from": { "$ref": "#/$defs/stateName" },
+              "to": { "$ref": "#/$defs/stateName" },
+              "by": { "$ref": "#/$defs/name" },
+              "trigger": { "$ref": "#/$defs/via" },
+              "guard": { "description": "Condição em linguagem de negócio. Ex.: 'consentimento AUTHORISED e não expirado'.", "type": "string" },
+              "allowedRegression": { "type": "boolean", "default": false }
+            }
+          }
+        }
+      }
+    },
+
+    "entity": {
+      "description": "Entidade da qual este componente é DONO (fonte da verdade).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "store", "identity", "concurrencyControl"],
+      "properties": {
+        "name": { "$ref": "#/$defs/entityName" },
+        "description": { "type": "string" },
+        "store": { "$ref": "#/$defs/name" },
+        "identity": { "type": "string" },
+        "concurrencyControl": { "enum": ["optimistic-version", "pessimistic-lock", "conditional-update", "none", "unknown"] },
+        "indexes": { "type": "array", "items": { "$ref": "#/$defs/index" } },
+        "stateMachine": { "$ref": "#/$defs/stateMachine" }
+      }
+    },
+
+    "entityAccess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entity", "mode", "via"],
+      "properties": {
+        "entity": { "$ref": "#/$defs/entityName" },
+        "mode": { "enum": ["read", "write", "read-write"] },
+        "fields": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "transitions": { "type": "array", "items": { "$ref": "#/$defs/transitionRef" }, "uniqueItems": true },
+        "via": { "$ref": "#/$defs/via" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+
+    "apiOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "method", "path"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+        "path": { "type": "string", "pattern": "^/" },
+        "idempotency": { "enum": ["idempotency-key", "natural", "none", "unknown"] },
+        "reads": { "type": "array", "items": { "$ref": "#/$defs/entityName" } },
+        "writes": { "type": "array", "items": { "$ref": "#/$defs/entityName" } },
+        "pagination": { "enum": ["cursor", "offset", "none", "unknown"] },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+
+    "apiProvided": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "#/$defs/name" },
+        "type": { "enum": ["rest"] },
+        "spec": { "description": "Caminho no repositório ou URL do OpenAPI.", "type": "string" },
+        "operations": { "type": "array", "items": { "$ref": "#/$defs/apiOperation" } }
+      }
+    },
+
+    "apiConsumed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["component", "api"],
+      "properties": {
+        "component": { "$ref": "#/$defs/name" },
+        "api": { "$ref": "#/$defs/name" },
+        "operations": { "type": "array", "items": { "type": "string" } },
+        "timeout": { "$ref": "#/$defs/duration" },
+        "retries": { "oneOf": [ { "type": "integer", "minimum": 0 }, { "const": "unknown" } ] },
+        "fallback": { "type": "string" }
+      }
+    },
+
+    "topicProduced": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "key"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*$" },
+        "key": { "description": "Chave de particionamento ou 'none'.", "type": "string" },
+        "schema": { "description": "Caminho do JSON Schema do evento (ADR-0008).", "type": "string" },
+        "ordering": { "enum": ["per-key", "none", "unknown"] },
+        "delivery": { "enum": ["at-least-once", "at-most-once", "exactly-once", "unknown"] },
+        "headers": { "type": "array", "items": { "type": "string" } },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+
+    "topicConsumed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "group"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9]+([._-][a-z0-9]+)*$" },
+        "group": { "type": "string" },
+        "idempotency": { "enum": ["dedup-by-event-id", "natural", "none", "unknown"] },
+        "assumesOrdering": { "description": "O consumidor depende da ordem por chave?", "enum": ["yes", "no", "unknown"] },
+        "retry": { "type": "string" },
+        "dlq": { "type": "string" },
+        "notes": { "$ref": "#/$defs/notes" }
+      }
+    },
+
+    "componentSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "responsibilities"],
+      "properties": {
+        "type": { "enum": ["service", "consumer", "job", "gateway", "external-simulator"] },
+        "responsibilities": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "stores": { "type": "array", "items": { "$ref": "#/$defs/store" } },
+        "entities": { "type": "array", "items": { "$ref": "#/$defs/entity" } },
+        "entityAccess": { "type": "array", "items": { "$ref": "#/$defs/entityAccess" } },
+        "apis": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "provides": { "type": "array", "items": { "$ref": "#/$defs/apiProvided" } },
+            "consumes": { "type": "array", "items": { "$ref": "#/$defs/apiConsumed" } }
+          }
+        },
+        "topics": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "produces": { "type": "array", "items": { "$ref": "#/$defs/topicProduced" } },
+            "consumes": { "type": "array", "items": { "$ref": "#/$defs/topicConsumed" } }
+          }
+        }
+      }
+    },
+
+    "componentDoc": {
+      "properties": {
+        "metadata": { "$ref": "#/$defs/metadataComponent" },
+        "spec": { "$ref": "#/$defs/componentSpec" }
+      }
+    },
+
+    "factsDoc": {
+      "description": "Fatos extraídos automaticamente do código e da configuração. Não editar à mão. Só registra O QUE existe; a semântica (ordem, idempotência, concorrência) é declarada no Component.",
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "generatedAt", "generator"],
+          "properties": {
+            "name": { "$ref": "#/$defs/name" },
+            "generatedAt": { "type": "string", "format": "date-time" },
+            "generator": { "type": "string" },
+            "commit": { "type": "string" }
+          }
+        },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "stores": { "type": "array", "items": { "type": "object", "required": ["technology"], "properties": { "technology": { "type": "string" }, "evidence": { "type": "string" } } } },
+            "entities": { "type": "array", "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "evidence": { "type": "string" } } } },
+            "indexes": { "type": "array", "items": { "type": "object", "required": ["entity", "fields"], "properties": { "entity": { "type": "string" }, "fields": { "type": "array", "items": { "type": "string" } }, "evidence": { "type": "string" } } } },
+            "apiOperations": { "type": "array", "items": { "type": "object", "required": ["method", "path"], "properties": { "method": { "type": "string" }, "path": { "type": "string" }, "evidence": { "type": "string" } } } },
+            "httpClients": { "type": "array", "items": { "type": "object", "required": ["target"], "properties": { "target": { "type": "string" }, "evidence": { "type": "string" } } } },
+            "topicsProduced": { "type": "array", "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "evidence": { "type": "string" } } } },
+            "topicsConsumed": { "type": "array", "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "group": { "type": "string" }, "evidence": { "type": "string" } } } }
+          }
+        }
+      }
+    },
+
+    "domainDoc": {
+      "properties": {
+        "metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "description", "owner"],
+          "properties": {
+            "name": { "$ref": "#/$defs/name" },
+            "description": { "type": "string", "minLength": 1 },
+            "owner": { "type": "string", "minLength": 1 }
+          }
+        },
+        "spec": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["components", "journeys"],
+          "properties": {
+            "components": { "type": "array", "items": { "$ref": "#/$defs/name" }, "minItems": 1, "uniqueItems": true },
+            "externalSystems": {
+              "description": "Sistemas fora do domínio (outros domínios ou terceiros) com os quais ele interage.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "description"],
+                "properties": {
+                  "name": { "$ref": "#/$defs/name" },
+                  "description": { "type": "string" },
+                  "topics": { "type": "array", "items": { "type": "string" } },
+                  "apis": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "journeys": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "name", "critical", "owner", "steps"],
+                "properties": {
+                  "id": { "type": "string", "pattern": "^JOR-[0-9]{3}$" },
+                  "name": { "type": "string" },
+                  "critical": { "type": "boolean" },
+                  "owner": { "type": "string" },
+                  "e2eTag": { "description": "Tag JUnit dos testes E2E da jornada (obrigatória quando critical = true; MAPA-010).", "type": "string", "pattern": "^jornada-[a-z0-9-]+$" },
+                  "steps": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["component", "action"],
+                      "properties": {
+                        "component": { "$ref": "#/$defs/name" },
+                        "action": { "$ref": "#/$defs/via" },
+                        "description": { "type": "string" }
+                      }
+                    }
+                  }
+                },
+                "if": { "properties": { "critical": { "const": true } } },
+                "then": { "required": ["e2eTag"] }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

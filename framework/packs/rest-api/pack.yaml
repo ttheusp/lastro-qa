@@ -1,0 +1,7 @@
+id: rest-api
+descricao: Componentes que expõem ou consomem APIs REST com JSON (contrato OpenAPI 3.1).
+versao: 1.0.0
+requer: [java-spring]
+conhecimento: [padroes.md]
+regras: []
+skills: [qa-analise-requisitos, qa-analise-risco, qa-design-casos, qa-automacao, qa-revisao-suite]

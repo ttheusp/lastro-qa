@@ -1,0 +1,125 @@
+{
+  "schemaVersion" : "1.0",
+  "traceability" : {
+    "story" : "PAG-103",
+    "rules" : [ "REGRA-1", "REGRA-4" ],
+    "acceptanceCriteria" : [ "CA-1" ],
+    "risks" : [ ],
+    "technique" : "transicao-estados",
+    "testCase" : null,
+    "test" : {
+      "className" : "com.example.payments.initiation.api.PaymentCancellationFunctionalTest",
+      "methodName" : "deveCancelarPagamentoPendente",
+      "displayName" : "Pagamento pendente de liquidação fica cancelado e a mudança é publicada",
+      "parameters" : null
+    },
+    "layer" : "funcional"
+  },
+  "execution" : {
+    "environment" : "local",
+    "infraMode" : "containers",
+    "commit" : null,
+    "pipeline" : null,
+    "startedAt" : "2026-12-01T04:07:09.451511Z",
+    "finishedAt" : "2026-12-01T04:07:09.748133900Z",
+    "result" : "FAILED",
+    "failure" : {
+      "type" : "org.opentest4j.AssertionFailedError",
+      "message" : "JSON documents are different:\nDifferent value found in node \"payment.amount\", expected: <\"150.00\"> but was: <150.00>.\n"
+    }
+  },
+  "narrative" : {
+    "title" : "Pagamento pendente de liquidação fica cancelado e a mudança é publicada",
+    "objective" : null
+  },
+  "inputs" : [ {
+    "name" : "pagamento pendente",
+    "contentType" : "application/json",
+    "content" : {
+      "id" : "c44dae6f-65e0-4fb3-ab76-9de89e696ba2",
+      "consent_id" : "fe523050-20b1-4636-91a2-d4e7a5a7703c",
+      "amount" : "150.00",
+      "currency" : "BRL",
+      "status" : "PENDING_SETTLEMENT",
+      "status_reason" : null,
+      "settled_at" : null,
+      "created_at" : "2026-12-01 01:07:09.452032-03",
+      "updated_at" : "2026-12-01 01:07:09.452032-03"
+    }
+  } ],
+  "steps" : [ {
+    "order" : 1,
+    "description" : "Quando a empresa cancela o pagamento",
+    "startedAt" : "2026-12-01T04:07:09.454160700Z",
+    "finishedAt" : "2026-12-01T04:07:09.730060600Z",
+    "status" : "PASSED",
+    "error" : null,
+    "states" : [ {
+      "source" : "resposta da API",
+      "capturedAt" : "2026-12-01T04:07:09.503124100Z",
+      "contentType" : "application/json",
+      "content" : {
+        "paymentId" : "c44dae6f-65e0-4fb3-ab76-9de89e696ba2",
+        "consentId" : "fe523050-20b1-4636-91a2-d4e7a5a7703c",
+        "status" : "CANCELLED",
+        "amount" : "150.00",
+        "currency" : "BRL",
+        "creditor" : {
+          "name" : "Loja Exemplo",
+          "account" : "0001-12345-6"
+        },
+        "endToEndId" : "E99999999202612010000434B2683CD7",
+        "statusReason" : null,
+        "settledAt" : null,
+        "createdAt" : "2026-12-01T04:07:09.452032Z",
+        "updatedAt" : "2026-12-01T04:07:09.457261Z"
+      }
+    }, {
+      "source" : "payments-db: payment",
+      "capturedAt" : "2026-12-01T04:07:09.504178Z",
+      "contentType" : "application/json",
+      "content" : {
+        "id" : "c44dae6f-65e0-4fb3-ab76-9de89e696ba2",
+        "consent_id" : "fe523050-20b1-4636-91a2-d4e7a5a7703c",
+        "amount" : "150.00",
+        "currency" : "BRL",
+        "status" : "CANCELLED",
+        "status_reason" : null,
+        "settled_at" : null,
+        "created_at" : "2026-12-01 01:07:09.452032-03",
+        "updated_at" : "2026-12-01 01:07:09.457261-03"
+      }
+    } ],
+    "verifications" : [ ]
+  }, {
+    "order" : 2,
+    "description" : "Então a mudança de status é publicada",
+    "startedAt" : "2026-12-01T04:07:09.730060600Z",
+    "finishedAt" : "2026-12-01T04:07:09.748133900Z",
+    "status" : "FAILED",
+    "error" : "JSON documents are different:\nDifferent value found in node \"payment.amount\", expected: <\"150.00\"> but was: <150.00>.\n",
+    "states" : [ {
+      "source" : "tópico payments.status-changed.v1",
+      "capturedAt" : "2026-12-01T04:07:09.732582100Z",
+      "contentType" : "application/json",
+      "content" : {
+        "eventId" : "fb0e3d43-b499-4161-84d2-f7ef5f3cfae5",
+        "occurredAt" : "2026-12-01T04:07:09.461394100Z",
+        "payment" : {
+          "paymentId" : "c44dae6f-65e0-4fb3-ab76-9de89e696ba2",
+          "consentId" : "fe523050-20b1-4636-91a2-d4e7a5a7703c",
+          "status" : "CANCELLED",
+          "amount" : 150.0,
+          "currency" : "BRL",
+          "statusReason" : null
+        }
+      }
+    } ],
+    "verifications" : [ ]
+  } ],
+  "outcome" : {
+    "states" : [ ]
+  },
+  "attachments" : [ ],
+  "redactions" : [ ]
+}

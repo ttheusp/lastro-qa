@@ -1,0 +1,42 @@
+openapi: 3.1.0
+info:
+  title: settlement-api
+  version: 1.0.0
+  description: >
+    Arranjo de liquidação simulado (fictício). Aceita o pedido (202) e informa o resultado depois,
+    no tópico settlement.result.v1 (contracts/events/settlement.result.v1.schema.json).
+servers:
+  - url: http://localhost:8084
+paths:
+  /settlements:
+    post:
+      operationId: requestSettlement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paymentId, endToEndId, amount, currency, creditorAccount]
+              properties:
+                paymentId: { type: string, minLength: 1 }
+                endToEndId: { type: string, minLength: 1 }
+                amount: { type: string, pattern: '^\d{1,16}\.\d{2}$' }
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                creditorAccount: { type: string, minLength: 1 }
+      responses:
+        '202':
+          description: Pedido aceito. O resultado vem por evento.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [settlementId, paymentId, status]
+                properties:
+                  settlementId: { type: string, format: uuid }
+                  paymentId: { type: string }
+                  status: { const: ACCEPTED }
+        '400':
+          description: Pedido inválido.

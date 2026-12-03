@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qa-framework.example.com/schemas/evidence/v1.json",
+  "title": "Evidência de teste – qa-framework v1",
+  "description": "Modelo canônico de evidência (ADR-0011). Toda implementação da porta EvidenceRecorder (a simples do framework ou a lib corporativa) precisa exportar a evidência neste formato. Conteúdos de negócio não são mascarados; credenciais e segredos são (suposição S-02).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "traceability", "execution", "narrative", "inputs", "steps", "outcome"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+
+    "traceability": {
+      "description": "Rastreabilidade (briefing 6.5): história → regra/CA → risco → técnica → caso do Zephyr → teste.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["story", "rules", "acceptanceCriteria", "risks", "technique", "testCase", "test", "layer"],
+      "properties": {
+        "story": { "description": "Chave da história no Jira.", "type": "string", "pattern": "^[A-Z][A-Z0-9]+-\\d+$" },
+        "rules": { "type": "array", "items": { "type": "string", "pattern": "^REGRA-\\d+$" } },
+        "acceptanceCriteria": { "type": "array", "items": { "type": "string", "pattern": "^CA-\\d+$" } },
+        "risks": { "type": "array", "items": { "type": "string", "pattern": "^RISCO-\\d+$" } },
+        "technique": {
+          "description": "Técnica de design que gerou o cenário (tecnicas-de-design.md). Vazio quando não informada.",
+          "enum": ["", "particao-equivalencia", "valor-limite", "tabela-decisao", "transicao-estados", "pairwise", "negativo-robustez", "risco", "contrato"]
+        },
+        "testCase": { "description": "Chave do caso no Zephyr, ou null quando não cadastrado (ex.: unitário).", "type": ["string", "null"] },
+        "test": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["className", "methodName", "displayName", "parameters"],
+          "properties": {
+            "className": { "type": "string", "minLength": 1 },
+            "methodName": { "type": "string", "minLength": 1 },
+            "displayName": { "type": "string", "minLength": 1 },
+            "parameters": { "description": "Parâmetros da execução parametrizada, ou null.", "type": ["string", "null"] }
+          }
+        },
+        "layer": { "enum": ["", "unitario", "integrado", "funcional", "contrato", "integracao-sistemas", "e2e"] }
+      }
+    },
+
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["environment", "infraMode", "commit", "pipeline", "startedAt", "finishedAt", "result", "failure"],
+      "properties": {
+        "environment": { "description": "local, dev, uat…", "type": "string", "minLength": 1 },
+        "infraMode": { "description": "Modo de infra do kit (ADR-0010).", "enum": ["containers", "embedded", "nao-se-aplica"] },
+        "commit": { "type": ["string", "null"] },
+        "pipeline": { "description": "URL ou id do job de CI, ou null fora do CI.", "type": ["string", "null"] },
+        "startedAt": { "$ref": "#/$defs/instant" },
+        "finishedAt": { "$ref": "#/$defs/instant" },
+        "result": { "enum": ["PASSED", "FAILED", "SKIPPED"] },
+        "failure": {
+          "description": "Presente (não nulo) só quando result = FAILED.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "message"],
+              "properties": { "type": { "type": "string" }, "message": { "type": ["string", "null"] } }
+            }
+          ]
+        }
+      }
+    },
+
+    "narrative": {
+      "description": "A história de negócio do teste, para quem não lê código.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "objective"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "objective": { "type": ["string", "null"] }
+      }
+    },
+
+    "inputs": { "type": "array", "items": { "$ref": "#/$defs/content" } },
+
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["order", "description", "startedAt", "finishedAt", "status", "states", "verifications"],
+        "properties": {
+          "order": { "type": "integer", "minimum": 1 },
+          "description": { "description": "Passo em linguagem de negócio (Dado/Quando/Então).", "type": "string", "minLength": 1 },
+          "startedAt": { "$ref": "#/$defs/instant" },
+          "finishedAt": { "$ref": "#/$defs/instant" },
+          "status": { "enum": ["PASSED", "FAILED"] },
+          "error": { "description": "Mensagem do erro quando status = FAILED.", "type": ["string", "null"] },
+          "states": {
+            "description": "Estados intermediários capturados depois do passo (registro no banco, evento publicado…).",
+            "type": "array",
+            "items": { "$ref": "#/$defs/state" }
+          },
+          "verifications": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["description", "result"],
+              "properties": {
+                "description": { "type": "string", "minLength": 1 },
+                "result": { "enum": ["PASSED", "FAILED"] }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "outcome": {
+      "description": "Resultado final: estados finais das entidades envolvidas.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["states"],
+      "properties": { "states": { "type": "array", "items": { "$ref": "#/$defs/state" } } }
+    },
+
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path", "contentType"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "description": "Caminho relativo ao diretório da evidência.", "type": "string" },
+          "contentType": { "type": "string" }
+        }
+      }
+    },
+
+    "redactions": {
+      "description": "Chaves que foram mascaradas (credenciais e segredos), para a auditoria saber o que foi ocultado.",
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+
+  "$defs": {
+    "instant": { "type": "string", "format": "date-time", "pattern": "Z$" },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "contentType", "content"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "contentType": { "enum": ["application/json", "text/plain"] },
+        "content": { "description": "JSON (objeto, lista ou valor) quando application/json; texto quando text/plain." }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "capturedAt", "contentType", "content"],
+      "properties": {
+        "source": { "description": "De onde veio o estado. Ex.: 'payments-db: payment', 'tópico payments.status-changed.v1'.", "type": "string", "minLength": 1 },
+        "capturedAt": { "$ref": "#/$defs/instant" },
+        "contentType": { "enum": ["application/json", "text/plain"] },
+        "content": {}
+      }
+    }
+  }
+}

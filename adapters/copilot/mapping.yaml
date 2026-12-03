@@ -1,0 +1,24 @@
+# Mapeamento do alvo Copilot (VS Code e IntelliJ) – ADR-0001 e ADR-0003.
+# O tools/qa-build aplica este arquivo para gerar dist/copilot/. Não há nada de Copilot fora daqui.
+alvo: copilot
+descricao: GitHub Copilot (VS Code e IntelliJ)
+nucleo:
+  agents-md: sim          # bloco gerenciado no AGENTS.md (lido nativamente)
+  claude-md: nao
+regras:
+  formato: copilot-applyto
+  destino: .github/instructions/qa-{id}.instructions.md
+skills:
+  destino: .github/skills
+  # O Copilot também lê .claude/skills e .agents/skills. Com um desses alvos no manifesto,
+  # o sync não instala esta cópia (regra de cobertura mínima, ADR-0003).
+  dispensavel-com: [claude, codex]
+# Extras opcionais (ADR-0003, item 5). O manifesto escolhe quais instalar (extras=agentes,hooks).
+extras:
+  agentes:
+    formato: copilot-agent            # tools: ['read', 'search'] = só leitura
+    destino: .github/agents/{id}.agent.md
+  hooks:
+    formato: copilot-hooks            # preview no VS Code; exige pasta confiável
+    destino: .github/hooks/qa-framework.json
+    gerenciado: sim                   # arquivo próprio: o sync gerencia

@@ -1,0 +1,47 @@
+# CI do repositório do framework (Fase 4): testes das ferramentas e do kit, mais o pipeline de exemplo da
+# aplicação de referência com os quality gates (framework/ci/qa-framework.gitlab-ci.yml).
+
+include:
+  - local: reference-app/.gitlab-ci.yml
+
+# Ferramentas: validador do mapa, verificador de contrato, verificador de evidências e lint de testes.
+qa-framework:ferramentas:
+  image: eclipse-temurin:21-jdk
+  stage: test
+  needs: []
+  script:
+    - chmod +x tools/gradlew
+    - tools/gradlew -p tools test --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: [tools/**/build/test-results/test/TEST-*.xml]
+
+# dist/ gerado e atualizado em relação a framework/ e adapters/ (ADR-0001). Os testes do QaBuild e do QaSync rodam
+# no job de ferramentas.
+qa-framework:dist:
+  image: eclipse-temurin:21-jdk
+  stage: test
+  needs: []
+  script:
+    - java tools/qa-build/QaBuild.java --verificar
+
+# Kit: TCKs e infra nos dois modos (containers com Docker-in-Docker e embedded).
+qa-framework:kit:
+  image: eclipse-temurin:21-jdk
+  stage: test
+  needs: []
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    TESTCONTAINERS_HOST_OVERRIDE: "docker"
+  script:
+    - chmod +x framework/kit/gradlew
+    - framework/kit/gradlew -p framework/kit check --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: [framework/kit/**/build/test-results/**/TEST-*.xml]

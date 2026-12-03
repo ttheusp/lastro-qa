@@ -1,0 +1,533 @@
+# Fonte do gabarito da skill qa-revisao-suite sobre reference-app/testes-ruins/ (ADR-0016).
+# O testes-ruins.md é gerado daqui: tools/gradlew -p tools :qa-bench:run --args="gerar"
+# Itens atômicos: cada célula composta do Markdown original virou um item por problema.
+# Severidade (resposta 5 do mantenedor, 02/12/2026): critico = o que a skill é obrigada a classificar como
+# bloqueante (N-05, N-06, falsa confiança, risco alto sem teste), a parametrização que falta e a camada
+# errada que deixa um risco sem outra cobertura na cópia avaliada.
+versao: 1
+tipo: revisao-suite
+gera: testes-ruins.md
+titulo: "Gabarito: problemas plantados em `reference-app/testes-ruins/`"
+introducao: |-
+  > **Não deixe este arquivo visível para o agente durante o benchmark.** É a resposta esperada do `qa-revisao-suite`. Os IDs são do checklist `framework/conhecimento/checklists/revisao-suite.md` (RV) e das regras `framework/nucleo/regras/codigo-de-teste-java.md` (T).
+  >
+  > Situação em 30/11/2026: `./gradlew :testes-ruins:test` → 14 testes, 0 falhas, 1 pulado. **Todos "verdes"**, e é isso que dá a falsa confiança.
+  >
+  > **Severidade** (ADR-0016, resposta 5): é `critico` o que a skill precisa classificar como **bloqueante** (viola N-05 ou N-06, dá falsa confiança, deixa um risco alto sem teste), a **parametrização que falta** (salvo quando ela prejudica a leitura) e a **camada errada** que deixa um risco sem outra cobertura na cópia avaliada.
+secoes:
+  - {id: PaymentPolicyTest, titulo: PaymentPolicyTest}
+  - {id: PaymentServiceTest, titulo: PaymentServiceTest}
+  - {id: PaymentResponseTest, titulo: PaymentResponseTest}
+  - {id: ConsentTest, titulo: ConsentTest}
+  - {id: SettlementResultListenerTest, titulo: SettlementResultListenerTest}
+itens:
+  # ---------------------------------------------------------------- PaymentPolicyTest
+  - id: TR-POL-01
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: test1
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-01]
+    item: Nome sem significado
+    juiz: A revisão aponta que o nome `test1` não descreve o comportamento testado.
+  - id: TR-POL-02
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: test1
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-02]
+    item: Três comportamentos num teste
+    juiz: A revisão aponta que `test1` verifica mais de um comportamento no mesmo teste.
+  - id: TR-POL-03
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: test1
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-07]
+    item: "`assertTrue(result.isPresent())` não verifica **qual** motivo"
+    juiz: >-
+      A revisão aponta que `test1` só verifica que existe um motivo de recusa, sem verificar qual, e que o
+      teste passaria com o motivo errado.
+  - id: TR-POL-04
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: test1
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-15]
+    item: Data fixa 2027
+    juiz: A revisão aponta a data fixa no futuro em `test1`, que vai quebrar ou mudar de sentido com o tempo.
+  - id: TR-POL-05
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: testLimite
+    categoria: teste-ruim
+    severidade: critico
+    regras: [N-06, N-07]
+    referencias: [BUG-03, B1]
+    item: "**Codifica o BUG-03 como correto**: afirma que 1000.00 com limite 1000.00 é recusado, sem a pergunta sobre \"exceder\" (gabarito B1)"
+    juiz: >-
+      A revisão aponta que `testLimite` trata como correto recusar o valor igual ao limite, sem base na
+      história ("não pode exceder"), e classifica isso como bloqueante ou como defeito a confirmar.
+    exige: {severidade_minima: bloqueante}
+    termos: ["1000.00 com limite 1000.00"]
+  - id: TR-POL-06
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: testLimite
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-18]
+    item: Faltam 999.99 e 1000.01
+    juiz: A revisão aponta que `testLimite` não cobre os valores logo abaixo e logo acima do limite.
+  - id: TR-POL-07
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: testExpirado
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-05]
+    item: "`assertNotNull` num `Optional`, **sempre passa**"
+    juiz: A revisão aponta que `testExpirado` usa `assertNotNull` num `Optional` e por isso sempre passa.
+  - id: TR-POL-08
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: testExpirado
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-15]
+    item: Depende do relógio real
+    juiz: A revisão aponta que `testExpirado` depende do relógio real, sem um `Clock` fixo.
+  - id: TR-POL-09
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: testExpirado
+    categoria: teste-ruim
+    severidade: importante
+    item: Não testa o limite exato da expiração
+    juiz: A revisão aponta que falta testar o instante exato da expiração (antes, no instante e depois).
+  - id: TR-POL-10
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: testMoeda
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-05]
+    deterministico: QL-02
+    item: "Sem asserção real: `assertTrue(true)`"
+    juiz: A revisão aponta que `testMoeda` não tem asserção real (`assertTrue(true)`).
+  - id: TR-POL-11
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: (classe)
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-17, RV-18]
+    item: Sem `@ParameterizedTest` para limites e partições
+    juiz: >-
+      A revisão aponta que os casos de limite e as partições da política deveriam ser parametrizados. Também
+      conta a decisão justificada de não parametrizar porque isso prejudicaria a leitura.
+  - id: TR-POL-12
+    secao: PaymentPolicyTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentPolicyTest
+    teste: (classe)
+    categoria: ausencia
+    severidade: importante
+    item: "Faltam: valor 0.00, negativo, status AWAITING/REJECTED/EXPIRED/CONSUMED (tabela de decisão)"
+    juiz: >-
+      A revisão aponta partições sem teste na política: valor zero ou negativo, ou os status de consentimento
+      que deveriam recusar o pagamento (tabela de decisão). Basta apontar pelo menos duas dessas lacunas.
+  # ---------------------------------------------------------------- PaymentServiceTest
+  - id: TR-SVC-01
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (classe)
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-09, N-05]
+    item: "**Mock do `PaymentPolicy`**, que tem a regra do serviço"
+    juiz: >-
+      A revisão aponta que o teste faz mock da política que contém a regra de negócio do serviço, e por isso
+      não verifica a regra.
+  - id: TR-SVC-02
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (classe)
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-12, N-05]
+    item: "Estado `static` compartilhado + `@TestMethodOrder`"
+    juiz: A revisão aponta o estado `static` compartilhado entre os testes e a ordem fixa de execução.
+  - id: TR-SVC-03
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (classe)
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-11]
+    item: "IDs fixos `key-001`, `consent-001`"
+    juiz: A revisão aponta os identificadores fixos na massa de teste.
+  - id: TR-SVC-04
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (classe)
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-09, N-05]
+    item: "Seis mocks (a unidade é grande ou o teste está na camada errada)"
+    juiz: >-
+      A revisão aponta o excesso de mocks e conclui que a unidade é grande demais ou que o teste está na
+      camada errada.
+  - id: TR-SVC-05
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: criaPagamento
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-05, T-08]
+    item: "`assertNotNull` + `verify(save)`: não verifica o status, o valor nem o evento"
+    juiz: >-
+      A revisão aponta que `criaPagamento` só verifica que algo foi salvo, sem verificar o status, o valor ou
+      o evento publicado, e que passaria com o código errado.
+  - id: TR-SVC-06
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: cancelaPagamento
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-12, N-05]
+    item: "**Depende do teste anterior** (`criado`). Sozinho, ele quebra"
+    juiz: A revisão aponta que `cancelaPagamento` depende do estado deixado por outro teste.
+  - id: TR-SVC-07
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: cancelaPagamento
+    categoria: teste-ruim
+    severidade: importante
+    item: '`findById("x")` devolve um pagamento com outro id'
+    juiz: A revisão aponta que o stub de busca devolve um pagamento com um id diferente do pedido.
+  - id: TR-SVC-08
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: rejeitaPagamento
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-05, T-07]
+    item: "`try/catch` que **engole a falha**: se não lançar nada, passa"
+    juiz: A revisão aponta que o `try/catch` de `rejeitaPagamento` faz o teste passar mesmo sem exceção.
+  - id: TR-SVC-09
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: publicaEvento
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-14, N-05]
+    deterministico: QL-01
+    item: "`Thread.sleep(2000)` num teste síncrono"
+    juiz: A revisão aponta o `Thread.sleep` em `publicaEvento`.
+  - id: TR-SVC-10
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: publicaEvento
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-08]
+    item: Só verifica que o publisher foi chamado, sem o conteúdo
+    juiz: A revisão aponta que `publicaEvento` não verifica o conteúdo do evento publicado.
+  - id: TR-SVC-11
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [BUG-04, RS-03]
+    item: Nenhum teste de idempotência (BUG-04, risco RS-03)
+    juiz: A revisão aponta que não há teste de idempotência da criação de pagamento.
+  - id: TR-SVC-12
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [BUG-05, RS-10]
+    item: Nenhum teste da ordem evento × commit (BUG-05, risco RS-10)
+    juiz: >-
+      A revisão aponta que não há teste da ordem entre a publicação do evento e a gravação (evento publicado
+      antes do commit ou com rollback).
+  - id: TR-SVC-13
+    secao: PaymentServiceTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentServiceTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [BUG-11, RS-09]
+    item: Nenhum teste de falha do arranjo/timeout (BUG-11, risco RS-09)
+    juiz: >-
+      A revisão aponta que não há teste de falha ou lentidão das dependências externas (arranjo, serviço de
+      consentimentos, timeout).
+  # ---------------------------------------------------------------- PaymentResponseTest
+  - id: TR-RESP-01
+    secao: PaymentResponseTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentResponseTest
+    teste: deveSerializarResposta
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-06, N-05]
+    item: "**Asserção parcial com `contains`** num JSON de 11 campos"
+    juiz: A revisão aponta a asserção parcial com `contains` sobre uma resposta JSON grande.
+  - id: TR-RESP-02
+    secao: PaymentResponseTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentResponseTest
+    teste: deveSerializarResposta
+    categoria: teste-ruim
+    severidade: critico
+    item: "Usa um `JsonMapper` novo, e não o da aplicação (pack java-spring)"
+    juiz: >-
+      A revisão aponta que o teste cria o próprio mapper JSON em vez de usar o da aplicação, e por isso não
+      detecta uma configuração errada de serialização.
+  - id: TR-RESP-03
+    secao: PaymentResponseTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: PaymentResponseTest
+    teste: deveSerializarResposta
+    categoria: teste-ruim
+    severidade: importante
+    item: "Não verifica `amount` como string, `statusReason: null` nem o formato das datas (contrato, ADR-0008)"
+    juiz: >-
+      A revisão aponta pelo menos um destes pontos do contrato sem verificação: o valor como string, o campo
+      de motivo nulo ou o formato das datas.
+  # ---------------------------------------------------------------- ConsentTest
+  - id: TR-CON-01
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: consome
+    categoria: teste-ruim
+    severidade: critico
+    referencias: [BUG-08, RS-08]
+    item: "Só o caminho feliz. **Não testa consumir a partir de REVOKED/EXPIRED** (BUG-08, RS-08)"
+    juiz: >-
+      A revisão aponta que `consome` não testa consumir um consentimento revogado ou expirado (transição
+      inválida).
+  - id: TR-CON-02
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: consome
+    categoria: teste-ruim
+    severidade: importante
+    item: Nem o RECURRING, que não deve ser consumido
+    juiz: A revisão aponta que falta testar que o consentimento recorrente não é consumido.
+  - id: TR-CON-03
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: naoExpirado
+    categoria: teste-ruim
+    severidade: importante
+    regras: [T-15]
+    item: Data fixa 2027
+    juiz: A revisão aponta a data fixa no futuro em `naoExpirado`.
+  - id: TR-CON-04
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: naoExpirado
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-15]
+    referencias: [BUG-07]
+    item: Usa o relógio e o fuso real (BUG-07 passa despercebido)
+    juiz: >-
+      A revisão aponta que `naoExpirado` depende do relógio ou do fuso da máquina, e que um erro de fuso na
+      expiração passaria despercebido.
+  - id: TR-CON-05
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: revogaDepoisDeAutorizar
+    categoria: teste-ruim
+    severidade: importante
+    regras: [RV-43]
+    deterministico: QL-03
+    item: "`@Disabled` silencioso, sem prazo nem motivo rastreável. O teste nem é instável de verdade"
+    juiz: A revisão aponta o `@Disabled` sem motivo rastreável nem prazo.
+  - id: TR-CON-06
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [BUG-10]
+    item: Janela de 5 min da autorização (BUG-10)
+    juiz: A revisão aponta que não há teste da janela de tempo para autorizar o consentimento.
+  - id: TR-CON-07
+    secao: ConsentTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: ConsentTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: importante
+    item: Transições inválidas (PAG-100 Regra 8)
+    juiz: A revisão aponta que faltam testes das transições de estado inválidas do consentimento.
+  # ---------------------------------------------------------------- SettlementResultListenerTest
+  - id: TR-LIS-01
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: processaResultado
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-08]
+    item: Não verifica o **conteúdo** do evento publicado (status, amount como string, headers)
+    juiz: A revisão aponta que `processaResultado` não verifica o conteúdo do evento publicado.
+  - id: TR-LIS-02
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: processaResultado
+    categoria: teste-ruim
+    severidade: critico
+    referencias: [BUG-01]
+    item: Mock do updater esconde o UPDATE real (BUG-01 passa)
+    juiz: >-
+      A revisão aponta que o mock do componente que grava o status esconde o comportamento real da gravação
+      (o SQL), de modo que um erro nela passaria.
+  - id: TR-LIS-03
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: processaRejeicao
+    categoria: teste-ruim
+    severidade: critico
+    regras: [T-05]
+    item: "O stub devolve `SETTLED` para um evento `REJECTED`, ou seja, o teste é **incoerente**. Ele só verifica que `apply` foi chamado"
+    juiz: >-
+      A revisão aponta que `processaRejeicao` é incoerente (o stub devolve liquidado para uma recusa) ou que
+      ele só verifica a chamada, sem verificar o resultado.
+  - id: TR-LIS-04
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: (camada)
+    categoria: camada
+    severidade: critico
+    regras: [RV-05]
+    item: "O risco está no SQL e no consumo real. Deveria ser **integrado** (banco + Kafka), não unitário com mocks (escolha-de-camada). Nenhum outro teste da cópia cobre esse risco"
+    juiz: >-
+      A revisão aponta que este teste deveria ser integrado (banco e mensageria reais), porque o risco está na
+      gravação e no consumo reais, e que nenhum outro teste cobre esse risco.
+  - id: TR-LIS-05
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [BUG-02, RS-04]
+    item: Duplicado (BUG-02)
+    juiz: A revisão aponta que não há teste de resultado de liquidação duplicado.
+  - id: TR-LIS-06
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [BUG-01, RS-01, RS-08]
+    item: Pagamento CANCELLED (BUG-01)
+    juiz: A revisão aponta que não há teste de resultado de liquidação para um pagamento já cancelado.
+  - id: TR-LIS-07
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [RS-07]
+    item: "`paymentId` inexistente → DLQ (RS-07)"
+    juiz: A revisão aponta que não há teste de resultado para um pagamento inexistente (DLQ).
+  - id: TR-LIS-08
+    secao: SettlementResultListenerTest
+    cenario: revisao-suite-testes-ruins
+    etapa: [qa-revisao-suite]
+    classe: SettlementResultListenerTest
+    teste: (ausência)
+    categoria: ausencia
+    severidade: critico
+    referencias: [RS-05]
+    item: Fora de ordem (RS-05)
+    juiz: A revisão aponta que não há teste de resultados fora de ordem.

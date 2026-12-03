@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "apply_patch|Edit|Write",
+        "hooks": [ { "type": "command", "command": "java .qa/bin/QaGuard.java --formato codex", "timeout": 30 } ]
+      }
+    ]
+  }
+}

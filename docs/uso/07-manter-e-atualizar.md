@@ -1,0 +1,123 @@
+# 07. Manter, personalizar e atualizar
+
+## 1. Os três comandos do dia a dia
+
+Rode da raiz do repositório do time. A CLI já está lá, em `.qa/bin/`.
+
+| Comando | O que faz | Grava? |
+|---|---|---|
+| `java .qa/bin/QaSync.java check` | Confere se os arquivos do framework estão iguais ao lock e na versão do manifesto. Avisa quando há versão mais nova. **É o que o `qa-framework:check` roda no CI** | Não |
+| `java .qa/bin/QaSync.java diff --para 1.1.0` | Mostra o que mudaria na versão nova | Não |
+| `java .qa/bin/QaSync.java update --para 1.1.0` | Aplica a versão nova e lista o que mudou | Sim |
+
+## 2. Atualizar para uma versão nova do framework
+
+1. Leia o `CHANGELOG.md` do framework na versão nova. Ele diz o que muda para os times.
+2. Numa branch nova:
+
+```powershell
+java .qa/bin/QaSync.java diff --para 1.1.0
+```
+
+```powershell
+java .qa/bin/QaSync.java update --para 1.1.0
+```
+
+3. Rode os testes e abra o MR **"Atualiza qa-framework para 1.1.0"**, com o que o `update` listou.
+4. **No mesmo MR**, troque a `ref` e o `QA_FRAMEWORK_REF` do `include` no `.gitlab-ci.yml` para `v1.1.0`. Senão, o CI roda os gates de uma versão e o repositório tem os arquivos de outra.
+
+**O `update` recusou e listou conflitos?** Alguém editou um arquivo do framework à mão. Escolha:
+
+- **A edição era uma convenção do time:** mova o conteúdo para `.qa/local/regras.md` (item 3) e rode `update --forcar`. A versão do framework volta para o arquivo.
+- **A edição corrigia um erro do framework:** registre no piloto ([abaixo](#registrar-o-que-acontece-no-piloto)), para a correção entrar numa versão. Até lá, mantenha a edição e não rode `update --forcar`.
+
+**O que o `update` nunca toca:** `.qa/local/`, o texto fora dos marcadores `qa-framework:begin`/`end` do `AGENTS.md`, o esqueleto do perfil (`build.gradle.kts`, `settings.gradle.kts`, `src/`), o `.qa/system-map/` e o `qa/historias/`.
+
+**Mudar alvos ou packs:** edite `alvos=` ou `packs=` no `.qa/qa-framework.properties` e rode `java .qa/bin/QaSync.java update`. Por exemplo, o time começou a usar Kafka: acrescente `kafka` aos packs.
+
+## 3. Regras do time: `.qa/local/regras.md`
+
+É a camada do **repositório**: convenções que valem só aqui. Elas vencem os packs, mas não os inegociáveis do núcleo. O agente lê esse arquivo sempre.
+
+O que costuma entrar:
+
+- como o time obtém configuração e credenciais nos ambientes (Consul, Vault), sem pôr nenhum valor;
+- a lib interna que o time já usa para eventos ou evidências, e quando usá-la;
+- nomes de módulos, pacotes e onde fica cada tipo de teste, quando fogem do padrão;
+- massa de teste do ambiente integrado que o time não pode criar e precisa reaproveitar, com o motivo.
+
+Escreva como regra, curta e verificável. Exemplo, de um domínio qualquer:
+
+```markdown
+## Configuração nos ambientes
+
+- R-01: os testes do `-api-test` leem a URL e as credenciais do Vault pelo `VaultTemplate` do módulo `infra-testes`. Nunca escreva credencial em `application-*.yml`.
+
+## Eventos
+
+- R-02: para publicar e consumir eventos nos testes do ambiente integrado, use a lib `eventos-teste` do time, e não o `EventStreamTestSupport` do kit.
+```
+
+**Quando a mesma regra aparece em dois ou mais repositórios**, ela vira candidata a pack interno (o complemento interno, [00, lacunas](00-levar-para-a-empresa.md#o-que-ainda-não-existe-lacunas-conhecidas)). Anote no registro do piloto.
+
+## 4. Exceções aos inegociáveis: `.qa/local/excecoes.md`
+
+Os itens **[INEGOCIÁVEL]** do núcleo não se relaxam por regra do time nem por pedido na conversa. A única saída é uma exceção registrada, com aprovador e validade:
+
+```markdown
+| ID | Regra | Motivo | Escopo | Aprovador | Validade |
+|---|---|---|---|---|---|
+| EXC-1 | Sem espera fixa (T-14) | O simulador do parceiro não expõe o estado do processamento; até ele expor, o teste espera 2 s antes de consultar | `ConciliacaoParceiroTest` | Tech lead | 31/03/2027 |
+```
+
+No código, marque a linha do achado (ou a anterior) com o ID:
+
+```java
+Thread.sleep(2_000); // qa-excecao: EXC-1
+```
+
+- O `qa:lint-testes` aceita a ocorrência **só** se o ID existir na tabela. ID inventado continua ERRO.
+- O agente cita a exceção pelo ID e não a estende para outros casos.
+- **Exceção vence.** Revise a tabela a cada sprint e remova o que já não vale.
+
+## 5. O mapa do sistema acompanha o código
+
+Mudou endpoint, tópico, entidade ou estado? O `.qa/system-map/component.yaml` muda **no mesmo MR**. Peça ao agente (`/qa-mapa-sistema`) para atualizar a partir do diff. O job `qa:mapa-sistema` acusa quando o código muda e o mapa não (MAPA-008).
+
+## Registrar o que acontece no piloto
+
+O piloto existe para calibrar o framework. Cada time anota, num lugar só (uma página do Confluence ou um arquivo `piloto.md` no repositório do framework), o que aconteceu. Uma linha por ocorrência:
+
+| Data | Repositório | Etapa ou gate | O que aconteceu | Esperado | Gravidade |
+|---|---|---|---|---|---|
+| | | `qa-analise-risco` | O agente não viu o outro componente que escreve na mesma tabela | Risco de concorrência apontado | Alta |
+
+O que mais vale registrar:
+
+- **O agente desobedeceu ao framework:** escreveu teste sem plano aprovado, usou espera fixa, fez asserção parcial, inventou ID de regra. Guarde o pedido e a resposta.
+- **A skill não apareceu ou não rodou** no Copilot (versão do plugin, política da organização).
+- **Gate que travou sem motivo** (falso positivo do lint, do `qa:evidencias`, do `qa:mapa-sistema`) **ou que deixou passar** o que devia travar.
+- **Lacuna de pack:** a convenção interna que precisou ir para `.qa/local/regras.md`.
+- **Rede e infra:** imagem, Maven ou Gradle bloqueados, e a saída que funcionou.
+- **Tempo:** quanto levou cada etapa do ciclo, para comparar com o antes.
+- **Mutação:** o score das histórias, para calibrar o limite do `qa:mutacao` (hoje ele só avisa).
+
+Essas anotações alimentam as métricas do piloto (briefing, seção 14: defeitos escapados, histórias entregues com testes, distribuição por camada, flakiness no ambiente integrado) e a próxima versão do framework.
+
+## 6. Do lado do mantenedor: publicar uma versão nova
+
+No repositório do framework:
+
+1. Mude a fonte em `framework/` ou `adapters/`, nunca em `dist/`.
+2. Gere o `dist/`: `java tools/qa-build/QaBuild.java`. O CI do framework roda `--verificar` e falha se o `dist/` ficar desatualizado.
+3. Suba `framework/VERSAO` e as referências de versão (catálogo do kit e `QA_FRAMEWORK_REF` dos templates de CI), e escreva a seção nova do `CHANGELOG.md`.
+4. MR, pipeline verde, merge e a tag `vX.Y.Z`. As tags são protegidas: só mantenedores criam.
+5. Avise os times. O `qa-framework:check` de cada um passa a avisar que há versão nova.
+
+Qual número subir ([ADR-0004](../adr/0004-distribuicao-e-sincronizacao-gitlab.md)):
+
+| Mudança | Versão |
+|---|---|
+| Muda um inegociável, remove ou renomeia uma skill ou um caminho, ou quebra a API do kit | **Major** (`2.0.0`), com nota de migração |
+| Nova skill, pack, regra ou porta do kit, sem quebrar nada | **Minor** (`1.1.0`) |
+| Correção de texto, exemplo ou bug | **Patch** (`1.0.1`) |

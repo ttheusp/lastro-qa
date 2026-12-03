@@ -1,0 +1,138 @@
+openapi: 3.1.0
+info:
+  title: payments-api
+  version: 1.0.0
+  description: API de iniciação de pagamentos com consentimento (fictícia). Contrato do produtor payment-initiation-service (ADR-0008).
+servers:
+  - url: http://localhost:8082
+paths:
+  /payments:
+    post:
+      operationId: createPayment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePaymentRequest' }
+      responses:
+        '201':
+          description: Pagamento criado e enviado para liquidação.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    get:
+      operationId: listPayments
+      parameters:
+        - { name: consentId, in: query, required: true, schema: { type: string } }
+        - { name: status, in: query, required: false, schema: { $ref: '#/components/schemas/PaymentStatus' } }
+      responses:
+        '200':
+          description: Pagamentos do consentimento, do mais recente para o mais antigo.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Payment' }
+        '400': { $ref: '#/components/responses/Error' }
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      parameters: [ { $ref: '#/components/parameters/PaymentId' } ]
+      responses:
+        '200':
+          description: Pagamento.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '404': { $ref: '#/components/responses/Error' }
+  /payments/{id}/cancel:
+    post:
+      operationId: cancelPayment
+      parameters: [ { $ref: '#/components/parameters/PaymentId' } ]
+      responses:
+        '200':
+          description: Pagamento cancelado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+components:
+  parameters:
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    Error:
+      description: Erro.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Amount:
+      type: string
+      pattern: '^\d{1,16}\.\d{2}$'
+      examples: ['150.00']
+    PaymentStatus:
+      enum: [PENDING_SETTLEMENT, SETTLED, REJECTED, CANCELLED]
+    Creditor:
+      type: object
+      additionalProperties: false
+      required: [name, account]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 140 }
+        account: { type: string, minLength: 1, maxLength: 40 }
+    CreatePaymentRequest:
+      type: object
+      additionalProperties: false
+      required: [consentId, amount, currency, creditor]
+      properties:
+        consentId: { type: string, minLength: 1 }
+        amount: { $ref: '#/components/schemas/Amount' }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        creditor: { $ref: '#/components/schemas/Creditor' }
+    Payment:
+      type: object
+      additionalProperties: false
+      required: [paymentId, consentId, status, amount, currency, creditor, endToEndId, statusReason, settledAt, createdAt, updatedAt]
+      properties:
+        paymentId: { type: string, format: uuid }
+        consentId: { type: string }
+        status: { $ref: '#/components/schemas/PaymentStatus' }
+        amount: { $ref: '#/components/schemas/Amount' }
+        currency: { const: BRL }
+        creditor: { $ref: '#/components/schemas/Creditor' }
+        endToEndId: { type: string, pattern: '^E\d{8}\d{12}[0-9A-Z]{11}$' }
+        statusReason: { type: ['string', 'null'] }
+        settledAt: { type: ['string', 'null'], format: date-time }
+        createdAt: { type: string, format: date-time, pattern: 'Z$' }
+        updatedAt: { type: string, format: date-time, pattern: 'Z$' }
+    Error:
+      type: object
+      additionalProperties: false
+      required: [timestamp, code, message, error, details]
+      properties:
+        timestamp: { type: string, format: date-time, pattern: 'Z$' }
+        code:
+          enum: [INVALID_REQUEST, CONSENT_NOT_FOUND, CONSENT_NOT_AUTHORISED, CONSENT_EXPIRED, AMOUNT_NOT_POSITIVE,
+                 AMOUNT_ABOVE_CONSENT_LIMIT, CURRENCY_NOT_SUPPORTED, PAYMENT_NOT_FOUND, INVALID_STATUS_TRANSITION]
+        message: { type: string, minLength: 1 }
+        error: { type: string, minLength: 1, description: 'Frase do status HTTP.' }
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [reference, message]
+            properties:
+              reference: { type: string, minLength: 1, description: 'Caminho do campo (ex.: creditor.account).' }
+              message: { type: string, minLength: 1 }

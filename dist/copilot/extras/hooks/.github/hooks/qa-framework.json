@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      { "type": "command", "command": "java .qa/bin/QaGuard.java --formato copilot", "timeoutSec": 30 }
+    ]
+  }
+}

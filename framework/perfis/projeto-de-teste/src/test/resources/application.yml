@@ -1,0 +1,7 @@
+# Configuração comum a todos os ambientes do {{componente}}-api-test.
+# Cada ambiente tem o seu arquivo application-<ambiente>.yml, escolhido por -Pambiente (padrão: local).
+# SEM SEGREDOS no repositório: credenciais vêm de variável de ambiente (no CI, variável mascarada do GitLab)
+# ou do Vault, pelo pack interno do complemento (ADR-0005).
+spring:
+  main:
+    banner-mode: "off"

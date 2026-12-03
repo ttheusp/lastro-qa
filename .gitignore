@@ -1,0 +1,19 @@
+# Build e IDE
+build/
+.gradle/
+out/
+*.iml
+.idea/
+.vscode/
+*.class
+
+# Ferramentas baixadas localmente (ex.: distribuição do Gradle usada para gerar o wrapper)
+.tools/
+
+# Saídas de execução
+**/qa-evidences/
+*.log
+
+# SO
+.DS_Store
+Thumbs.db

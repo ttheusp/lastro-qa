@@ -1,0 +1,57 @@
+# Fragmento do mapa do sistema do componente (ADR-0007). Revisado no MR pelo time.
+# Regra: fato com evidência, semântica com prova, o resto "unknown". Guia: references/formato-do-mapa.md
+apiVersion: qa-framework/system-map/v1
+kind: Component
+metadata:
+  name: <componente>                 # kebab-case, igual ao nome no domínio
+  domain: <dominio>
+  team: <time-dono>
+  description: <uma frase de negócio>
+spec:
+  type: service                      # service | consumer | job | gateway | external-simulator
+  responsibilities:
+    - <responsabilidade de negócio>
+  stores:                            # remova se o componente não tiver banco
+    - id: <nome-do-banco>
+      technology: postgresql         # postgresql | mongodb | oracle | redis | databricks | other
+      purpose: system-of-record      # system-of-record | cache | read-model | other
+      sharedWith: []                 # outros componentes que acessam este banco DIRETO
+  entities:                          # só as entidades das quais este componente é DONO
+    - name: <Entidade>
+      store: <nome-do-banco>
+      identity: <campoId>
+      concurrencyControl: unknown    # optimistic-version | pessimistic-lock | conditional-update | none | unknown
+      indexes:
+        - { fields: [<campo>], reason: <consulta que usa o índice> }
+      stateMachine:
+        field: status
+        initial: <ESTADO_INICIAL>
+        states:                      # na ordem natural do fluxo (MAPA-004)
+          - name: <ESTADO_INICIAL>
+          - { name: <ESTADO_FINAL>, final: true }
+        transitions:
+          - { from: <ESTADO_INICIAL>, to: <ESTADO_FINAL>, by: <componente>, trigger: "api:POST /<recurso>/{id}/<acao>" }
+  entityAccess:                      # uma linha por meio (via), inclusive entidades de outros componentes
+    - { entity: <Entidade>, mode: read-write, fields: [status], transitions: ["<ESTADO_INICIAL>-><ESTADO_FINAL>"], via: "api:POST /<recurso>/{id}/<acao>" }
+  apis:
+    provides:
+      - id: <api-id>
+        type: rest
+        spec: contracts/openapi/<api>.yaml
+        operations:
+          - { id: <operacao>, method: POST, path: "/<recurso>/{id}/<acao>", idempotency: unknown, writes: [<Entidade>] }
+    consumes:
+      - { component: <outro-componente>, api: <api-id>, operations: [<operacao>], timeout: unknown, retries: unknown }
+  topics:
+    produces:
+      - name: <topico.v1>
+        key: <campoChave>            # 2º argumento do send; sem chave = none
+        schema: contracts/events/<topico.v1>.schema.json
+        ordering: unknown            # per-key | none | unknown
+        delivery: unknown            # at-least-once | at-most-once | exactly-once | unknown
+    consumes:
+      - name: <topico.v1>
+        group: <group-id>
+        idempotency: unknown         # dedup-by-event-id | natural | none | unknown
+        assumesOrdering: unknown     # yes | no | unknown
+        retry: unknown

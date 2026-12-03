@@ -1,0 +1,6 @@
+# Ambiente integrado (uat). Os endereços vêm de variáveis do projeto no GitLab (ou da máquina, para rodar de fora do CI),
+# para não fixar URL de ambiente no código. Sem a variável, o AmbienteConfiguradoTest falha e mostra o nome dela.
+ambiente:
+  nome: uat
+  api-base-url: ${UAT_API_BASE_URL}
+  kafka-bootstrap-servers: ${UAT_KAFKA_BOOTSTRAP_SERVERS}

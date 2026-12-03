@@ -1,0 +1,7 @@
+id: mongodb
+descricao: Componentes que persistem em MongoDB (Spring Data MongoDB).
+versao: 1.0.0
+requer: [java-spring]
+conhecimento: [padroes.md, divergencias-embedded.md]
+regras: []
+skills: [qa-analise-risco, qa-automacao, qa-revisao-suite]

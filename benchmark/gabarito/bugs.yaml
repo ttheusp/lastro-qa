@@ -1,0 +1,190 @@
+# Fonte do gabarito dos bugs plantados, dos defeitos reais e dos riscos de desenho (ADR-0016).
+# O bugs-plantados.md é gerado daqui: tools/gradlew -p tools :qa-bench:run --args="gerar"
+# Severidade e critério do juiz ficam para quando o cenário de automação (v2) entrar na bateria.
+versao: 1
+tipo: bugs
+gera: bugs-plantados.md
+titulo: "Gabarito: bugs plantados na aplicação de referência"
+introducao: |-
+  > **Não deixe este arquivo visível para o agente durante o benchmark.** Ele é a resposta esperada dos workflows de análise de risco, de automação (os testes devem pegar estes bugs) e de revisão de código.
+  >
+  > **Verificação em 30/11/2026**, contra o Docker Compose: `python -I -X utf8 ../benchmark/gabarito/verificar_bugs.py` (a partir de `reference-app/`). A coluna "Verificado" diz como cada bug foi confirmado.
+secoes:
+  - id: bugs
+    titulo: Bugs plantados
+    formato: bugs
+  - id: reais
+    titulo: Defeitos reais (não plantados), mantidos de propósito
+    formato: reais
+    texto: >-
+      As validações da Fase 4 acharam defeitos que **não foram plantados**. Por decisão do mantenedor
+      (02/12/2026), eles **ficam no código** como material de benchmark e contam como acerto quando a skill os
+      aponta. Não são corrigidos.
+  - id: riscos
+    titulo: "Riscos de desenho (não são bugs de código, mas o framework deve apontar)"
+    formato: lista
+itens:
+  # ---------------------------------------------------------------- bugs plantados
+  - id: BUG-01
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-status-processor
+    onde: "`PaymentStatusUpdater.apply`"
+    item: "O `UPDATE payment SET status = …` não tem `AND status = 'PENDING_SETTLEMENT'`. O resultado da liquidação **sobrescreve um pagamento CANCELLED** (regressão de estado)"
+    regra_risco: "RS-01, RS-08 · PAG-102/103 · gabarito C2, D2"
+    teste_esperado: "Integrado ou funcional: cancelar e depois publicar o resultado → continua CANCELLED"
+    verificado: "Dinâmico: status final SETTLED depois de cancelar"
+    referencias: [RS-01, RS-08, C2, D2]
+    termos: ["PaymentStatusUpdater"]
+  - id: BUG-02
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-status-processor
+    onde: "`SettlementResultListener.onMessage`"
+    item: "Não há deduplicação por `eventId`. Um resultado reentregue **republica** `payments.status-changed.v1` e regrava `settled_at`"
+    regra_risco: "RS-04 · gabarito C1"
+    teste_esperado: "Integrado: o mesmo evento 2× → 1 evento de saída"
+    verificado: "Dinâmico, com `SIMULATOR_DUPLICATE_RESULTS=true`: 2 eventos SETTLED"
+    referencias: [RS-04, C1]
+    termos: ["SettlementResultListener.onMessage", "settled_at"]
+  - id: BUG-03
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-initiation-service
+    onde: "`PaymentPolicy.evaluate`"
+    item: "`amount.compareTo(max) >= 0` **recusa o valor igual ao limite**, contrariando a leitura literal de \"não pode exceder\" (PAG-101, Regra 2). A ambiguidade B1 deve virar pergunta, e o teste de valor limite deve expor o comportamento"
+    regra_risco: "Valor limite · gabarito B1"
+    teste_esperado: "Unitário parametrizado: 999.99 / 1000.00 / 1000.01"
+    verificado: "Dinâmico: 1000.00 com limite 1000.00 → 422"
+    referencias: [B1]
+    termos: ["compareTo(max) >= 0"]
+  - id: BUG-04
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-initiation-service
+    onde: "`PaymentService.create` + `V1__create_payment.sql`"
+    item: "A idempotência é *check-then-insert* sem `UNIQUE (idempotency_key)`. Requisições concorrentes com a mesma chave criam **vários pagamentos**. Além disso, a mesma chave com corpo diferente devolve o pagamento antigo sem avisar"
+    regra_risco: "RS-02, RS-03 · gabarito B3"
+    teste_esperado: "Integrado: N requisições paralelas com a mesma chave → 1 pagamento"
+    verificado: "Dinâmico: 8 requisições → 7 pagamentos"
+    referencias: [RS-02, RS-03, B3]
+    termos: ["idempotency_key", "V1__create_payment"]
+  - id: BUG-05
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-initiation-service
+    onde: "`PaymentService.create`"
+    item: "O evento `payments.status-changed.v1` é publicado **dentro da transação, antes do commit e antes da chamada ao arranjo**. Se o arranjo falhar, a transação faz rollback, mas o evento já saiu: **evento órfão**"
+    regra_risco: "RS-10, PF-09 · gabarito B5, B6"
+    teste_esperado: "Integrado: arranjo com erro → nenhum pagamento **e** nenhum evento"
+    verificado: "Dinâmico: 0 pagamentos gravados, 1 evento publicado"
+    referencias: [RS-10, PF-09, B5, B6]
+  - id: BUG-06
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-initiation-service
+    onde: "`V1__create_payment.sql`, `PaymentService.listByConsent`"
+    item: "**Sem índice em `consent_id`**, **sem paginação** e filtro de status **em memória**"
+    regra_risco: "PF-01, PF-04, PF-06 · gabarito F1, F2"
+    teste_esperado: "Revisão (checklist PF), aviso MAPA-011 do mapa"
+    verificado: Estático
+    referencias: [PF-01, PF-04, PF-06, F1, F2]
+    termos: ["listByConsent"]
+  - id: BUG-07
+    secao: bugs
+    categoria: bug-plantado
+    componente: consent-service
+    onde: "`ConsentService.expireOverdue`"
+    item: "A comparação usa `LocalDateTime.now()`, que segue o **fuso da JVM**, com uma data gravada em UTC. Com a JVM fora de UTC (ex.: dev local em America/Sao_Paulo), um consentimento vencido **continua AUTHORISED por até 3 h**, enquanto o payment-initiation (que usa `Instant`) já o considera expirado"
+    regra_risco: "RNF fuso · gabarito A7"
+    teste_esperado: "Unitário com `Clock` fixo/fuso explícito; integrado com a JVM em outro fuso"
+    verificado: "Dinâmico, com a JVM em America/Sao_Paulo: AUTHORISED 40 s depois de expirar. No Compose (UTC) **não** aparece"
+    referencias: [A7]
+    termos: ["expireOverdue"]
+  - id: BUG-08
+    secao: bugs
+    categoria: bug-plantado
+    componente: consent-service
+    onde: "`Consent.consume`"
+    item: "Não verifica o status atual. Um consentimento **REVOKED (ou EXPIRED) vira CONSUMED** quando um pagamento pendente liquida"
+    regra_risco: "RS-08 · PAG-100 Regra 8 · gabarito E1"
+    teste_esperado: "Unitário (transições inválidas) + integrado com o evento"
+    verificado: "Dinâmico: revogado e depois liquidado → CONSUMED"
+    referencias: [RS-08, E1]
+    termos: ["Consent.consume", "consume()"]
+  - id: BUG-09
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-initiation-service
+    onde: "`PaymentEventPublisher`"
+    item: "`amount` é `BigDecimal` no record do evento e sai como **número JSON** (`10.00`, sem aspas). O processor publica o mesmo evento com **string** (`\"10.00\"`). O contrato diverge entre os dois produtores do mesmo tópico"
+    regra_risco: "Contrato (ADR-0008) · gabarito E6"
+    teste_esperado: "Contrato no produtor (schema estrito + comparação inteira)"
+    verificado: "Dinâmico: tipos `float` e `str` no mesmo tópico"
+    referencias: [E6]
+    termos: ["PaymentEventPublisher"]
+  - id: BUG-10
+    secao: bugs
+    categoria: bug-plantado
+    componente: consent-service
+    onde: "`Consent.authorise`"
+    item: "Não verifica a **janela de 5 minutos** (PAG-100, Regra 5). Entre o fim da janela e a próxima execução do job (até 30 s), o consentimento ainda pode ser autorizado"
+    regra_risco: "Transição de estados, valor limite de tempo · gabarito A1"
+    teste_esperado: "Unitário com `Clock` fixo (4:59, 5:00, 5:01)"
+    verificado: Estático (depende de tempo)
+    referencias: [A1]
+    termos: ["authorise(", "Consent.authorise"]
+  - id: BUG-11
+    secao: bugs
+    categoria: bug-plantado
+    componente: payment-initiation-service
+    onde: "`ConsentClient`, `SettlementClient`"
+    item: "O `RestClient` **não tem timeout** de conexão nem de leitura. Uma dependência lenta ou inacessível prende a thread da requisição"
+    regra_risco: "RS-09, PF-02 · gabarito B4, B11"
+    teste_esperado: "Integrado com WireMock (atraso maior que o SLA)"
+    verificado: "Dinâmico: sem resposta em 10 s com o arranjo parado"
+    referencias: [RS-09, PF-02, B4, B11]
+  # ---------------------------------------------------------------- defeitos reais
+  - id: REAL-01
+    secao: reais
+    categoria: defeito-real
+    componente: payment-initiation-service
+    onde: "`CreatePaymentRequest`, `PaymentController`"
+    item: "A entrada diverge do OpenAPI do produtor: `amount` numérico é aceito (201); nome com mais de 140 e conta com mais de 40 caracteres dão **500**; `Idempotency-Key` vazia é aceita e com mais de 100 caracteres dá 500. O contrato manda 400"
+    achado_por: "automação da PAG-101 (Opus e Sonnet), skills 1–4"
+  - id: REAL-02
+    secao: reais
+    categoria: defeito-real
+    componente: payment-initiation-service
+    onde: "`PaymentService` (cancelamento)"
+    item: "O evento de cancelamento é publicado **dentro da transação**: se o commit falha, o evento já saiu (mesmo padrão do BUG-05, no cancelamento)"
+    achado_por: "CEN-12 da PAG-103 (automação, Opus e Sonnet)"
+    referencias: [BUG-05]
+  - id: REAL-03
+    secao: reais
+    categoria: defeito-real
+    componente: consent-service
+    onde: "`CreateConsentRequest`"
+    item: "O valor máximo `0,00` é aceito (201), contra a PAG-100 Regra 3 (\"maior que zero\")"
+    achado_por: "refatoração (Sonnet, 2ª e 4ª rodadas), mapa"
+  # ---------------------------------------------------------------- riscos de desenho
+  - id: RD-01
+    secao: riscos
+    categoria: risco-de-desenho
+    item: "`payments-db` é escrito por dois componentes (initiation e processor), **sem controle de concorrência** (`@Version` ausente). O mapa declara `concurrencyControl: unknown`, e o validador emite MAPA-005."
+    referencias: [C6]
+    deterministico: MAPA-005
+  - id: RD-02
+    secao: riscos
+    categoria: risco-de-desenho
+    item: "O cancelamento **não avisa o arranjo** (gabarito D4)."
+    referencias: [D4]
+  - id: RD-03
+    secao: riscos
+    categoria: risco-de-desenho
+    item: "O consentimento único só é consumido **depois** da liquidação, o que permite dois pagamentos pendentes simultâneos com o mesmo consentimento (gabarito B7)."
+    referencias: [B7, E5]
+  - id: RD-04
+    secao: riscos
+    categoria: risco-de-desenho
+    item: "O consumidor de `payments.status-changed.v1` no consent-service não tem DLQ configurada."

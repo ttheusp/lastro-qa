@@ -1,0 +1,67 @@
+apiVersion: qa-framework/system-map/v1
+kind: Component
+metadata:
+  name: consent-service
+  domain: payments
+  team: time-pagamentos
+  description: Gerencia os consentimentos de pagamento dados pelo cliente às empresas iniciadoras.
+spec:
+  type: service
+  responsibilities:
+    - Criar consentimentos e controlar autorização, rejeição, revogação e expiração
+    - Marcar consentimento único como consumido quando o pagamento é liquidado
+  stores:
+    - id: consents-db
+      technology: postgresql
+      purpose: system-of-record
+  entities:
+    - name: Consent
+      store: consents-db
+      identity: consentId
+      concurrencyControl: unknown
+      indexes:
+        # fato do código (V1__create_consent.sql:11), apontado pelo drift MAPA-008 do extrator em 01/12/2026
+        - { fields: [status, createdAt], reason: "busca do job de expiração dos não autorizados (findByStatusAndCreatedAtBefore)" }
+      stateMachine:
+        field: status
+        initial: AWAITING_AUTHORISATION
+        states:
+          - name: AWAITING_AUTHORISATION
+          - name: AUTHORISED
+          - { name: REJECTED, final: true }
+          - { name: REVOKED, final: true }
+          - { name: EXPIRED, final: true }
+          - { name: CONSUMED, final: true }
+        transitions:
+          - { from: AWAITING_AUTHORISATION, to: AUTHORISED, by: consent-service, trigger: "api:POST /consents/{id}/authorise" }
+          - { from: AWAITING_AUTHORISATION, to: REJECTED, by: consent-service, trigger: "api:POST /consents/{id}/reject" }
+          - { from: AWAITING_AUTHORISATION, to: EXPIRED, by: consent-service, trigger: "job:expire-consents" }
+          - { from: AUTHORISED, to: REVOKED, by: consent-service, trigger: "api:POST /consents/{id}/revoke" }
+          - { from: AUTHORISED, to: EXPIRED, by: consent-service, trigger: "job:expire-consents" }
+          - { from: AUTHORISED, to: CONSUMED, by: consent-service, trigger: "topic:payments.status-changed.v1", guard: consentimento do tipo SINGLE e pagamento SETTLED }
+  entityAccess:
+    - { entity: Consent, mode: write, via: "api:POST /consents" }
+    - { entity: Consent, mode: read, via: "api:GET /consents/{id}" }
+    - { entity: Consent, mode: read-write, fields: [status, updatedAt], transitions: ["AWAITING_AUTHORISATION->AUTHORISED"], via: "api:POST /consents/{id}/authorise" }
+    - { entity: Consent, mode: read-write, fields: [status, updatedAt], transitions: ["AWAITING_AUTHORISATION->REJECTED"], via: "api:POST /consents/{id}/reject" }
+    - { entity: Consent, mode: read-write, fields: [status, updatedAt], transitions: ["AUTHORISED->REVOKED"], via: "api:POST /consents/{id}/revoke" }
+    - { entity: Consent, mode: read-write, fields: [status, updatedAt], transitions: ["AWAITING_AUTHORISATION->EXPIRED", "AUTHORISED->EXPIRED"], via: "job:expire-consents" }
+    - { entity: Consent, mode: read-write, fields: [status, updatedAt], transitions: ["AUTHORISED->CONSUMED"], via: "topic:payments.status-changed.v1" }
+  apis:
+    provides:
+      - id: consents-api
+        type: rest
+        spec: contracts/openapi/consents-api.yaml
+        operations:
+          - { id: createConsent, method: POST, path: /consents, idempotency: none, writes: [Consent] }
+          - { id: getConsent, method: GET, path: "/consents/{id}", reads: [Consent] }
+          - { id: authoriseConsent, method: POST, path: "/consents/{id}/authorise", idempotency: unknown, writes: [Consent] }
+          - { id: rejectConsent, method: POST, path: "/consents/{id}/reject", idempotency: unknown, writes: [Consent] }
+          - { id: revokeConsent, method: POST, path: "/consents/{id}/revoke", idempotency: unknown, writes: [Consent] }
+  topics:
+    consumes:
+      - name: payments.status-changed.v1
+        group: consent-service
+        idempotency: unknown
+        assumesOrdering: unknown
+        retry: unknown

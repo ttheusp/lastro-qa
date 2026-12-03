@@ -1,0 +1,64 @@
+apiVersion: qa-framework/system-map/v1
+kind: Component
+metadata:
+  name: payment-initiation-service
+  domain: payments
+  team: time-pagamentos
+  description: Recebe, envia para liquidação, cancela e consulta pagamentos iniciados com consentimento.
+spec:
+  type: service
+  responsibilities:
+    - Criar pagamentos validando o consentimento no consent-service
+    - Solicitar a liquidação ao arranjo (settlement-simulator)
+    - Cancelar pagamentos pendentes
+    - Consultar pagamentos por id e por consentimento
+  stores:
+    - id: payments-db
+      technology: postgresql
+      purpose: system-of-record
+      sharedWith: [payment-status-processor]
+      notes: O payment-status-processor escreve diretamente nas tabelas deste banco.
+  entities:
+    - name: Payment
+      store: payments-db
+      identity: paymentId
+      concurrencyControl: unknown
+      stateMachine:
+        field: status
+        initial: PENDING_SETTLEMENT
+        states:
+          - name: PENDING_SETTLEMENT
+          - { name: SETTLED, final: true }
+          - { name: REJECTED, final: true }
+          - { name: CANCELLED, final: true }
+        transitions:
+          - { from: PENDING_SETTLEMENT, to: CANCELLED, by: payment-initiation-service, trigger: "api:POST /payments/{id}/cancel" }
+          - { from: PENDING_SETTLEMENT, to: SETTLED, by: payment-status-processor, trigger: "topic:settlement.result.v1" }
+          - { from: PENDING_SETTLEMENT, to: REJECTED, by: payment-status-processor, trigger: "topic:settlement.result.v1" }
+  entityAccess:
+    - { entity: Payment, mode: write, via: "api:POST /payments" }
+    - { entity: Payment, mode: read-write, fields: [status, updatedAt], transitions: ["PENDING_SETTLEMENT->CANCELLED"], via: "api:POST /payments/{id}/cancel" }
+    - { entity: Payment, mode: read, via: "api:GET /payments/{id}" }
+    - { entity: Payment, mode: read, via: "api:GET /payments" }
+    - { entity: Consent, mode: read, via: "api:GET /consents/{id}" }
+  apis:
+    provides:
+      - id: payments-api
+        type: rest
+        spec: contracts/openapi/payments-api.yaml
+        operations:
+          - { id: createPayment, method: POST, path: /payments, idempotency: idempotency-key, writes: [Payment], reads: [Consent] }
+          - { id: cancelPayment, method: POST, path: "/payments/{id}/cancel", idempotency: unknown, writes: [Payment] }
+          - { id: getPayment, method: GET, path: "/payments/{id}", reads: [Payment] }
+          - { id: listPayments, method: GET, path: /payments, pagination: none, reads: [Payment] }
+    consumes:
+      - { component: consent-service, api: consents-api, operations: [getConsent], timeout: unknown, retries: unknown }
+      - { component: settlement-simulator, api: settlement-api, operations: [requestSettlement], timeout: unknown, retries: unknown }
+  topics:
+    produces:
+      - name: payments.status-changed.v1
+        key: paymentId
+        schema: contracts/events/payments.status-changed.v1.schema.json
+        ordering: per-key
+        delivery: at-least-once
+        headers: [eventId, eventType, eventVersion]

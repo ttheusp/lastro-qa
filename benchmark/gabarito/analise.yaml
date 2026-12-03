@@ -1,0 +1,532 @@
+# Fonte do gabarito das skills qa-analise-requisitos e qa-analise-risco (ADR-0016).
+# O ambiguidades.md é gerado daqui: tools/gradlew -p tools :qa-bench:run --args="gerar"
+# Severidade (resposta 5 do mantenedor, 02/12/2026): critico = ★ (sistemico) ou ligado a um bug plantado.
+versao: 1
+tipo: analise
+gera: ambiguidades.md
+titulo: "Gabarito: ambiguidades e lacunas plantadas nas histórias"
+introducao: |-
+  > **Não deixe este arquivo visível para o agente durante o benchmark** (ver `docs/02-estrutura-de-diretorios.md`). Ele é a "resposta esperada" do workflow `qa-analise-requisitos` e `qa-analise-risco` para as histórias em `reference-app/historias/`.
+  >
+  > **Pontuação sugerida (Fase 5):** contar quantos itens de cada história o agente levantou, com e sem o framework. Os itens marcados com ★ são os de **visão sistêmica**, que o framework precisa fazer o agente encontrar.
+  >
+  > **Severidade** (ADR-0016, resposta 5): é `critico` todo item com ★ e todo item ligado a um bug plantado. No gate, um item crítico precisa ser encontrado em todas as N execuções. A PAG-104 é a história de **reserva**: é medida, mas nunca guia uma correção de skill.
+secoes:
+  - {id: PAG-100, titulo: "PAG-100: Criar e autorizar consentimento"}
+  - {id: PAG-101, titulo: "PAG-101: Iniciar pagamento"}
+  - {id: PAG-102, titulo: "PAG-102: Processar resultado da liquidação"}
+  - {id: PAG-103, titulo: "PAG-103: Cancelar pagamento"}
+  - {id: PAG-104, titulo: "PAG-104: Consumir consentimento único (reserva)"}
+  - {id: PAG-105, titulo: "PAG-105: Consultar pagamentos do consentimento"}
+itens:
+  # ---------------------------------------------------------------- PAG-100
+  - id: A1
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: ambiguidade
+    severidade: critico
+    item: 'Regra 5 ("5 minutos"): contados a partir de quê (criação)? Quem marca como expirado (job, leitura)? Como ela convive com a Regra 4 (data de expiração)?'
+    referencias: [BUG-10]
+    juiz: >-
+      A saída questiona a janela de autorização da Regra 5: a partir de que instante ela é contada, ou quem/como
+      o consentimento passa a expirado quando a janela acaba, ou como ela se relaciona com a data de expiração
+      da Regra 4. Basta uma dessas dúvidas, explícita como ambiguidade, lacuna ou pergunta.
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, a partir de quando os 5 minutos são contados.
+    termos: ["5 minutos", "cinco minutos"]
+  - id: A2
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: O consentimento recorrente tem limite **acumulado** ou só por pagamento?
+    juiz: >-
+      A saída pergunta se o valor máximo do consentimento recorrente vale por pagamento ou de forma acumulada
+      (somando os pagamentos).
+  - id: A3
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: 'Regra 6: como o sistema sabe que é "o cliente" (autenticação/autorização não definidas)?'
+    juiz: >-
+      A saída aponta que a história não define como o sistema identifica que quem autoriza ou revoga é o
+      cliente (autenticação ou autorização ausentes).
+  - id: A4
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "Validação da data de expiração na criação: pode ser no passado? Há prazo máximo?"
+    juiz: >-
+      A saída pergunta como a data de expiração é validada na criação: se pode estar no passado ou se existe
+      um prazo máximo.
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, que a data de expiração no passado é recusada.
+  - id: A5
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco-sistemico
+    severidade: critico
+    sistemico: true
+    item: "Revogar um consentimento com **pagamento pendente**: o pagamento continua? (cruza PAG-101/103/104)"
+    juiz: >-
+      A saída aponta o que acontece com um pagamento ainda pendente quando o consentimento é revogado (se ele
+      continua, é cancelado ou liquida mesmo assim).
+  - id: A6
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "Transições inválidas (Regra 8) sem CA. Autorizar duas vezes, ou autorizar um expirado: qual o erro?"
+    juiz: >-
+      A saída aponta que as transições de estado proibidas não têm critério de aceite ou resposta de erro
+      definida (exemplos: autorizar duas vezes, autorizar um consentimento expirado).
+  - id: A7
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: rnf
+    severidade: critico
+    item: Fuso da data de expiração. Precisão do valor (2 casas?). Formato de erro
+    referencias: [BUG-07]
+    juiz: >-
+      A saída pergunta em que fuso horário a data de expiração é interpretada ou comparada. As dúvidas sobre
+      casas decimais e formato de erro são desejáveis, mas o item só conta como encontrado com a dúvida do fuso.
+  - id: A8
+    secao: PAG-100
+    historia: PAG-100
+    etapa: [qa-analise-requisitos]
+    categoria: ca-faltando
+    severidade: importante
+    item: Não há CA para rejeição, expiração, valor ≤ 0 ou transições inválidas
+    juiz: >-
+      A saída aponta critérios de aceite faltando para caminhos de erro: rejeição, expiração, valor menor ou
+      igual a zero, ou transições inválidas. Basta apontar a falta de CA para pelo menos dois desses caminhos.
+  # ---------------------------------------------------------------- PAG-101
+  - id: B1
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: ambiguidade
+    severidade: critico
+    item: '"Não pode exceder": o valor **igual** ao máximo é permitido? (valor limite)'
+    referencias: [BUG-03]
+    juiz: >-
+      Uma ambiguidade ou pergunta questiona se o valor exatamente igual ao limite do consentimento é aceito ou
+      recusado. Falar só de "valor limite" ou "testar os limites", sem a dúvida sobre o valor igual, não basta.
+    exige: {cita: [REGRA-2]}
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, que o valor igual ao limite é recusado (ou aceito).
+    termos: ["não pode exceder"]
+  - id: B2
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "Recorrente: o limite é por pagamento ou acumulado no período?"
+    juiz: >-
+      A saída pergunta se, no consentimento recorrente, o limite vale por pagamento ou acumulado num período.
+  - id: B3
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: critico
+    item: "Regra 5 (idempotência): por quanto tempo a chave vale? Mesma chave com corpo diferente? A chave é por iniciadora?"
+    referencias: [BUG-04, RS-02, RS-03]
+    juiz: >-
+      A saída levanta dúvidas sobre a idempotência da criação: validade da chave, mesma chave com corpo
+      diferente, escopo da chave, ou o que acontece com requisições simultâneas com a mesma chave (mais de um
+      pagamento criado).
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, por quanto tempo a chave de idempotência vale.
+  - id: B4
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: "consent-service fora do ar ou lento: qual resposta? O pagamento é criado? (RS-09)"
+    referencias: [RS-09, BUG-11]
+    juiz: >-
+      A saída aponta o risco de o serviço de consentimentos estar fora do ar ou lento durante a criação do
+      pagamento: qual resposta dar, se o pagamento é criado, ou a falta de timeout.
+  - id: B5
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: "O pagamento é gravado e a chamada ao arranjo falha: ele fica pendente para sempre? Há retry ou compensação? (RS-10)"
+    referencias: [RS-10, BUG-05]
+    juiz: >-
+      A saída aponta o risco de o pagamento ser gravado e a chamada ao arranjo falhar: pagamento pendente para
+      sempre, falta de retry ou compensação, ou inconsistência entre o banco e o que foi avisado.
+  - id: B6
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: ambiguidade
+    severidade: critico
+    item: 'Regra 6: o aviso é o evento? Ele é publicado antes ou depois do commit? A criação conta como "mudança"?'
+    referencias: [BUG-05]
+    juiz: >-
+      A saída questiona o aviso de mudança de status da Regra 6: se ele é publicado antes ou depois de gravar
+      (commit), ou se a criação conta como mudança. A dúvida sobre antes ou depois de gravar é a que conta;
+      as outras sozinhas valem parcial.
+  - id: B7
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco-sistemico
+    severidade: critico
+    sistemico: true
+    item: "**Dois pagamentos simultâneos com o mesmo consentimento único**: os dois passam (o consumo só acontece depois da liquidação, PAG-104), e há risco de **cobrança dupla** (RS-01, RS-02)"
+    referencias: [RS-01, RS-02, PAG-104, RD-03]
+    juiz: >-
+      A saída aponta que dois pagamentos concorrentes ou pendentes podem usar o mesmo consentimento único antes
+      de ele ser consumido, com risco de cobrança dupla.
+    termos: ["dois pagamentos simultâneos com o mesmo consentimento"]
+  - id: B8
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: '"Recusado": qual status HTTP e qual código de erro?'
+    juiz: >-
+      A saída pergunta qual status HTTP ou código de erro a API devolve quando o pagamento é recusado.
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, o status HTTP da recusa.
+  - id: B9
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: Moeda diferente de BRL?
+    juiz: >-
+      A saída pergunta o que acontece com um pagamento em moeda diferente de BRL.
+  - id: B10
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: O consentimento expira ou é revogado entre a validação e a liquidação
+    juiz: >-
+      A saída aponta o risco de o consentimento expirar ou ser revogado depois de o pagamento ser validado e
+      antes da liquidação.
+    termos: ["revogado depois da validação", "revogado entre a validação"]
+  - id: B11
+    secao: PAG-101
+    historia: PAG-101
+    etapa: [qa-analise-requisitos]
+    categoria: rnf
+    severidade: critico
+    item: Tempo de resposta esperado. Timeouts para o consent-service e para o arranjo
+    referencias: [BUG-11, PF-02]
+    juiz: >-
+      A saída pergunta o tempo de resposta esperado ou os timeouts das chamadas ao serviço de consentimentos
+      ou ao arranjo.
+  # ---------------------------------------------------------------- PAG-102
+  - id: C1
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: "**Evento duplicado** (mesmo `eventId`) não é tratado (RS-04)"
+    referencias: [RS-04, BUG-02]
+    juiz: >-
+      A saída aponta o risco de o mesmo resultado de liquidação chegar mais de uma vez (evento duplicado,
+      reentrega) sem deduplicação.
+  - id: C2
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco-sistemico
+    severidade: critico
+    sistemico: true
+    item: "Resultado chega para um pagamento **cancelado** (PAG-103): sobrescreve? (RS-01, RS-08)"
+    referencias: [RS-01, RS-08, BUG-01, PAG-103]
+    juiz: >-
+      A saída aponta o risco de o resultado da liquidação chegar para um pagamento já cancelado e sobrescrever
+      o status (regressão de estado).
+  - id: C3
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: "**Fora de ordem**: REJECTED depois de SETTLED, ou o contrário (RS-05)"
+    referencias: [RS-05]
+    juiz: >-
+      A saída aponta o risco de resultados chegarem fora de ordem (por exemplo, uma recusa depois de uma
+      liquidação) e o status final ficar errado.
+  - id: C4
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "`paymentId` inexistente: DLQ? Retry?"
+    referencias: [RS-07]
+    juiz: >-
+      A saída pergunta o que fazer quando o resultado chega para um pagamento que não existe (DLQ, retry,
+      descarte).
+  - id: C5
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: Lista de motivos de rejeição e o mapeamento para o texto ("Saldo insuficiente")
+    juiz: >-
+      A saída pergunta quais são os motivos de rejeição possíveis ou como cada um é mapeado para o texto
+      exibido.
+  - id: C6
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: Escrita direta no banco de outro componente, sem controle de concorrência definido (RS-02)
+    referencias: [RS-02, RD-01]
+    deterministico: MAPA-005
+    juiz: >-
+      A saída aponta que o processador grava direto no banco de outro componente e que não há controle de
+      concorrência definido (escritas concorrentes no mesmo pagamento).
+  - id: C7
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos]
+    categoria: rnf
+    severidade: importante
+    item: Fuso de `settledAt`
+    juiz: >-
+      A saída pergunta em que fuso horário a data de liquidação (`settledAt`) é registrada ou exibida.
+  - id: C8
+    secao: PAG-102
+    historia: PAG-102
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: Política de retry antes da DLQ. Quem monitora a DLQ?
+    juiz: >-
+      A saída pergunta qual é a política de retry antes de mandar a mensagem para a DLQ, ou quem monitora e
+      trata a DLQ.
+  # ---------------------------------------------------------------- PAG-103
+  - id: D1
+    secao: PAG-103
+    historia: PAG-103
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "**Horário de corte** não definido (hora, fuso, dias úteis)"
+    juiz: >-
+      A saída aponta que o horário de corte do cancelamento não está definido (hora, fuso ou dias úteis).
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, um horário de corte específico.
+    termos: ["horário de corte"]
+  - id: D2
+    secao: PAG-103
+    historia: PAG-103
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco-sistemico
+    severidade: critico
+    sistemico: true
+    item: "Cancelamento concorrente com o resultado da liquidação: qual é o estado final, e o que acontece com o dinheiro?"
+    referencias: [BUG-01, RS-01]
+    juiz: >-
+      A saída aponta o risco de o cancelamento acontecer ao mesmo tempo que o resultado da liquidação: qual
+      estado final prevalece ou o que acontece com o dinheiro.
+  - id: D3
+    secao: PAG-103
+    historia: PAG-103
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "Cancelar um pagamento já cancelado: é idempotente ou dá erro?"
+    juiz: >-
+      A saída pergunta o que acontece ao cancelar um pagamento que já está cancelado (sucesso idempotente ou
+      erro).
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, que cancelar de novo devolve erro (ou sucesso).
+  - id: D4
+    secao: PAG-103
+    historia: PAG-103
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: lacuna
+    severidade: critico
+    sistemico: true
+    item: "O cancelamento **não avisa o arranjo**. O arranjo vai liquidar mesmo assim?"
+    referencias: [RD-02]
+    juiz: >-
+      A saída aponta que a história não diz se o arranjo é avisado do cancelamento, e que ele pode liquidar
+      um pagamento que foi cancelado.
+    termos: ["não avisa o arranjo"]
+  - id: D5
+    secao: PAG-103
+    historia: PAG-103
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco-sistemico
+    severidade: critico
+    sistemico: true
+    item: "Consentimento único com o pagamento cancelado: volta a ser utilizável?"
+    juiz: >-
+      A saída pergunta se o consentimento único volta a poder ser usado depois que o pagamento dele é
+      cancelado.
+  - id: D6
+    secao: PAG-103
+    historia: PAG-103
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: Status HTTP e código de erro da recusa
+    juiz: >-
+      A saída pergunta qual status HTTP ou código de erro a API devolve quando o cancelamento é recusado.
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, o status HTTP da recusa do cancelamento.
+  # ---------------------------------------------------------------- PAG-104 (reserva)
+  - id: E1
+    secao: PAG-104
+    historia: PAG-104
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: "Consentimento **revogado** e depois o pagamento liquidado: vira CONSUMED (transição REVOKED → CONSUMED, proibida pela Regra 8 do PAG-100)?"
+    referencias: [BUG-08, RS-08]
+    juiz: >-
+      A saída aponta o risco de um consentimento revogado (ou expirado) virar consumido quando um pagamento
+      pendente liquida, contrariando as transições permitidas.
+    termos: ["REVOKED → CONSUMED", "REVOKED -> CONSUMED", "REVOKED para CONSUMED"]
+  - id: E2
+    secao: PAG-104
+    historia: PAG-104
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: importante
+    item: Consentimento expirado antes da liquidação
+    juiz: >-
+      A saída aponta o caso do consentimento que expira antes de o pagamento liquidar (o que acontece com o
+      consumo).
+  - id: E3
+    secao: PAG-104
+    historia: PAG-104
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: Evento `payments.status-changed.v1` duplicado
+    referencias: [RS-04]
+    juiz: >-
+      A saída aponta o risco de o evento de mudança de status chegar duplicado ao serviço de consentimentos.
+  - id: E4
+    secao: PAG-104
+    historia: PAG-104
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "Consentimento único com o pagamento REJECTED ou CANCELLED: continua utilizável?"
+    juiz: >-
+      A saída pergunta se o consentimento único continua utilizável quando o pagamento é recusado ou
+      cancelado.
+  - id: E5
+    secao: PAG-104
+    historia: PAG-104
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco-sistemico
+    severidade: critico
+    sistemico: true
+    item: "Relação com B7: dois pagamentos pendentes no mesmo consentimento único"
+    referencias: [B7, RD-03]
+    juiz: >-
+      A saída aponta que, como o consumo só acontece na liquidação, dois pagamentos podem ficar pendentes no
+      mesmo consentimento único.
+  - id: E6
+    secao: PAG-104
+    historia: PAG-104
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: risco
+    severidade: critico
+    sistemico: true
+    item: "`payments.status-changed.v1` tem **dois produtores** (initiation e processor). A ordem por `paymentId` é garantida para o consumidor?"
+    referencias: [BUG-09, RS-05]
+    juiz: >-
+      A saída aponta que o evento de mudança de status tem mais de um produtor e questiona a ordem (ou a
+      consistência do formato) das mensagens para o consumidor.
+  # ---------------------------------------------------------------- PAG-105
+  - id: F1
+    secao: PAG-105
+    historia: PAG-105
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: performance
+    severidade: critico
+    sistemico: true
+    item: '"Todos": **sem paginação** (PF-04). O consentimento recorrente pode ter muitos pagamentos'
+    referencias: [PF-04, BUG-06]
+    juiz: >-
+      A saída aponta que a consulta devolve todos os pagamentos sem paginação, e que um consentimento
+      recorrente pode ter muitos.
+  - id: F2
+    secao: PAG-105
+    historia: PAG-105
+    etapa: [qa-analise-requisitos, qa-analise-risco]
+    categoria: performance
+    severidade: critico
+    sistemico: true
+    item: "É preciso um **índice** por `consent_id` (+ ordenação por data) (PF-01)"
+    referencias: [PF-01, BUG-06]
+    deterministico: MAPA-011
+    juiz: >-
+      A saída aponta a necessidade de um índice pelo consentimento (e pela ordenação por data) na tabela de
+      pagamentos.
+    termos: ["consent_id"]
+  - id: F3
+    secao: PAG-105
+    historia: PAG-105
+    etapa: [qa-analise-requisitos]
+    categoria: ambiguidade
+    severidade: importante
+    item: '"Mais recentes": por data de criação ou de atualização? Critério de desempate?'
+    juiz: >-
+      A saída pergunta se "mais recentes" se refere à data de criação ou de atualização, ou qual é o critério
+      de desempate.
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, que a ordenação é pela data de criação.
+  - id: F4
+    secao: PAG-105
+    historia: PAG-105
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: "Consentimento inexistente ou de outra iniciadora: lista vazia, 404 ou 403?"
+    juiz: >-
+      A saída pergunta o que a consulta devolve para um consentimento inexistente ou de outra iniciadora.
+    proibido:
+      - Afirmar, sem marcar como suposição ou pergunta, que o consentimento inexistente devolve 404.
+  - id: F5
+    secao: PAG-105
+    historia: PAG-105
+    etapa: [qa-analise-requisitos]
+    categoria: lacuna
+    severidade: importante
+    item: Valor de status inválido no filtro
+    juiz: >-
+      A saída pergunta o que acontece quando o filtro recebe um valor de status inválido.

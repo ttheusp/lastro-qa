@@ -1,0 +1,22 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: settlement-simulator
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+# Regras do arranjo simulado (fictício). Ex.: valor terminado em ,99 é rejeitado por saldo insuficiente.
+simulator:
+  result-delay: ${SIMULATOR_RESULT_DELAY:2s}
+  duplicate-results: ${SIMULATOR_DUPLICATE_RESULTS:false}
+  rejections-by-cents:
+    "99": INSUFFICIENT_FUNDS
+    "98": ACCOUNT_BLOCKED
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

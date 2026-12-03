@@ -1,0 +1,29 @@
+# Pipeline de exemplo da aplicação de referência com os quality gates do qa-framework (Fase 4).
+#
+# Num repositório de componente, o include aponta para o projeto do framework, na versão fixada:
+#
+#   include:
+#     - project: '<grupo>/qa-framework'
+#       ref: 'v1.0.0'
+#       file: '/framework/ci/qa-framework.gitlab-ci.yml'
+#   variables:
+#     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'
+#
+# Aqui a aplicação mora no mesmo repositório do framework (pasta reference-app/), então o include é local, as
+# ferramentas já estão no checkout e os caminhos partem de reference-app/. Para rodar no GitLab, este arquivo é
+# incluído pelo .gitlab-ci.yml da raiz (include: local: reference-app/.gitlab-ci.yml).
+
+include:
+  - local: framework/ci/qa-framework.gitlab-ci.yml
+
+variables:
+  QA_FRAMEWORK_DIR: "$CI_PROJECT_DIR"
+  QA_APP_DIR: "reference-app"
+  # Lint: os testes dos componentes. A pasta testes-ruins/ é material de benchmark e fica de fora de propósito.
+  QA_TEST_SOURCES: "components"
+  # Mapa: snapshot do domínio + fragmentos de cada componente (num repositório de time: .qa/system-map).
+  QA_SYSTEM_MAP_PATHS: "system-map components"
+  QA_COMPONENT_DIRS: "components/consent-service components/payment-initiation-service components/payment-status-processor components/settlement-simulator"
+  QA_CONTRACT_SCHEMAS: "components/*/contracts/events/*.schema.json"
+  QA_CONTRACT_DIRS: "components/consent-service/contracts components/payment-initiation-service/contracts components/settlement-simulator/contracts"
+  QA_PLANS: "qa/historias/*/plano.md"

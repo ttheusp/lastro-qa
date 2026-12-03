@@ -1,0 +1,88 @@
+# Template de CI do projeto E2E do domínio (ADR-0012), qa-framework v1.0.0 (Fase 4).
+#
+# Dois lados:
+#
+# 1) No projeto E2E do domínio (ex.: e2e-pagamentos), inclua este arquivo. O job qa:e2e roda as jornadas da lista
+#    QA_E2E_JORNADAS (tags jornada-<id>), que chega pelo trigger do componente. Sem lista, roda todas.
+#
+#      include:
+#        - project: '<grupo>/qa-framework'
+#          ref: 'v1.0.0'
+#          file: '/framework/ci/qa-e2e.gitlab-ci.yml'
+#
+# 2) No componente, depois do job de deploy em uat, use os dois jobs ocultos abaixo: o primeiro calcula, pelo mapa do
+#    sistema, as jornadas em que o componente aparece; o segundo dispara o projeto E2E só com elas. Componente fora de
+#    qualquer jornada chega com a lista vazia e o qa:e2e termina sem rodar nada (vazio só é "todas" sem QA_COMPONENTE).
+#
+#      qa:e2e-calcular:
+#        extends: .qa-e2e-calcular
+#        needs: [deploy-uat]                      # o job de deploy do time
+#        variables: { QA_COMPONENTE: "payment-status-processor" }
+#      qa:e2e-disparo:
+#        extends: .qa-e2e-disparo
+#        needs: [qa:e2e-calcular]                 # recebe QA_E2E_JORNADAS pelo dotenv
+#        variables: { QA_COMPONENTE: "payment-status-processor", QA_E2E_PROJETO: "<grupo>/e2e-pagamentos" }
+#        rules:
+#          - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+#
+#    Não testado num GitLab real: a passagem do dotenv para o job de trigger e a permissão multi-projeto precisam ser
+#    conferidas no piloto.
+#
+# Pré-requisitos (ADR-0012, consequências): permissão de trigger multi-projeto e as URLs de uat como variáveis
+# protegidas do projeto E2E (E2E_CONSENT_SERVICE_URL, E2E_PAYMENT_INITIATION_URL, E2E_KAFKA_BOOTSTRAP_SERVERS...).
+
+variables:
+  QA_E2E_JORNADAS: ""                  # vazio = todas; senão "jornada-a,jornada-b"
+  QA_E2E_AMBIENTE: "uat"
+  QA_E2E_GRADLE_TASK: "e2eTest"
+  QA_JDK_IMAGE: "eclipse-temurin:21-jdk"
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+
+# --------------------------------------------------------------------------- lado do projeto E2E
+qa:e2e:
+  image: $QA_JDK_IMAGE
+  stage: test
+  cache:
+    key: qa-e2e-gradle
+    paths: [.gradle-home/caches/, .gradle-home/wrapper/]
+  script:
+    - if [ -n "$QA_COMPONENTE" ] && [ -z "$QA_E2E_JORNADAS" ]; then echo "$QA_COMPONENTE não aparece em nenhuma jornada do mapa: nada a rodar"; exit 0; fi
+    - JORNADAS=""; if [ -n "$QA_E2E_JORNADAS" ]; then JORNADAS="-Pjornadas=$QA_E2E_JORNADAS"; fi
+    - echo "Jornadas: ${QA_E2E_JORNADAS:-todas} · ambiente $QA_E2E_AMBIENTE · disparado por ${QA_COMPONENTE:-manual}"
+    - ./gradlew $QA_E2E_GRADLE_TASK --no-daemon -Pe2e.ambiente="$QA_E2E_AMBIENTE" $JORNADAS
+  artifacts:
+    when: always
+    reports:
+      junit: ["**/build/test-results/**/TEST-*.xml"]
+    paths: ["**/build/qa-evidences/"]
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline" || $CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"
+
+# --------------------------------------------------------------------------- lado do componente
+# Calcula as jornadas pelo mapa do sistema (tools/system-map jornadas) e dispara o projeto E2E com elas.
+# Usa as variáveis do template principal (QA_FRAMEWORK_DIR/QA_FRAMEWORK_REPO, QA_APP_DIR, QA_SYSTEM_MAP_PATHS).
+.qa-e2e-calcular:
+  image: $QA_JDK_IMAGE
+  stage: deploy
+  script:
+    - |
+      if [ -z "$QA_FRAMEWORK_DIR" ]; then
+        git clone --quiet --depth 1 --branch "$QA_FRAMEWORK_REF" "$QA_FRAMEWORK_REPO" /tmp/qa-framework
+        QA_FRAMEWORK_DIR=/tmp/qa-framework
+      fi
+    - PATHS=""; for p in ${QA_SYSTEM_MAP_PATHS:-.qa/system-map}; do PATHS="$PATHS $CI_PROJECT_DIR/${QA_APP_DIR:-.}/$p"; done
+    - JORNADAS=$("$QA_FRAMEWORK_DIR/tools/gradlew" -p "$QA_FRAMEWORK_DIR/tools" -q :system-map:run --args="jornadas --componente $QA_COMPONENTE $PATHS")
+    - echo "QA_E2E_JORNADAS=$JORNADAS" > qa-e2e.env
+    - echo "Jornadas de $QA_COMPONENTE no mapa: ${JORNADAS:-nenhuma}"
+  artifacts:
+    reports:
+      dotenv: qa-e2e.env
+
+.qa-e2e-disparo:
+  stage: deploy
+  trigger:
+    project: $QA_E2E_PROJETO
+    strategy: depend
+  variables:
+    QA_E2E_JORNADAS: $QA_E2E_JORNADAS
+    QA_COMPONENTE: $QA_COMPONENTE

@@ -1,0 +1,14 @@
+# Exceções da checagem de pistas no framework (ADR-0016, seção 2).
+# Cada entrada tira um ERRO de um arquivo de framework/: só entra com aprovação do mantenedor.
+#
+#   - arquivo: framework/caminho/arquivo.md     # glob relativo à raiz do repositório
+#     termo: "texto exato que a checagem achou" # comparação sem diferenciar maiúsculas
+#     justificativa: por que não entrega a resposta ao agente avaliado
+#     aprovado_por: mantenedor
+#     data: AAAA-MM-DD
+#
+# Exceção já aprovada (02/12/2026) que não precisa de entrada: o exemplo do pagamento cancelado
+# sobrescrito pela liquidação (BUG-01) vem do próprio briefing (seção 4). Os itens C2 e D2 do gabarito
+# não têm "termos" de propósito, para que esse exemplo não seja apontado.
+versao: 1
+permitidas: []

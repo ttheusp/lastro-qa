@@ -1,0 +1,29 @@
+# Version catalog da aplicação de referência (ADR-0014). Versões verificadas em 30/11/2026.
+# As libs gerenciadas pelo BOM do Spring Boot (JUnit, AssertJ, Mockito, Awaitility, Testcontainers,
+# Kafka, Flyway, driver PostgreSQL) não repetem a versão aqui.
+# WireMock, RestAssured e PIT entram na Fase 4, com a versão verificada na hora (PIT e WireMock: 01/12/2026).
+[versions]
+spring-boot = "4.2.0"
+jsonunit = "6.4.1"
+rest-assured = "7.0.0"
+qa-kit = "1.0.0"
+json-schema-validator = "3.0.9"
+# WireMock 3.13.2 (standalone: Jetty e Jackson 2 sombreados, sem conflito com o Jackson 3 do Boot 4.2). O 4.0.0 ainda é beta. Verificado em 01/12/2026.
+wiremock = "3.13.2"
+# Mutação (PIT pela linha de comando; o gradle-pitest-plugin do Maven Central não aplica no Gradle 9). Verificado em 01/12/2026.
+pitest = "1.30.2"
+pitest-junit5 = "1.2.3"
+
+[libraries]
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
+jsonunit-assertj = { module = "net.javacrumbs.json-unit:json-unit-assertj", version.ref = "jsonunit" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+rest-assured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
+qa-kit-evidence = { module = "qa.framework.kit:kit-evidence", version.ref = "qa-kit" }
+qa-kit-infra = { module = "qa.framework.kit:kit-infra", version.ref = "qa-kit" }
+qa-kit-postgresql = { module = "qa.framework.kit:kit-postgresql", version.ref = "qa-kit" }
+qa-kit-kafka = { module = "qa.framework.kit:kit-kafka", version.ref = "qa-kit" }
+pitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }
+pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitest-junit5" }
+wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }

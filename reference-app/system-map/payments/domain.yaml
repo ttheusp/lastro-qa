@@ -1,0 +1,41 @@
+# Mapa do domínio "payments" (fictício). Formato: docs/03-mapa-do-sistema.md
+apiVersion: qa-framework/system-map/v1
+kind: Domain
+metadata:
+  name: payments
+  description: Pagamentos iniciados por empresas com consentimento prévio do cliente (fictício, inspirado no Open Finance).
+  owner: time-pagamentos
+spec:
+  components:
+    - consent-service
+    - payment-initiation-service
+    - payment-status-processor
+    - settlement-simulator
+  journeys:
+    - id: JOR-001
+      name: Pagamento com consentimento único
+      critical: true
+      owner: time-pagamentos
+      e2eTag: jornada-pagamento-consentimento-unico
+      steps:
+        - { component: consent-service, action: "api:POST /consents", description: Iniciadora cria o consentimento único }
+        - { component: consent-service, action: "api:POST /consents/{id}/authorise", description: Cliente autoriza }
+        - { component: payment-initiation-service, action: "api:POST /payments", description: Iniciadora inicia o pagamento }
+        - { component: settlement-simulator, action: "api:POST /settlements", description: Pagamento enviado ao arranjo }
+        - { component: payment-status-processor, action: "topic:settlement.result.v1", description: Resultado aplicado ao pagamento }
+        - { component: consent-service, action: "topic:payments.status-changed.v1", description: Consentimento único consumido }
+    - id: JOR-002
+      name: Cancelamento de pagamento pendente
+      critical: true
+      owner: time-pagamentos
+      e2eTag: jornada-cancelamento-pagamento
+      steps:
+        - { component: payment-initiation-service, action: "api:POST /payments", description: Iniciadora inicia o pagamento }
+        - { component: payment-initiation-service, action: "api:POST /payments/{id}/cancel", description: Iniciadora cancela antes da liquidação }
+        - { component: payment-status-processor, action: "topic:settlement.result.v1", description: Resultado do arranjo chega depois }
+    - id: JOR-003
+      name: Conciliação de pagamentos por consentimento
+      critical: false
+      owner: time-pagamentos
+      steps:
+        - { component: payment-initiation-service, action: "api:GET /payments", description: Iniciadora lista os pagamentos do consentimento }

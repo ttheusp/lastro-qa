@@ -1,0 +1,22 @@
+# Mapeamento do alvo Codex – ADR-0001 e ADR-0003.
+alvo: codex
+descricao: OpenAI Codex
+nucleo:
+  agents-md: sim
+  claude-md: nao
+  limite-bytes: 32768     # o Codex lê no máximo 32 KiB de AGENTS.md (somando os arquivos da cadeia)
+regras:
+  # Sem equivalente com o cwd na raiz: o essencial das regras por caminho já está no núcleo (AGENTS.md).
+  formato: nenhum
+skills:
+  destino: .agents/skills
+  dispensavel-com: []
+# Extras opcionais (ADR-0003, item 5). O manifesto escolhe quais instalar (extras=agentes,hooks).
+extras:
+  agentes:
+    formato: codex-toml               # o Codex não restringe ferramentas no agente: o "só leitura" é instrução
+    destino: .codex/agents/{id}.toml
+  hooks:
+    formato: codex-hooks              # hooks de projeto só rodam em projeto confiável e revisado (/hooks)
+    destino: .codex/hooks.json
+    gerenciado: nao

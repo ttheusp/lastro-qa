@@ -1,0 +1,62 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evidência – Pagamento pendente de liquidação fica cancelado e a mudança é publicada</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1f2328;background:#fff}
+h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:28px;border-bottom:1px solid #d0d7de;padding-bottom:4px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #d0d7de;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f6f8fa;width:28%}pre{background:#f6f8fa;padding:10px;overflow:auto;font-size:.85rem}
+.PASSED{color:#1a7f37;font-weight:600}.FAILED{color:#cf222e;font-weight:600}.SKIPPED{color:#9a6700;font-weight:600}
+.step{border:1px solid #d0d7de;border-radius:6px;padding:10px 14px;margin:12px 0}
+</style></head><body>
+<h1>Pagamento pendente de liquidação fica cancelado e a mudança é publicada</h1><p>Resultado: <span class="FAILED">FAILED</span></p><h2>Rastreabilidade</h2><table><tr><th>História</th><td>PAG-103</td></tr><tr><th>Regras</th><td>REGRA-1, REGRA-4</td></tr><tr><th>Critérios de aceite</th><td>CA-1</td></tr><tr><th>Riscos</th><td>—</td></tr><tr><th>Técnica</th><td>transicao-estados</td></tr><tr><th>Caso no Zephyr</th><td>—</td></tr><tr><th>Camada</th><td>funcional</td></tr><tr><th>Teste</th><td>com.example.payments.initiation.api.PaymentCancellationFunctionalTest#deveCancelarPagamentoPendente</td></tr></table><h2>Execução</h2><table><tr><th>Ambiente</th><td>local</td></tr><tr><th>Modo de infra</th><td>containers</td></tr><tr><th>Commit</th><td>—</td></tr><tr><th>Pipeline</th><td>—</td></tr><tr><th>Início</th><td>2026-12-01T04:07:09.451511Z</td></tr><tr><th>Fim</th><td>2026-12-01T04:07:09.748133900Z</td></tr><tr><th>Falha</th><td>org.opentest4j.AssertionFailedError: JSON documents are different:
+Different value found in node &quot;payment.amount&quot;, expected: &lt;&quot;150.00&quot;&gt; but was: &lt;150.00&gt;.
+</td></tr></table><h2>Entradas</h2><h3>pagamento pendente</h3><pre>{
+  &quot;id&quot; : &quot;c44dae6f-65e0-4fb3-ab76-9de89e696ba2&quot;,
+  &quot;consent_id&quot; : &quot;fe523050-20b1-4636-91a2-d4e7a5a7703c&quot;,
+  &quot;amount&quot; : &quot;150.00&quot;,
+  &quot;currency&quot; : &quot;BRL&quot;,
+  &quot;status&quot; : &quot;PENDING_SETTLEMENT&quot;,
+  &quot;status_reason&quot; : null,
+  &quot;settled_at&quot; : null,
+  &quot;created_at&quot; : &quot;2026-12-01 01:07:09.452032-03&quot;,
+  &quot;updated_at&quot; : &quot;2026-12-01 01:07:09.452032-03&quot;
+}</pre><h2>Passos</h2><div class="step"><strong>1. Quando a empresa cancela o pagamento</strong> <span class="PASSED">PASSED</span><p>Estado: <em>resposta da API</em> (2026-12-01T04:07:09.503124100Z)</p><pre>{
+  &quot;paymentId&quot; : &quot;c44dae6f-65e0-4fb3-ab76-9de89e696ba2&quot;,
+  &quot;consentId&quot; : &quot;fe523050-20b1-4636-91a2-d4e7a5a7703c&quot;,
+  &quot;status&quot; : &quot;CANCELLED&quot;,
+  &quot;amount&quot; : &quot;150.00&quot;,
+  &quot;currency&quot; : &quot;BRL&quot;,
+  &quot;creditor&quot; : {
+    &quot;name&quot; : &quot;Loja Exemplo&quot;,
+    &quot;account&quot; : &quot;0001-12345-6&quot;
+  },
+  &quot;endToEndId&quot; : &quot;E99999999202612010000434B2683CD7&quot;,
+  &quot;statusReason&quot; : null,
+  &quot;settledAt&quot; : null,
+  &quot;createdAt&quot; : &quot;2026-12-01T04:07:09.452032Z&quot;,
+  &quot;updatedAt&quot; : &quot;2026-12-01T04:07:09.457261Z&quot;
+}</pre><p>Estado: <em>payments-db: payment</em> (2026-12-01T04:07:09.504178Z)</p><pre>{
+  &quot;id&quot; : &quot;c44dae6f-65e0-4fb3-ab76-9de89e696ba2&quot;,
+  &quot;consent_id&quot; : &quot;fe523050-20b1-4636-91a2-d4e7a5a7703c&quot;,
+  &quot;amount&quot; : &quot;150.00&quot;,
+  &quot;currency&quot; : &quot;BRL&quot;,
+  &quot;status&quot; : &quot;CANCELLED&quot;,
+  &quot;status_reason&quot; : null,
+  &quot;settled_at&quot; : null,
+  &quot;created_at&quot; : &quot;2026-12-01 01:07:09.452032-03&quot;,
+  &quot;updated_at&quot; : &quot;2026-12-01 01:07:09.457261-03&quot;
+}</pre></div><div class="step"><strong>2. Então a mudança de status é publicada</strong> <span class="FAILED">FAILED</span><p class="FAILED">JSON documents are different:
+Different value found in node &quot;payment.amount&quot;, expected: &lt;&quot;150.00&quot;&gt; but was: &lt;150.00&gt;.
+</p><p>Estado: <em>tópico payments.status-changed.v1</em> (2026-12-01T04:07:09.732582100Z)</p><pre>{
+  &quot;eventId&quot; : &quot;fb0e3d43-b499-4161-84d2-f7ef5f3cfae5&quot;,
+  &quot;occurredAt&quot; : &quot;2026-12-01T04:07:09.461394100Z&quot;,
+  &quot;payment&quot; : {
+    &quot;paymentId&quot; : &quot;c44dae6f-65e0-4fb3-ab76-9de89e696ba2&quot;,
+    &quot;consentId&quot; : &quot;fe523050-20b1-4636-91a2-d4e7a5a7703c&quot;,
+    &quot;status&quot; : &quot;CANCELLED&quot;,
+    &quot;amount&quot; : 150.0,
+    &quot;currency&quot; : &quot;BRL&quot;,
+    &quot;statusReason&quot; : null
+  }
+}</pre></div></body></html>
