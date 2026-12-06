@@ -4,7 +4,9 @@
 
 ## 1. Para que serve
 
-O mapa registra a visão sistêmica que hoje só existe na cabeça do QA (seção 4 do briefing): **quem lê e quem escreve cada entidade**, por qual meio, com quais garantias. A skill `qa-analise-risco` consulta o mapa para aplicar o checklist 6.6. Por isso o formato privilegia o que alimenta esse checklist: múltiplos escritores, transições, idempotência, ordem de eventos e garantias desconhecidas.
+O mapa registra a visão sistêmica que hoje só existe na cabeça do QA (seção 4 do briefing): **quem lê e quem escreve cada entidade**, por qual meio, com quais garantias. A skill `qa-planejar` consulta o mapa na etapa de riscos para aplicar o checklist 6.6 (RS-01 a RS-16). Por isso o formato privilegia o que alimenta esse checklist: múltiplos escritores, transições, idempotência, ordem de eventos e garantias desconhecidas.
+
+O mapa não é o contexto do componente. O `qa/contexto.md` ([ADR-0018](adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md)) guarda o que o mapa não diz (regras confirmadas, convenções de teste, riscos recorrentes, decisões) e não repete a estrutura que está aqui.
 
 ## 2. Modelo
 

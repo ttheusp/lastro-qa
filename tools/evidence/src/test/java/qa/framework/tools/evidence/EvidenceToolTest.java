@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EvidenceToolTest {
 
     private static final Path SCHEMA = Path.of(System.getProperty("qa.schema"));
-    private static final Path REPO = SCHEMA.getParent().getParent().getParent();
+    private static final Path REPO = SCHEMA.getParent().getParent().getParent().getParent();   // framework/em-espera/schemas/evidence.schema.json
     private static final Path EXEMPLO = REPO.resolve("docs/exemplos/evidencia-PAG-103-CA-1/evidence.json");
 
     @TempDir
@@ -120,6 +120,24 @@ class EvidenceToolTest {
 
         assertThat(results).extracting(r -> r.story() + "=" + r.status() + ":" + r.approved())
                 .containsExactly("PAG-1=aprovado:true", "PAG-2=em-aprovacao:false", "PAG-3=null:false");
+    }
+
+    @Test
+    void deveLigarTesteAHistoriaPelaTagEAoPlanoDeArquivoUnico() throws IOException {
+        write("qa/historias/LOJ-1.md", "---\nhistoria: LOJ-1\nstatus: aprovado\n---\n# LOJ-1\n");
+        write("qa/historias/LOJ-2.md", "---\nhistoria: LOJ-2\nstatus: em-aprovacao\n---\n# LOJ-2\n");
+        write("src/functionalTest/java/CTest.java", """
+                class CTest {
+                    @Tag("LOJ-1") @Tag("LOJ-T15") @Tag("defeito-LOJ-9") void a() {}
+                    @Tag(value = "LOJ-2") void b() {}
+                    @Tag("LOJ-3") void c() {}
+                }
+                """);
+
+        var results = new PlanGate(dir.resolve("qa/historias"), null).check(PlanGate.testSources(List.of(dir.resolve("src"))));
+
+        assertThat(results).extracting(r -> r.story() + "=" + r.status() + ":" + r.approved())
+                .containsExactly("LOJ-1=aprovado:true", "LOJ-2=em-aprovacao:false", "LOJ-3=null:false");
     }
 
     private Path write(String name, String content) throws IOException {

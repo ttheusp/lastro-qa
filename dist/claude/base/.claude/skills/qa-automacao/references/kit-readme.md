@@ -4,35 +4,12 @@ Código de suporte a testes, distribuído **como fonte** (included build): sem a
 
 | Módulo | O que tem | ADR |
 |---|---|---|
-| `kit-evidence` | Porta `EvidenceRecorder`, anotação `@QaEvidence`, integração com JUnit 5 (autodetecção) e TestNG (ServiceLoader), implementação simples (JSON + HTML em `build/qa-evidences/`), mascaramento de credenciais | 0011 |
-| `kit-evidence-tck` | `EvidenceRecorderContract`: o TCK que **toda** implementação de evidência precisa passar, inclusive a lib corporativa | 0005, 0011 |
 | `kit-infra` | `@IntegrationTest`, `@FunctionalTest`, `@UsesInfra`, `@RequiresDocker`, `qa.infra.mode` (auto/containers/embedded; `CI=true` força containers), a porta `FalhaDeRede` e o SPI `InfraProvider` | 0010 |
 | `kit-postgresql` | Provider PostgreSQL: Testcontainers (`postgres:17.12`) × zonky embedded. Falha de rede com Toxiproxy (`ghcr.io/shopify/toxiproxy:2.12.0`), só em containers | 0010 |
 | `kit-kafka` | Provider Kafka: Testcontainers (`apache/kafka:4.4.0`) × `EmbeddedKafkaKraftBroker`. Porta `EventStreamTestSupport` + `KafkaEventStreamTestSupport` | 0009, 0010 |
 | `kit-kafka-tck` | `EventStreamTestSupportContract`: o TCK da porta de eventos. O adaptador da `<lib-kafka-interna>` (overlay interno) precisa passar | 0005, 0009 |
 
-## Usar no teste
-
-```java
-@Test
-@DisplayName("Pagamento pendente fica cancelado")
-@QaEvidence(historia = "PAG-103", criterios = "CA-1", regras = {"REGRA-1", "REGRA-4"}, tecnica = "transicao-estados", camada = "funcional")
-void deveCancelarPagamentoPendente(EvidenceRecorder evidence) {        // TestNG: Evidence.current()
-    evidence.input("pagamento", pagamento);
-    evidence.step("Quando a empresa cancela o pagamento", () -> resposta = api.cancelar(id))
-            .state("payments-db: payment", db.paymentAsJson(id))
-            .verified("status CANCELLED");
-    evidence.finalState("payments-db: payment", db.paymentAsJson(id));
-}
-```
-
-**Configuração** (propriedades de sistema):
-
-- `qa.evidence.dir`: diretório de saída (padrão `build/qa-evidences`);
-- `qa.evidence.redact-keys`: chaves mascaradas (padrão: credenciais; vazio = nada);
-- `qa.environment`: ambiente (padrão `local`).
-
-O commit e o pipeline vêm de `CI_COMMIT_SHA` e `CI_JOB_URL`.
+> **Evidência em espera (ADR-0017).** Os módulos `kit-evidence` e `kit-evidence-tck` saíram da distribuição e estão guardados em `framework/em-espera/kit/`. A evidência volta numa biblioteca própria. Até lá, os testes não têm código de evidência (T-20).
 
 ## Infra: o mesmo teste com Testcontainers ou embedded
 
@@ -83,14 +60,6 @@ try (var events = new KafkaEventStreamTestSupport(bootstrapServers)) {
 }
 ```
 
-## Ligar a lib corporativa de evidências
-
-1. Implemente `EvidenceRecorderProvider` (com `priority()` > 0) e `EvidenceSession`. Ela precisa saber exportar no formato canônico (`export()`), conforme `framework/schemas/evidence.schema.json`.
-2. Registre em `META-INF/services/qa.framework.kit.evidence.spi.EvidenceRecorderProvider`.
-3. Crie um teste que estende `EvidenceRecorderContract` e devolve o seu provider. Quando ele passar, a lib está conforme.
-
-Nenhum teste dos times muda: com a lib no classpath, o provider dela vence o simples.
-
 ## Testes do kit
 
-`./gradlew check` (JDK 21) roda os TCKs contra as implementações públicas, as integrações com JUnit 5 e TestNG e os providers de infra nos **dois modos**: `test` (auto → containers com Docker) e `testEmbedded`. Resultado em 01/12/2026: 18 testes em containers e 8 em embedded, todos passando.
+`./gradlew check` (JDK 21) roda o TCK de eventos e os providers de infra nos **dois modos**: `test` (auto → containers com Docker) e `testEmbedded`.

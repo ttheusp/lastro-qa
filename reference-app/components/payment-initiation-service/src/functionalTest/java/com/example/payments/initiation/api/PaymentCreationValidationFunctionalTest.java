@@ -21,8 +21,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.evidence.EvidenceRecorder;
-import qa.framework.kit.evidence.QaEvidence;
 import qa.framework.kit.infra.FunctionalTest;
 import qa.framework.kit.infra.Infra;
 import qa.framework.kit.infra.UsesInfra;
@@ -156,14 +154,10 @@ class PaymentCreationValidationFunctionalTest {
 
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("requisicoesInvalidas")
-    @DisplayName("Requisição inválida é recusada sem criar pagamento")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-3", "REGRA-5"}, riscos = {"RISCO-5", "RISCO-10"},
-            tecnica = "negativo-robustez", camada = "funcional",
-            objetivo = "Provar que uma requisição fora do contrato (valor, consentimento, moeda, credor, corpo ou chave de "
-                    + "idempotência inválidos) é recusada com 400 INVALID_REQUEST apontando o campo, sem gravar pagamento, "
-                    + "sem pedir liquidação e sem publicar mudança de status (lacunas LAC-5 e LAC-6).")
-    void deveRecusarSemCriarPagamentoQuandoRequisicaoInvalida(RequisicaoInvalida invalida, EvidenceRecorder evidence) {
-        assertRecusadaSemEfeito(invalida, evidence);
+    @Tag("PAG-101")
+    @DisplayName("REGRA-3, REGRA-5: requisição inválida é recusada sem criar pagamento")
+    void deveRecusarSemCriarPagamentoQuandoRequisicaoInvalida(RequisicaoInvalida invalida) {
+        assertRecusadaSemEfeito(invalida);
     }
 
     static Stream<RequisicaoInvalida> valorNumerico() {
@@ -175,13 +169,10 @@ class PaymentCreationValidationFunctionalTest {
     @MethodSource("valorNumerico")
     @Tag("defeito-PAG-101-D1") // o valor numérico é convertido em texto e passa a validação (CreatePaymentRequest.java:10)
     @Tag("expoe-bug-plantado")
-    @DisplayName("Requisição inválida é recusada sem criar pagamento")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-3", "REGRA-5"}, riscos = {"RISCO-5", "RISCO-10"},
-            tecnica = "negativo-robustez", camada = "funcional",
-            objetivo = "Provar que o valor enviado como número (o contrato exige texto com 2 casas) é recusado com 400 "
-                    + "INVALID_REQUEST apontando amount, sem nenhum efeito (CEN-17).")
-    void deveRecusarSemCriarPagamentoQuandoValorEnviadoComoNumero(RequisicaoInvalida invalida, EvidenceRecorder evidence) {
-        assertRecusadaSemEfeito(invalida, evidence);
+    @Tag("PAG-101")
+    @DisplayName("REGRA-3, REGRA-5: requisição inválida é recusada sem criar pagamento")
+    void deveRecusarSemCriarPagamentoQuandoValorEnviadoComoNumero(RequisicaoInvalida invalida) {
+        assertRecusadaSemEfeito(invalida);
     }
 
     static Stream<RequisicaoInvalida> acimaDoTamanhoDoContrato() {
@@ -197,13 +188,10 @@ class PaymentCreationValidationFunctionalTest {
     @MethodSource("acimaDoTamanhoDoContrato")
     @Tag("defeito-PAG-101-D2") // sem validação de tamanho: falha no banco (500) depois do evento e do pedido ao arranjo
     @Tag("expoe-bug-plantado")
-    @DisplayName("Requisição inválida é recusada sem criar pagamento")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-3", "REGRA-5"}, riscos = {"RISCO-5", "RISCO-10"},
-            tecnica = "valor-limite", camada = "funcional",
-            objetivo = "Provar que nome do credor com 141, conta com 41 e chave de idempotência com 101 caracteres (limite do "
-                    + "contrato + 1) são recusados com 400 INVALID_REQUEST, sem nenhum efeito (CEN-19, CEN-21, RISCO-5).")
-    void deveRecusarSemCriarPagamentoQuandoCampoAcimaDoTamanhoDoContrato(RequisicaoInvalida invalida, EvidenceRecorder evidence) {
-        assertRecusadaSemEfeito(invalida, evidence);
+    @Tag("PAG-101")
+    @DisplayName("REGRA-3, REGRA-5: requisição inválida é recusada sem criar pagamento")
+    void deveRecusarSemCriarPagamentoQuandoCampoAcimaDoTamanhoDoContrato(RequisicaoInvalida invalida) {
+        assertRecusadaSemEfeito(invalida);
     }
 
     static Stream<RequisicaoInvalida> chaveVazia() {
@@ -214,45 +202,31 @@ class PaymentCreationValidationFunctionalTest {
     @MethodSource("chaveVazia")
     @Tag("defeito-PAG-101-D3") // o header vazio é aceito (PaymentController.java:33): o contrato exige de 1 a 100
     @Tag("expoe-bug-plantado")
-    @DisplayName("Requisição inválida é recusada sem criar pagamento")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-3", "REGRA-5"}, riscos = {"RISCO-5", "RISCO-10"},
-            tecnica = "valor-limite", camada = "funcional",
-            objetivo = "Provar que a chave de idempotência vazia (o contrato exige de 1 a 100 caracteres) é recusada com 400 "
-                    + "INVALID_REQUEST, sem nenhum efeito (CEN-21).")
-    void deveRecusarSemCriarPagamentoQuandoChaveDeIdempotenciaVazia(RequisicaoInvalida invalida, EvidenceRecorder evidence) {
-        assertRecusadaSemEfeito(invalida, evidence);
+    @Tag("PAG-101")
+    @DisplayName("REGRA-3, REGRA-5: requisição inválida é recusada sem criar pagamento")
+    void deveRecusarSemCriarPagamentoQuandoChaveDeIdempotenciaVazia(RequisicaoInvalida invalida) {
+        assertRecusadaSemEfeito(invalida);
     }
 
     /**
      * O cenário inteiro, igual para todas as linhas: dado um consentimento autorizado, quando a empresa envia a
      * requisição inválida, então 400 INVALID_REQUEST apontando o(s) campo(s) e nenhum efeito.
      */
-    private void assertRecusadaSemEfeito(RequisicaoInvalida invalida, EvidenceRecorder evidence) {
+    private void assertRecusadaSemEfeito(RequisicaoInvalida invalida) {
         // dado: consentimento autorizado e uma solicitação válida de valor único, que a linha torna inválida
         ConsentimentoTeste consentimento = Consentimentos.autorizado();
         PedidoDePagamentoTeste valida = PedidosDePagamento.validoComValorUnico(consentimento.consentId());
         String chave = invalida.chave().apply(valida);
         String corpo = invalida.corpo().apply(valida);
-        evidence.input("massa: consentimento autorizado (máximo R$ 1.000,00)", consentimento)
-                .input("massa: solicitação válida de partida (chave, consentimento, conta e valor únicos)", valida)
-                .input("requisição enviada (" + invalida.descricao() + ")",
-                        ComoEvidencia.requisicao("POST", ApiDePagamentos.CAMINHO, chave, corpo));
-        evidence.step("Dado um consentimento autorizado, com valor máximo de R$ 1.000,00, no consent-service")
-                .state("consent-service (simulado): resposta de GET /consents/{id}", consentService.responde(consentimento));
+        consentService.responde(consentimento);
         Instant inicio = Instant.now();
 
         // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa inicia um pagamento com " + invalida.descricao(), () -> resposta[0] = api.criar(chave, corpo))
-                .state("resposta da API", ComoEvidencia.resposta(resposta[0]))
-                .state("payments-db: pagamentos da solicitação (mesma chave, consentimento, conta ou valor)",
-                        banco.registrosDaSolicitacao(valida))
-                .state("arranjo (simulado): pedidos de liquidação da solicitação (mesma conta ou valor)",
-                        ComoEvidencia.corpos(arranjo.pedidosDaContaOuDoValor(valida.contaCredor(), valida.valor())));
+        Response resposta = api.criar(chave, corpo);
 
         // então: 400 com o corpo de erro inteiro; details verificado à parte (referências + formato pelo contrato)
-        assertThat(resposta[0].statusCode()).isEqualTo(400);
-        assertThatJson(resposta[0].asString())
+        assertThat(resposta.statusCode()).isEqualTo(400);
+        assertThatJson(resposta.asString())
                 .withMatcher("instanteDoTeste", Esperados.instanteEntre(inicio))
                 .whenIgnoringPaths("details")
                 .isEqualTo("""
@@ -264,22 +238,14 @@ class PaymentCreationValidationFunctionalTest {
                           "details": []
                         }
                         """);
-        assertThat(Contratos.paymentsApi().violacoes(Contratos.ERRO_PAYMENTS, resposta[0].asString()))
+        assertThat(Contratos.paymentsApi().violacoes(Contratos.ERRO_PAYMENTS, resposta.asString()))
                 .as("violações do schema Error do payments-api (cada detalhe com reference e message preenchidos)").isEmpty();
-        assertThat(referencias(resposta[0].asString())).as("campos apontados em details").isEqualTo(invalida.camposApontados());
-        evidence.verified("A API recusou com 400 e o corpo de erro do contrato: code INVALID_REQUEST, timestamp na janela do "
-                + "teste e details apontando " + (invalida.camposApontados().isEmpty() ? "nenhum campo" : invalida.camposApontados()));
+        assertThat(referencias(resposta.asString())).as("campos apontados em details").isEqualTo(invalida.camposApontados());
 
         // então: nenhum efeito (T-08)
         assertThat(banco.registrosDaSolicitacao(valida)).as("pagamentos gravados para a solicitação").isEmpty();
-        evidence.verified("Nenhum pagamento foi gravado no payments-db para a solicitação");
         assertThat(arranjo.pedidosDaContaOuDoValor(valida.contaCredor(), valida.valor())).as("pedidos ao arranjo").isEmpty();
-        evidence.verified("O arranjo não recebeu pedido de liquidação para a solicitação");
-        evidence.step("Então nenhuma mudança de status da solicitação é publicada em " + TOPICO,
-                        () -> eventos.assertNone(TOPICO, EventosDePagamento.daSolicitacao(valida), JANELA_SEM_EVENTO))
-                .verified("Nenhum evento com o consentimento ou o valor da solicitação foi publicado em "
-                        + JANELA_SEM_EVENTO.toSeconds() + " s");
-        evidence.finalState("payments-db: pagamentos da solicitação", banco.registrosDaSolicitacao(valida));
+        eventos.assertNone(TOPICO, EventosDePagamento.daSolicitacao(valida), JANELA_SEM_EVENTO);
     }
 
     private static Set<String> referencias(String corpoDaResposta) {

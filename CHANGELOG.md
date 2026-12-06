@@ -2,6 +2,49 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)).
 
+## [2.0.0] - 2026-12-05
+
+Revisão depois do primeiro uso num componente real. O objetivo é gastar menos créditos, gerar menos arquivos no repositório do time e produzir código de teste mais enxuto, **sem perder cobertura**. A versão é major porque há skills removidas, o plano mudou de caminho e o `kit-evidence` saiu da distribuição. Veja "Migração" abaixo.
+
+### Planejamento numa skill ([ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md))
+
+- **`qa-planejar`** substitui `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes` e `qa-design-casos`. Ela faz as quatro etapas numa conversa e grava **um** arquivo, `qa/historias/<CHAVE>.md`. As checklists são as mesmas: ambiguidade, RS-01 a RS-16, PF-01 a PF-09, impacto × probabilidade, técnicas, camada e Zephyr.
+- **Contexto vivo `qa/contexto.md`:** regras confirmadas, estados, índices, dependências e convenções de teste do projeto. É lido no início de toda tarefa de QA e atualizado só com conhecimento durável.
+- **Granularidade por camada:** um cenário é uma entrada, um estado ou um fluxo diferente. Nas camadas funcional, de contrato e E2E, há **um teste e um caso do Zephyr por fluxo**, com todas as verificações; a coluna "Verifica" lista o que cada um confere. A camada de unidade continua granular.
+- **Uma conversa por etapa:** planejar → automatizar (uma camada por conversa) → revisar. Está no núcleo e nas skills.
+- **Núcleo enxuto** (de 11 KB para cerca de 9 KB): o detalhe foi para as skills, que só carregam quando usadas.
+
+### Código de teste enxuto ([ADR-0019](docs/adr/0019-codigo-de-teste-enxuto.md))
+
+Regras novas:
+
+- **T-23**, não reinventar: RestAssured, JsonUnit, AssertJ, Awaitility e WireMock. A lib que falta é adicionada.
+- **T-24**, esperado vindo de uma fábrica reutilizável.
+- **T-25**, a requisição esperada fica no stub, que casa pela chave do teste.
+- **T-26**, Javadoc proporcional.
+- **T-27**, granularidade por camada.
+
+Regras revistas:
+
+- **T-06**: o campo dinâmico é verificado dentro da comparação, com um matcher nomeado.
+- **T-08**: verificar o efeito, não a chamada.
+- **T-10**: classe de dependências por cenário.
+- **T-19**: `@Tag` e IDs no `@DisplayName`.
+
+Revisão da suíte: RV-21 a RV-24. Exemplos reescritos num domínio fictício de cotação de frete.
+
+### Evidência em espera ([ADR-0017](docs/adr/0017-evidencia-em-espera.md))
+
+- Saíram da distribuição, guardados em `framework/em-espera/`: a skill `qa-evidencias`, a skill `qa-relatorio`, `kit-evidence`, `kit-evidence-tck`, o princípio `evidencias.md` e o schema. Vão voltar como biblioteca própria.
+- Se o projeto já tem uma ferramenta de evidência ou de relatório, o agente segue o padrão dela. Se não tem, não escreve código de evidência (T-20).
+- O job `qa:evidencias` saiu do template de CI. O gate `qa:plano-aprovado` reconhece `@Tag("<CHAVE>")` e o plano em `qa/historias/<CHAVE>.md`.
+
+### Migração de 1.0.0
+
+1. Atualize com o `QaSync` para `v2.0.0`. As skills removidas somem de `.github/skills/` e `.claude/skills/`.
+2. Planos antigos (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`. Planos novos usam o arquivo único.
+3. Testes com `@QaEvidence`/`EvidenceRecorder` deixam de compilar sem o `kit-evidence`. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")` com os IDs dos CAs no `@DisplayName`, e remova as chamadas ao gravador. Se o time ainda precisar do módulo, ele está em `framework/em-espera/` (veja o README de lá).
+
 ## [1.0.0] - 2026-12-02
 
 Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026. Os times instalam pela tag `v1.0.0` ([docs/uso](docs/uso/README.md)). Os artefatos das histórias da aplicação de referência (`qa/historias/`) continuam marcados com a versão `0.1.0`, com que foram produzidos.

@@ -11,7 +11,7 @@ import java.util.Locale;
  *   <li>{@code auto}: Docker disponível → containers; senão → embedded.</li>
  *   <li>{@code CI=true}: sempre containers; sem Docker, falha (nunca há fallback silencioso no CI).</li>
  * </ul>
- * O modo efetivo é publicado em {@code qa.infra.mode.resolved}, para a evidência registrar.
+ * O modo efetivo é publicado em {@code qa.infra.mode.resolved}, para o relatório ou a ferramenta de evidência do projeto registrar.
  */
 public enum InfraMode {
     CONTAINERS, EMBEDDED;

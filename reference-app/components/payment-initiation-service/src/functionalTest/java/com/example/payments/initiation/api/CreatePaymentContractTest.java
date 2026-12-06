@@ -10,11 +10,10 @@ import com.example.payments.initiation.testsupport.factories.PedidoDePagamentoTe
 import com.example.payments.initiation.testsupport.factories.PedidosDePagamento;
 import io.restassured.response.Response;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import qa.framework.kit.evidence.EvidenceRecorder;
-import qa.framework.kit.evidence.QaEvidence;
 import qa.framework.kit.infra.FunctionalTest;
 import qa.framework.kit.infra.Infra;
 import qa.framework.kit.infra.UsesInfra;
@@ -93,40 +92,25 @@ class CreatePaymentContractTest {
 
     @ParameterizedTest(name = "{index}: {0}")
     @MethodSource("respostasDocumentadas")
-    @DisplayName("Respostas de criação e recusa de pagamento respeitam o contrato payments-api")
-    @QaEvidence(historia = "PAG-101", criterios = {"CA-1", "CA-2", "CA-3"}, riscos = "RISCO-10", tecnica = "risco",
-            camada = "contrato",
-            objetivo = "Provar que as respostas reais de POST /payments documentadas no contrato (201 criado, 400 requisição "
-                    + "inválida e 422 recusa de regra) são válidas contra payments-api.yaml, com asserção de format, e "
-                    + "iguais ao esperado (RISCO-10). O detalhe do 400 (mensagem da validação) é verificado pelo schema.")
-    void deveResponderConformeContratoQuandoCriaOuRecusaPagamento(Resposta linha, EvidenceRecorder evidence) {
+    @Tag("PAG-101")
+    @DisplayName("CA-1, CA-2, CA-3: respostas de criação e recusa de pagamento respeitam o contrato payments-api")
+    void deveResponderConformeContratoQuandoCriaOuRecusaPagamento(Resposta linha) {
         // dado
         ConsentimentoTeste consentimento = Consentimentos.autorizado();
         PedidoDePagamentoTeste pedido = PedidosDePagamento.valido(consentimento.consentId());
         String corpo = linha.corpo().apply(pedido);
-        evidence.input("massa: consentimento autorizado (máximo R$ 1.000,00)", consentimento)
-                .input("requisição", ComoEvidencia.requisicao("POST", ApiDePagamentos.CAMINHO, pedido.chaveIdempotencia(), corpo))
-                .attach("contrato payments-api (OpenAPI usado na validação)", Contratos.paymentsApi().arquivo(), "application/yaml");
-        evidence.step("Dado um consentimento autorizado, com valor máximo de R$ 1.000,00, no consent-service")
-                .state("consent-service (simulado): resposta de GET /consents/{id}", ServicosSimulados.consentService().responde(consentimento));
+        ServicosSimulados.consentService().responde(consentimento);
         Instant inicio = Instant.now();
 
         // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa envia " + linha.descricao(),
-                        () -> resposta[0] = new ApiDePagamentos(porta).criar(pedido.chaveIdempotencia(), corpo))
-                .state("resposta da API", ComoEvidencia.resposta(resposta[0]));
+        Response resposta = new ApiDePagamentos(porta).criar(pedido.chaveIdempotencia(), corpo);
 
         // então
-        assertThat(resposta[0].statusCode()).isEqualTo(linha.status());
-        List<String> violacoes = Contratos.paymentsApi().violacoes(linha.schema(), resposta[0].asString());
+        assertThat(resposta.statusCode()).isEqualTo(linha.status());
+        List<String> violacoes = Contratos.paymentsApi().violacoes(linha.schema(), resposta.asString());
         assertThat(violacoes).as("violações de payments-api.yaml#%s", linha.schema()).isEmpty();
-        evidence.verified("A resposta " + linha.status() + " é válida contra payments-api.yaml#" + linha.schema()
-                + " (OpenAPI 3.1 / JSON Schema 2020-12, com validação de format): nenhuma violação");
-        assertThatJson(resposta[0].asString())
+        assertThatJson(resposta.asString())
                 .withMatcher("instanteDoTeste", Esperados.instanteEntre(inicio))
                 .isEqualTo(linha.esperado().apply(pedido));
-        evidence.verified("O corpo inteiro é igual ao esperado, com os campos dinâmicos verificados (ids pelo formato, "
-                + "datas na janela do teste)");
     }
 }

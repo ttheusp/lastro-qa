@@ -8,7 +8,7 @@
 2. Na raiz dele:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente conta-digital --pacote br.com.exemplo.conta
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente conta-digital --pacote br.com.exemplo.conta
 ```
 
 | Opção | Regra |
@@ -34,7 +34,7 @@ O primeiro build baixa o Gradle e as dependências. Se a rede da empresa bloquea
 | `build.gradle.kts` | Plugin `qa.spring-service` e as dependências de teste de cada camada, com comentários do que ligar (PostgreSQL, Kafka) | **Time** |
 | `src/main/java/<pacote>/Aplicacao.java`, `src/main/resources/application.yml` | A aplicação Spring Boot vazia | **Time** |
 | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | O wrapper do Gradle | **Time** |
-| `.gitignore` | Build, IDE e evidências locais | **Time** |
+| `.gitignore` | Build, IDE e a pasta `qa-evidences/` (resto da 1.0.0; a evidência está em espera, [ADR-0017](../adr/0017-evidencia-em-espera.md)) | **Time** |
 | `.qa/build-logic/` | Os plugins `qa.java-conventions` e `qa.spring-service` | **Framework** (o `update` atualiza) |
 | `.qa/qa.versions.toml` | As versões das libs de teste: Spring Boot, RestAssured, JsonUnit, WireMock, PIT, kit | **Framework** |
 | `.qa/kit/` | O kit de teste | **Framework** |
@@ -63,7 +63,7 @@ O primeiro build baixa o Gradle e as dependências. Se a rede da empresa bloquea
 | 1 | **Mapa primeiro:** `/qa-mapa-sistema`, com as definições técnicas do épico: que APIs expõe, que tópicos publica e consome, de que entidades é dono, quem mais escreve nelas | O `component.yaml` existe **antes do código**. O validador já aponta riscos, como outro componente escrevendo a mesma entidade, enquanto mudar o desenho ainda é barato |
 | 2 | **Contrato primeiro:** o OpenAPI em `contracts/` e os JSON Schemas dos eventos em `contracts/events/`, com o rigor do pack `rest-api` (decimais, datas, `null` × ausente, enums) | Consumidores e produtor trabalham em paralelo. O `qa:contratos` valida os exemplos, e o `qa:compat-contratos` protege as versões seguintes |
 | 3 | **Projeto do ambiente integrado:** criar o `<componente>-api-test` ([04](04-projeto-de-teste-do-ambiente-integrado.md)) | Fica pronto para receber os cenários de uat quando o primeiro deploy acontecer |
-| 4 | **Ciclo normal por história** ([06](06-ciclo-da-historia.md)) | O plano da primeira história já distribui os testes pelas camadas, e os testes nascem junto com o código |
+| 4 | **Ciclo normal por história** ([guia rápido](00-guia-rapido.md), [06](06-ciclo-da-historia.md)) | O plano da primeira história já distribui os testes pelas camadas, e os testes nascem junto com o código. A primeira `qa-planejar` cria o `qa/contexto.md` do componente |
 
 ## 4. CI
 

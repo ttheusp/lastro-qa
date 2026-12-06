@@ -11,7 +11,6 @@ dependencies {
 }
 
 dependencies {
-    integrationTestImplementation(libs.qa.kit.evidence)
     integrationTestImplementation(libs.qa.kit.infra)
     integrationTestImplementation(libs.qa.kit.postgresql)
     integrationTestImplementation(libs.qa.kit.kafka)

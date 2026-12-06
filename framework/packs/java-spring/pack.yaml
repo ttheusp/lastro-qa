@@ -1,7 +1,7 @@
 id: java-spring
 descricao: Componentes Java 21 + Spring Boot 4.x com Gradle (Kotlin DSL). Base dos demais packs.
-versao: 1.0.0
+versao: 2.0.0
 requer: []
 conhecimento: [padroes.md]
 regras: []
-skills: [qa-estrategia-testes, qa-automacao, qa-revisao-suite, qa-refatoracao-testes]
+skills: [qa-planejar, qa-automacao, qa-revisao-suite, qa-refatoracao-testes]

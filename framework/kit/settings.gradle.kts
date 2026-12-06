@@ -1,4 +1,4 @@
-// Kit do qa-framework (ADR-0009/0010/0011): código de suporte a testes distribuído como fonte (included build).
+// Kit do qa-framework (ADR-0009/0010; o kit de evidência está em espera, ADR-0017): código de suporte a testes distribuído como fonte (included build).
 // Nos repositórios dos times ele chega em .qa/kit pelo sync (ADR-0004); aqui é incluído pela aplicação de referência.
 rootProject.name = "qa-framework-kit"
 
@@ -14,4 +14,4 @@ dependencyResolutionManagement {
     }
 }
 
-include("kit-evidence", "kit-evidence-tck", "kit-infra", "kit-postgresql", "kit-kafka", "kit-kafka-tck")
+include("kit-infra", "kit-postgresql", "kit-kafka", "kit-kafka-tck")

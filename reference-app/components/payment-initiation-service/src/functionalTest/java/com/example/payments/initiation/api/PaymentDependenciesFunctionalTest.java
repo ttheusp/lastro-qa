@@ -9,7 +9,6 @@ import com.example.payments.initiation.testsupport.factories.ConsentimentoTeste;
 import com.example.payments.initiation.testsupport.factories.Consentimentos;
 import com.example.payments.initiation.testsupport.factories.PedidoDePagamentoTeste;
 import com.example.payments.initiation.testsupport.factories.PedidosDePagamento;
-import io.restassured.response.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,16 +20,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.evidence.EvidenceRecorder;
-import qa.framework.kit.evidence.QaEvidence;
 import qa.framework.kit.infra.FunctionalTest;
 import qa.framework.kit.infra.Infra;
 import qa.framework.kit.infra.UsesInfra;
 import qa.framework.kit.kafka.EventStreamTestSupport;
 import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 
-import java.util.Map;
-import java.util.function.BiFunction;
+import java.util.function.BiConsumer;
 import java.util.stream.Stream;
 
 import static com.example.payments.initiation.api.EventosDePagamento.JANELA_SEM_EVENTO;
@@ -48,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Só a parte definida foi automatizada (N-07):
  * <ul>
  *   <li>CEN-27: "nenhum efeito" (REGRA-1: sem consentimento verificado não há pagamento). O status HTTP, o código e o
- *       tempo máximo de resposta aguardam a P-11 e NÃO são verificados (a resposta fica na evidência). A variação "atraso
+ *       tempo máximo de resposta aguardam a P-11 e NÃO são verificados. A variação "atraso
  *       maior que o timeout" ficou de fora: o timeout é a própria P-11;</li>
  *   <li>CEN-28: o resultado (pagamento não criado, ou criado pendente) aguarda a P-10. O invariante definido "em
  *       qualquer resultado" é verificado só no sentido que não depende da P-12: nenhum evento de pagamento que não está
@@ -90,53 +86,35 @@ class PaymentDependenciesFunctionalTest {
         eventos.close();
     }
 
-    static Stream<Named<BiFunction<ConsentServiceSimulado, String, Map<String, Object>>>> falhasDoConsentService() {
+    static Stream<Named<BiConsumer<ConsentServiceSimulado, String>>> falhasDoConsentService() {
         return Stream.of(
                 falhaDoConsent("responde com erro 503", ConsentServiceSimulado::respondeErroDoServidor),
                 falhaDoConsent("recusa a conexão (reset)", ConsentServiceSimulado::encerraConexao),
                 falhaDoConsent("responde um consentimento sem o valor máximo (fora do contrato)", (c, id) -> {
                     var autorizado = Consentimentos.autorizado().toBuilder().consentId(id).build();
-                    return c.respondeForaDoContrato(id, autorizado.comoJson().replace(",\"maxAmountPerPayment\":\"1000.00\"", ""));
+                    c.respondeForaDoContrato(id, autorizado.comoJson().replace(",\"maxAmountPerPayment\":\"1000.00\"", ""));
                 }));
     }
 
     @ParameterizedTest(name = "{index}: o consent-service {0}")
     @MethodSource("falhasDoConsentService")
-    @DisplayName("Pagamento não é criado quando o consent-service falha")
-    @QaEvidence(historia = "PAG-101", regras = "REGRA-1", riscos = {"RISCO-9", "RISCO-10"}, tecnica = "negativo-robustez",
-            camada = "funcional",
-            objetivo = "Provar que, se o consent-service falha (5xx, conexão recusada ou corpo inválido), nenhum pagamento é "
-                    + "gravado, nenhum pedido de liquidação é enviado e nenhuma mudança de status é publicada (REGRA-1: sem "
-                    + "consentimento verificado não há pagamento). O status HTTP, o código e o tempo máximo aguardam a P-11.")
-    void deveTerminarSemEfeitoQuandoConsentServiceFalha(BiFunction<ConsentServiceSimulado, String, Map<String, Object>> falha,
-                                                        EvidenceRecorder evidence) {
+    @Tag("PAG-101")
+    @DisplayName("REGRA-1: pagamento não é criado quando o consent-service falha")
+    void deveTerminarSemEfeitoQuandoConsentServiceFalha(BiConsumer<ConsentServiceSimulado, String> falha) {
         // dado
         PedidoDePagamentoTeste pedido = PedidosDePagamento.validoComValorUnico(Consentimentos.autorizado().consentId());
-        evidence.input("requisição", requisicao(pedido));
-        evidence.step("Dado que o consent-service falha ao consultar o consentimento")
-                .state("consent-service (simulado): resposta de GET /consents/{id}", falha.apply(consentService, pedido.consentId()));
+        falha.accept(consentService, pedido.consentId());
 
-        // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa inicia o pagamento de " + pedido.valor() + " BRL", () -> resposta[0] = api.criar(pedido))
-                .state("resposta da API (status, código e tempo a confirmar, P-11; não verificados)", ComoEvidencia.resposta(resposta[0]))
-                .state("payments-db: pagamentos da solicitação", banco.registrosDaSolicitacao(pedido))
-                .state("arranjo (simulado): pedidos de liquidação com a conta do credor",
-                        ComoEvidencia.corpos(arranjo.pedidosDaConta(pedido.contaCredor())));
+        // quando: o status HTTP, o código e o tempo máximo da resposta aguardam a P-11 e não são verificados
+        api.criar(pedido);
 
         // então: nenhum efeito
         assertThat(banco.registrosDaSolicitacao(pedido)).as("pagamentos gravados para a solicitação").isEmpty();
-        evidence.verified("Nenhum pagamento foi gravado no payments-db para a solicitação");
         assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").isEmpty();
-        evidence.verified("O arranjo não recebeu pedido de liquidação para a solicitação");
-        evidence.step("Então nenhuma mudança de status da solicitação é publicada em " + TOPICO,
-                        () -> eventos.assertNone(TOPICO, EventosDePagamento.daSolicitacao(pedido), JANELA_SEM_EVENTO))
-                .verified("Nenhum evento com o consentimento ou o valor da solicitação foi publicado em "
-                        + JANELA_SEM_EVENTO.toSeconds() + " s");
-        evidence.finalState("payments-db: pagamentos da solicitação", banco.registrosDaSolicitacao(pedido));
+        eventos.assertNone(TOPICO, EventosDePagamento.daSolicitacao(pedido), JANELA_SEM_EVENTO);
     }
 
-    static Stream<Named<BiFunction<ArranjoSimulado, String, Map<String, Object>>>> falhasDoArranjo() {
+    static Stream<Named<BiConsumer<ArranjoSimulado, String>>> falhasDoArranjo() {
         return Stream.of(
                 falhaDoArranjo("responde com erro 503", (a, conta) -> a.respondeComStatus(conta, 503)),
                 falhaDoArranjo("recusa o pedido (400)", (a, conta) -> a.respondeComStatus(conta, 400)),
@@ -147,55 +125,31 @@ class PaymentDependenciesFunctionalTest {
     @MethodSource("falhasDoArranjo")
     @Tag("defeito-PAG-101-D5") // o evento sai antes do pedido ao arranjo e do commit (PaymentService.java:51-55)
     @Tag("expoe-bug-plantado")
-    @DisplayName("Falha do arranjo não deixa aviso de pagamento inexistente")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-4", "REGRA-6"}, riscos = {"RISCO-5", "RISCO-4"}, tecnica = "risco",
-            camada = "funcional",
-            objetivo = "Provar que, se o arranjo falha (5xx, 400 ou conexão recusada), nenhuma mudança de status é publicada "
-                    + "para um pagamento que não ficou gravado (RISCO-5). O resultado da criação (não criado, ou criado "
-                    + "pendente) aguarda a P-10.")
-    void deveNaoAvisarPagamentoInexistenteQuandoArranjoFalha(BiFunction<ArranjoSimulado, String, Map<String, Object>> falha,
-                                                            EvidenceRecorder evidence) {
+    @Tag("PAG-101")
+    @DisplayName("REGRA-4, REGRA-6: falha do arranjo não deixa aviso de pagamento inexistente")
+    void deveNaoAvisarPagamentoInexistenteQuandoArranjoFalha(BiConsumer<ArranjoSimulado, String> falha) {
         // dado
         ConsentimentoTeste consentimento = Consentimentos.autorizado();
         PedidoDePagamentoTeste pedido = PedidosDePagamento.validoComValorUnico(consentimento.consentId());
-        evidence.input("massa: consentimento autorizado (máximo R$ 1.000,00)", consentimento).input("requisição", requisicao(pedido));
-        evidence.step("Dado um consentimento autorizado, com valor máximo de R$ 1.000,00, no consent-service")
-                .state("consent-service (simulado): resposta de GET /consents/{id}", consentService.responde(consentimento));
-        evidence.step("E um arranjo que falha nos pedidos de liquidação da solicitação")
-                .state("arranjo (simulado): resposta de POST /settlements", falha.apply(arranjo, pedido.contaCredor()));
+        consentService.responde(consentimento);
+        falha.accept(arranjo, pedido.contaCredor());
 
-        // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa inicia o pagamento de " + pedido.valor() + " BRL", () -> resposta[0] = api.criar(pedido))
-                .state("resposta da API (resultado a confirmar, P-10; não verificado)", ComoEvidencia.resposta(resposta[0]))
-                .state("payments-db: pagamentos da solicitação", banco.registrosDaSolicitacao(pedido))
-                .state("arranjo (simulado): pedidos de liquidação com a conta do credor",
-                        ComoEvidencia.corpos(arranjo.pedidosDaConta(pedido.contaCredor())));
+        // quando: o resultado da criação aguarda a P-10 e não é verificado
+        api.criar(pedido);
 
         // então: todo evento da solicitação é de um pagamento gravado
-        evidence.step("Então nenhuma mudança de status é publicada para um pagamento que não está gravado",
-                        () -> eventos.assertNone(TOPICO,
-                                EventosDePagamento.doConsentimento(pedido.consentId()).and(e -> !banco.existe(e.key())),
-                                JANELA_SEM_EVENTO))
-                .state("tópico " + TOPICO + ": eventos do consentimento",
-                        ComoEvidencia.eventos(EventosDePagamento.recebidos(eventos, EventosDePagamento.doConsentimento(pedido.consentId()))))
-                .state("payments-db: pagamentos da solicitação", banco.registrosDaSolicitacao(pedido))
-                .verified("Em " + JANELA_SEM_EVENTO.toSeconds() + " s, nenhum evento do consentimento tem a chave de um pagamento "
-                        + "que não está no payments-db");
-        evidence.finalState("payments-db: pagamentos da solicitação", banco.registrosDaSolicitacao(pedido));
+        eventos.assertNone(TOPICO,
+                EventosDePagamento.doConsentimento(pedido.consentId()).and(e -> !banco.existe(e.key())),
+                JANELA_SEM_EVENTO);
     }
 
-    private static Map<String, Object> requisicao(PedidoDePagamentoTeste pedido) {
-        return ComoEvidencia.requisicao("POST", ApiDePagamentos.CAMINHO, pedido.chaveIdempotencia(), pedido.comoJson());
-    }
-
-    private static Named<BiFunction<ConsentServiceSimulado, String, Map<String, Object>>> falhaDoConsent(
-            String nome, BiFunction<ConsentServiceSimulado, String, Map<String, Object>> falha) {
+    private static Named<BiConsumer<ConsentServiceSimulado, String>> falhaDoConsent(
+            String nome, BiConsumer<ConsentServiceSimulado, String> falha) {
         return Named.of(nome, falha);
     }
 
-    private static Named<BiFunction<ArranjoSimulado, String, Map<String, Object>>> falhaDoArranjo(
-            String nome, BiFunction<ArranjoSimulado, String, Map<String, Object>> falha) {
+    private static Named<BiConsumer<ArranjoSimulado, String>> falhaDoArranjo(
+            String nome, BiConsumer<ArranjoSimulado, String> falha) {
         return Named.of(nome, falha);
     }
 }

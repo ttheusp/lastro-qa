@@ -1,106 +1,158 @@
-# Exemplos: asserções (T-05, T-06, T-07)
+# Exemplos: asserções (T-05, T-06, T-07, T-24, T-27)
+
+Os exemplos usam um domínio fictício de **cotação de frete**: a API `GET /cotacoes` busca as cotações numa transportadora externa (HTTP), grava no cache (banco) e devolve:
+
+```json
+{
+  "data": [ { "transportadora": "RAPIDO", "prazoDias": 3, "valor": "42.90" } ],
+  "meta": { "totalRecords": 1, "origem": "TRANSPORTADORA",
+            "consultadoEm": "2026-12-05T13:00:00Z", "atualizadoEm": "2026-12-05T13:00:00Z",
+            "proximaAtualizacao": "2026-12-05T14:00:00Z" }
+}
+```
 
 ## Asserção parcial em resposta grande (T-06)
 
-**Ruim:** a resposta de `GET /payments/{id}` tem 11 campos, e o teste olha só 1. Se o mapeamento de `amount`, `currency` ou `consentId` quebrar, o teste continua verde.
+**Ruim:** o teste olha só um campo. Se o mapeamento de `valor` ou de `meta` quebrar, ele continua verde.
 
 ```java
-@Test
-void testGetPayment() {
-    given().get("/payments/{id}", paymentId)
-           .then().statusCode(200)
-           .body("status", equalTo("PENDING_SETTLEMENT"));
-}
+given().get("/cotacoes").then().statusCode(200).body("data[0].transportadora", equalTo("RAPIDO"));
 ```
 
-**Também ruim:** compara o documento inteiro, mas **ignora** os campos dinâmicos sem verificá-los. Uma data nula, no passado ou sem fuso passaria.
+**Também ruim:** compara o documento inteiro, mas **ignora** os campos dinâmicos sem verificá-los. Uma data nula ou sem fuso passaria.
 
 ```java
-assertThatJson(body).whenIgnoringPaths("paymentId", "endToEndId", "createdAt", "updatedAt").isEqualTo(esperado);
+assertThatJson(corpo).whenIgnoringPaths("meta.consultadoEm", "meta.atualizadoEm").isEqualTo(esperado);
 ```
 
-**Bom:** compara o documento **inteiro**, e **cada campo dinâmico tem a sua própria verificação**. Nenhum campo fica sem validação.
+## Cobertura completa, mas verbosa (T-06, T-23, T-24)
+
+**Ruim:** nenhum campo fica sem verificação, mas o teste tem mais de 50 linhas e precisou de um cliente HTTP próprio, de um record de resposta e de utilitários de JSON.
 
 ```java
-@Test
-@DisplayName("Consulta de pagamento devolve todos os dados do pagamento criado")
-void deveRetornarPagamentoCompletoQuandoConsultadoPorId() {
-    // dado
-    Instant inicioDoTeste = Instant.now();
-    var pagamento = fixtures.criar(Pagamentos.pendenteDeLiquidacao().toBuilder().valor("150.00").consentimento(consentId).build());
+// então
+assertThat(resposta.status()).isEqualTo(200);
+var corpo = resposta.corpo();
+var consultadoEm = Respostas.extrairData(corpo, "meta.consultadoEm");   // tira o campo do documento...
+var atualizadoEm = Respostas.extrairData(corpo, "meta.atualizadoEm");
+assertThat(consultadoEm).isBetween(resposta.enviadaEm().minusSeconds(1), resposta.recebidaEm().plusSeconds(1));
+assertThat(atualizadoEm).isBetween(resposta.enviadaEm().minusSeconds(1), resposta.recebidaEm().plusSeconds(1));
+Respostas.assertIgual(Json.objeto()                                     // ...e monta o esperado campo a campo
+        .set("data", Json.MAPPER.valueToTree(cotacoes))
+        .set("meta", Json.objeto()
+                .put("totalRecords", cotacoes.size())
+                .put("origem", "TRANSPORTADORA")
+                .put("proximaAtualizacao", proximaAtualizacao.toString())), corpo);
+```
 
-    // quando
-    String body = given().get("/payments/{id}", pagamento.id())
-                         .then().statusCode(200)
-                         .extract().asString();
+Os problemas:
 
-    // então: documento inteiro; os campos dinâmicos são verificados por matcher nomeado
-    assertThatJson(body)
-        .withMatcher("instanteDoTeste", instanteEntre(inicioDoTeste, Instant.now()))
-        .isEqualTo("""
+- "extrai, remove, compara o resto" espalha uma asserção em várias (T-06);
+- `enviadaEm`/`recebidaEm` só existem porque o cliente HTTP é próprio (T-23);
+- o esperado montado inline com `put(...)` se repete em todo teste que devolve o mesmo formato (T-24).
+
+**Bom:** a mesma cobertura, numa asserção. O **esperado vem de uma fábrica reutilizável**, derivado da massa, e os campos dinâmicos usam um **matcher nomeado registrado na classe base**.
+
+```java
+// então
+assertThatJson(corpo).isEqualTo(Esperados.cotacoes(cotacoes, TRANSPORTADORA, proximaAtualizacao));
+```
+
+```java
+/** Documentos esperados das respostas da API de cotações. */
+final class Esperados {
+
+    static String cotacoes(List<Cotacao> cotacoes, Origem origem, Instant proximaAtualizacao) {
+        return """
             {
-              "paymentId": "%s",
-              "consentId": "%s",
-              "status": "PENDING_SETTLEMENT",
-              "amount": "150.00",
-              "currency": "BRL",
-              "creditor": { "name": "Loja Exemplo", "account": "0001-12345-6" },
-              "endToEndId": "${json-unit.regex}^E\\\\d{8}\\\\d{12}[0-9A-Z]{11}$",
-              "statusReason": null,
-              "settledAt": null,
-              "createdAt": "${json-unit.matches:instanteDoTeste}",
-              "updatedAt": "${json-unit.matches:instanteDoTeste}"
+              "data": %s,
+              "meta": { "totalRecords": %d, "origem": "%s",
+                        "consultadoEm": "${json-unit.matches:agora}",
+                        "atualizadoEm": "${json-unit.matches:agora}",
+                        "proximaAtualizacao": "%s" }
             }
-            """.formatted(pagamento.id(), consentId));
+            """.formatted(json(cotacoes), cotacoes.size(), origem, proximaAtualizacao);
+    }
 }
+```
 
-/** Matcher Hamcrest: data-hora ISO-8601 em UTC dentro da janela do teste. */
-static Matcher<Object> instanteEntre(Instant inicio, Instant fim) {
-    return new TypeSafeMatcher<>() {
-        @Override protected boolean matchesSafely(Object valor) {
-            var instante = Instant.parse(valor.toString());
-            return !instante.isBefore(inicio) && !instante.isAfter(fim);
-        }
-        @Override public void describeTo(Description d) { d.appendText("instante entre " + inicio + " e " + fim); }
-    };
+```java
+/** Base dos testes funcionais: API na porta aleatória e matchers dos campos dinâmicos. */
+abstract class FuncionalBase {
+
+    @LocalServerPort int porta;
+    Instant inicioDoTeste;
+
+    @BeforeEach
+    void prepararBase() {
+        inicioDoTeste = Instant.now();
+        RestAssured.port = porta;
+    }
+
+    /** "agora": instante UTC no formato do contrato, entre o início do teste e o momento da asserção. */
+    protected JsonAssert.ConfigurableJsonAssert assertThatJson(Object corpo) {
+        return JsonAssertions.assertThatJson(corpo).withMatcher("agora", Matchers.instanteUtcEntre(inicioDoTeste));
+    }
 }
 ```
 
 Por que é melhor:
 
-- `paymentId` é o mesmo ID devolvido na criação, e não "qualquer string".
-- `endToEndId` tem o **formato** verificado.
-- `createdAt` e `updatedAt` estão **dentro da janela do teste**: não são nulos, não estão no passado, não vêm de outro registro e estão em UTC.
-- `statusReason: null` e `settledAt: null` verificam explicitamente **null × ausente**.
+- o documento inteiro é comparado, inclusive os metadados, sem campo fora da comparação;
+- as datas são verificadas no formato **e** no valor, sem cliente HTTP próprio;
+- o esperado acompanha a massa: mudar as cotações do teste muda o esperado;
+- o formato da resposta fica num lugar só. Uma mudança de contrato é corrigida na fábrica, não em 20 testes.
 
-**Alternativa sem matcher:** extraia o campo dinâmico e verifique com AssertJ:
+## Um teste por fluxo nas camadas altas (T-27)
+
+**Ruim:** o fluxo "buscar na transportadora" virou três testes funcionais, um por requisito da mesma resposta. Cada um repete o mesmo "dado" e o mesmo "quando", e cada um vira um caso no Zephyr.
 
 ```java
-var criadoEm = Instant.parse(JsonPath.from(body).getString("createdAt"));
-assertThat(criadoEm).isCloseTo(Instant.now(), within(5, ChronoUnit.SECONDS))
-                    .isAfterOrEqualTo(inicioDoTeste);
+@Test void deveRetornarDatasDoMetaEmUtc() { ... }                 // mesmo fluxo
+@Test void deveIndicarOrigemTransportadora() { ... }               // mesmo fluxo
+@Test void deveRetornarCotacoesDaTransportadora() { ... }          // mesmo fluxo
 ```
+
+**Bom:** um teste do fluxo verifica tudo o que esse fluxo produz. As datas em UTC e a origem estão no esperado (`Esperados.cotacoes(...)`), e o efeito no cache vem na mesma asserção final.
+
+```java
+@Test
+@Tag("FRT-12")
+@DisplayName("CA-1, CA-4, CA-5: sem cache, busca na transportadora, grava no cache e devolve as cotações")
+void deveBuscarNaTransportadoraGravarNoCacheEDevolverQuandoNaoHaCache() {
+    // dado
+    var cotacoes = List.of(Cotacoes.rapida(), Cotacoes.economica());
+    var proximaAtualizacao = dependencias.transportadoraDevolve(cliente, cotacoes);
+
+    // quando
+    var corpo = given().spec(api.do(cliente)).get("/cotacoes").then().statusCode(200).extract().asString();
+
+    // então
+    assertThatJson(corpo).isEqualTo(Esperados.cotacoes(cotacoes, TRANSPORTADORA, proximaAtualizacao));
+    assertThat(cache.cotacoesDo(cliente)).usingRecursiveComparison().isEqualTo(cotacoes);
+}
+```
+
+A origem `CACHE` é **outro** teste, porque exige outro estado (o cache já populado) e produz outro efeito (não chama a transportadora). No unitário, ao contrário, a regra "converte para UTC" pode ter o seu próprio teste.
 
 ## Objeto grande (T-06)
 
 **Ruim:**
 
 ```java
-assertThat(salvo.getStatus()).isEqualTo(PENDING_SETTLEMENT);
-assertThat(salvo.getAmount()).isEqualByComparingTo("150.00");
+assertThat(salvo.getStatus()).isEqualTo(ATIVA);
+assertThat(salvo.getValor()).isEqualByComparingTo("42.90");
 ```
 
-**Bom:** comparação recursiva, com os campos dinâmicos verificados à parte (não só ignorados).
+**Bom:** comparação recursiva do objeto inteiro. Os campos dinâmicos são verificados dentro da comparação, não ignorados.
 
 ```java
 assertThat(salvo)
     .usingRecursiveComparison()
-    .ignoringFields("id", "createdAt", "updatedAt")
     .withComparatorForType(BigDecimal::compareTo, BigDecimal.class)
+    .withEqualsForFields((atual, esperado) -> Matchers.recente(inicioDoTeste).matches(atual), "criadoEm", "atualizadoEm")
+    .withEqualsForFields((atual, esperado) -> atual.equals(idDevolvidoNaCriacao), "id")
     .isEqualTo(esperado);
-assertThat(salvo.getId()).isEqualTo(idDevolvidoNaCriacao);
-assertThat(salvo.getCreatedAt()).isCloseTo(Instant.now(), within(5, ChronoUnit.SECONDS));
-assertThat(salvo.getUpdatedAt()).isEqualTo(salvo.getCreatedAt());
 ```
 
 ## Teste sem asserção ou que sempre passa (T-05)
@@ -109,20 +161,20 @@ assertThat(salvo.getUpdatedAt()).isEqualTo(salvo.getCreatedAt());
 
 ```java
 @Test
-void criaPagamento() {
-    service.create(request);                 // nenhuma verificação
+void criaCotacao() {
+    service.cotar(pedido);                   // nenhuma verificação
 }
 
 @Test
-void criaPagamento2() {
-    var result = service.create(request);
-    assertNotNull(result);                   // um objeto vazio passaria
+void criaCotacao2() {
+    var resultado = service.cotar(pedido);
+    assertNotNull(resultado);                // um objeto vazio passaria
 }
 
 @Test
-void rejeitaPagamento() {
+void rejeitaCotacao() {
     try {
-        service.create(requestInvalido);
+        service.cotar(pedidoInvalido);
     } catch (Exception e) {
         // esperado
     }                                        // se não lançar nada, passa do mesmo jeito
@@ -133,37 +185,26 @@ void rejeitaPagamento() {
 
 ```java
 @Test
-@DisplayName("Pagamento é recusado quando o consentimento já expirou")
-void deveRejeitarPagamentoQuandoConsentimentoExpirado() {
-    var request = umPedidoDePagamento().comConsentimento(Consentimentos.expirado()).build();
+@DisplayName("Cotação é recusada quando o CEP de destino não é atendido")
+void deveRecusarCotacaoQuandoCepNaoAtendido() {
+    var pedido = Pedidos.padrao().toBuilder().cepDestino(CEP_NAO_ATENDIDO).build();
 
-    assertThatThrownBy(() -> service.create(request))
-        .isInstanceOf(PaymentRejectedException.class)
-        .extracting("reason")
-        .isEqualTo(RejectionReason.CONSENT_EXPIRED);
+    assertThatThrownBy(() -> service.cotar(pedido))
+        .isInstanceOf(CotacaoRecusadaException.class)
+        .extracting("motivo")
+        .isEqualTo(Motivo.CEP_NAO_ATENDIDO);
 
-    verifyNoInteractions(settlementClient);  // efeito que é o comportamento: não liquida (T-08)
+    verifyNoInteractions(transportadoraClient);  // a regra é "não consulta": a interação é o comportamento (T-08)
 }
 ```
 
 ## Erro de API (T-07)
 
-**Bom:** verifica o status **e** o corpo de erro inteiro, no formato do time. O exemplo abaixo usa o formato mais comum na empresa: `timestamp`, `code`, `message`, `error` (frase do status HTTP) e `details` (`reference` = caminho do campo, `message`). Veja o pack `rest-api`.
+**Bom:** status **e** corpo de erro inteiro, no formato do time (`packs/rest-api`), com o mesmo matcher `agora` da classe base.
 
 ```java
-Instant inicioDoTeste = Instant.now();
-String body = given().body(pedidoAcimaDoLimite).post("/payments")
-                     .then().statusCode(422).extract().asString();
+var corpo = given().spec(api.do(cliente)).body(pedidoSemCep).post("/cotacoes")
+                   .then().statusCode(400).extract().asString();
 
-assertThatJson(body)
-    .withMatcher("instanteDoTeste", instanteEntre(inicioDoTeste, Instant.now()))
-    .isEqualTo("""
-        {
-          "timestamp": "${json-unit.matches:instanteDoTeste}",
-          "code": "AMOUNT_ABOVE_CONSENT_LIMIT",
-          "error": "Unprocessable Content",
-          "message": "Pagamento recusado: AMOUNT_ABOVE_CONSENT_LIMIT",
-          "details": [ { "reference": "amount", "message": "Valor acima do limite do consentimento" } ]
-        }
-        """);
+assertThatJson(corpo).isEqualTo(Esperados.erro(400, "INVALID_FIELD", "cepDestino", "campo obrigatório"));
 ```

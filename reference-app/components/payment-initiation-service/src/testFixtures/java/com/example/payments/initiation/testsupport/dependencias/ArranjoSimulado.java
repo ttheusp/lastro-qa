@@ -8,7 +8,6 @@ import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 
 import java.time.Duration;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -44,27 +43,24 @@ public final class ArranjoSimulado {
     }
 
     /** Aceita (202) os pedidos da conta só depois de {@code atraso} (arranjo lento, RS-09). */
-    public Map<String, Object> aceitaComAtraso(String contaCredor, Duration atraso) {
+    public void aceitaComAtraso(String contaCredor, Duration atraso) {
         servidor.stubFor(post(urlEqualTo(LIQUIDACOES)).atPriority(PRIORIDADE_DO_TESTE)
                 .withRequestBody(matchingJsonPath("$.creditorAccount", equalTo(contaCredor)))
                 .willReturn(aceito().withFixedDelay((int) atraso.toMillis())));
-        return descricao(contaCredor, "202 Accepted depois de " + atraso.toMillis() + " ms");
     }
 
     /** Responde {@code status} sem corpo aos pedidos da conta (ex.: 503 indisponível; 400 pedido inválido, sem schema no contrato). */
-    public Map<String, Object> respondeComStatus(String contaCredor, int status) {
+    public void respondeComStatus(String contaCredor, int status) {
         servidor.stubFor(post(urlEqualTo(LIQUIDACOES)).atPriority(PRIORIDADE_DO_TESTE)
                 .withRequestBody(matchingJsonPath("$.creditorAccount", equalTo(contaCredor)))
                 .willReturn(aResponse().withStatus(status)));
-        return descricao(contaCredor, status + " sem corpo");
     }
 
     /** Encerra a conexão sem resposta (reset) nos pedidos da conta: o equivalente, por requisição, à conexão recusada. */
-    public Map<String, Object> encerraConexao(String contaCredor) {
+    public void encerraConexao(String contaCredor) {
         servidor.stubFor(post(urlEqualTo(LIQUIDACOES)).atPriority(PRIORIDADE_DO_TESTE)
                 .withRequestBody(matchingJsonPath("$.creditorAccount", equalTo(contaCredor)))
                 .willReturn(aResponse().withFault(Fault.CONNECTION_RESET_BY_PEER)));
-        return descricao(contaCredor, "conexão encerrada pelo servidor (reset), sem resposta HTTP");
     }
 
     /** Corpos dos pedidos de liquidação recebidos para a conta do credor, na ordem de chegada. */
@@ -94,12 +90,5 @@ public final class ArranjoSimulado {
         Contratos.settlementApi().exigeValido(Contratos.LIQUIDACAO_ACEITA, corpo, "stub de POST /settlements (202)");
         return aResponse().withStatus(202).withHeader("Content-Type", "application/json").withBody(corpo)
                 .withTransformers("response-template");
-    }
-
-    private static Map<String, Object> descricao(String contaCredor, String resposta) {
-        Map<String, Object> stub = new LinkedHashMap<>();
-        stub.put("requisição esperada", "POST " + LIQUIDACOES + " com creditorAccount = " + contaCredor);
-        stub.put("resposta", resposta);
-        return stub;
     }
 }

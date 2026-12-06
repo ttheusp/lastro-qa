@@ -2,8 +2,6 @@ package com.example.payments.initiation.application;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -18,7 +16,6 @@ final class FalhaNoCommit implements AutoCloseable {
 
     private final JdbcTemplate jdbc;
     private final String nome;
-    private final Map<String, Object> descricao = new LinkedHashMap<>();
 
     private FalhaNoCommit(JdbcTemplate jdbc, String operacao, String condicao) {
         this.jdbc = jdbc;
@@ -27,11 +24,6 @@ final class FalhaNoCommit implements AutoCloseable {
                 + "BEGIN RAISE EXCEPTION 'qa: falha forçada no commit (%)', TG_NAME; END $$");
         jdbc.execute("CREATE CONSTRAINT TRIGGER " + nome + " AFTER " + operacao + " ON payment "
                 + "DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (" + condicao + ") EXECUTE FUNCTION " + nome + "()");
-        descricao.put("gatilho", nome);
-        descricao.put("tabela", "payment");
-        descricao.put("operação", operacao);
-        descricao.put("só para a linha", condicao);
-        descricao.put("efeito", "DEFERRABLE INITIALLY DEFERRED: o " + operacao + " passa e o COMMIT falha");
     }
 
     /** O COMMIT falha quando a transação insere o pagamento com esta chave de idempotência. */
@@ -42,11 +34,6 @@ final class FalhaNoCommit implements AutoCloseable {
     /** O COMMIT falha quando a transação atualiza o pagamento com este id. */
     static FalhaNoCommit aoAtualizarPagamento(JdbcTemplate jdbc, String paymentId) {
         return new FalhaNoCommit(jdbc, "UPDATE", "NEW.id = '" + literal(paymentId) + "'");
-    }
-
-    /** O que foi instalado no banco, para a evidência. */
-    Map<String, Object> descricao() {
-        return descricao;
     }
 
     @Override

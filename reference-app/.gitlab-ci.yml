@@ -4,7 +4,7 @@
 #
 #   include:
 #     - project: '<grupo>/qa-framework'
-#       ref: 'v1.0.0'
+#       ref: 'v2.0.0'
 #       file: '/framework/ci/qa-framework.gitlab-ci.yml'
 #   variables:
 #     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'
@@ -26,4 +26,3 @@ variables:
   QA_COMPONENT_DIRS: "components/consent-service components/payment-initiation-service components/payment-status-processor components/settlement-simulator"
   QA_CONTRACT_SCHEMAS: "components/*/contracts/events/*.schema.json"
   QA_CONTRACT_DIRS: "components/consent-service/contracts components/payment-initiation-service/contracts components/settlement-simulator/contracts"
-  QA_PLANS: "qa/historias/*/plano.md"

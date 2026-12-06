@@ -49,10 +49,10 @@ class CopiaIsoladaTest {
 
     @Test
     void o_cenario_do_spike_e_lido() {
-        Cenario c = Cenario.read(Path.of(System.getProperty("qa.repo"), "benchmark", "cenarios", "analise-PAG-102.yaml"));
+        Cenario c = Cenario.read(Path.of(System.getProperty("qa.repo"), "benchmark", "cenarios", "planejamento-PAG-102.yaml"));
 
-        assertThat(c.id()).isEqualTo("analise-PAG-102");
-        assertThat(c.etapas()).extracting(Cenario.Etapa::skill).containsExactly("qa-analise-requisitos", "qa-analise-risco");
+        assertThat(c.id()).isEqualTo("planejamento-PAG-102");
+        assertThat(c.etapas()).extracting(Cenario.Etapa::skill).containsExactly("qa-planejar");
         assertThat(c.ferramentas()).doesNotContain("Bash", "WebFetch");
         assertThat(c.marcadoresProibidos()).isNotEmpty();
     }

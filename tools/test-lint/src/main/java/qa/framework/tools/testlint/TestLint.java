@@ -40,6 +40,8 @@ import java.util.regex.Pattern;
  * QL-04 ERRO   catch que engole a exceção no teste (vazio, só comentário ou só log)
  * QL-05 AVISO  teste sem nenhuma asserção ou verificação aparente
  * QL-06 AVISO  ordem de execução definida (@Order / @TestMethodOrder / dependsOnMethods): dependência entre testes?
+ * QL-07 AVISO  cliente HTTP do JDK no código de teste (java.net.http, HttpURLConnection): use RestAssured        T-23
+ * QL-08 AVISO  Javadoc em método de teste, ou de mais de uma linha na classe de teste                          T-26
  * </pre>
  *
  * Exceção registrada (ADR-0002): um comentário {@code qa-excecao: EXC-n} na linha do achado ou na anterior, com o ID
@@ -131,6 +133,23 @@ public final class TestLint {
                         "o teste " + m.getNameAsString() + " não tem asserção nem verificação aparente (confira se um helper verifica)");
             }
         });
+
+        cu.getImports().stream()
+                .filter(i -> i.getNameAsString().startsWith("java.net.http") || i.getNameAsString().equals("java.net.HttpURLConnection"))
+                .forEach(i -> add(findings, lines, Finding.Severity.AVISO, "QL-07", file, i,
+                        "cliente HTTP do JDK (" + i.getNameAsString() + ") no teste: use RestAssured com a especificação da classe base (T-23)"));
+
+        cu.findAll(MethodDeclaration.class).stream().filter(TestLint::isTest).filter(m -> m.getJavadocComment().isPresent())
+                .forEach(m -> add(findings, lines, Finding.Severity.AVISO, "QL-08", file, m.getJavadocComment().get(),
+                        "Javadoc no teste " + m.getNameAsString() + ": o nome e o @DisplayName já dizem o que ele faz (T-26)"));
+
+        cu.findAll(com.github.javaparser.ast.body.ClassOrInterfaceDeclaration.class).stream()
+                .filter(c -> c.getMethods().stream().anyMatch(TestLint::isTest))
+                .filter(c -> c.getJavadocComment().map(j -> j.getContent().strip().lines()
+                        .map(l -> l.strip().replaceFirst("^\\*\\s?", "")).filter(l -> !l.isBlank()).count() > 1).orElse(false))
+                .forEach(c -> add(findings, lines, Finding.Severity.AVISO, "QL-08", file, c.getJavadocComment().get(),
+                        "Javadoc de várias linhas na classe de teste " + c.getNameAsString()
+                                + ": no máximo uma linha; cenários, lacunas e aprovação ficam no plano da história (T-26)"));
 
         cu.findAll(AnnotationExpr.class).stream()
                 .filter(a -> a.getName().getIdentifier().equals("Order") || a.getName().getIdentifier().equals("TestMethodOrder"))

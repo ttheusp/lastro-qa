@@ -15,7 +15,7 @@ Vale para qualquer repositório: componente existente, componente novo ou projet
 | Valor | Quando usar |
 |---|---|
 | `copilot` | GitHub Copilot no IntelliJ ou no VS Code. **É o padrão do piloto** |
-| `copilot,claude` | Alguém do time também usa o Claude Code. As skills vão para `.claude/skills/`, que o Copilot também lê |
+| `copilot,claude` | Alguém do time também usa o Claude Code. As skills vão só para `.claude/skills/`, que o Copilot também lê (o sync não gera `.github/skills/` nesse caso) |
 | `codex` | Só se um time pedir. Não foi validado |
 
 **Packs** (`--packs`): as tecnologias do repositório. Cada pack traz padrões que as skills aplicam.
@@ -42,7 +42,7 @@ Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O kit tem in
 Baixe o framework uma vez, numa pasta ao lado dos seus repositórios:
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v2.0.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 Na raiz do repositório do time, numa branch nova:
@@ -52,10 +52,10 @@ git switch -c adota-qa-framework
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
-Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0` com as credenciais do Git que você já usa.
+Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v2.0.0` com as credenciais do Git que você já usa.
 
 Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--pacote` ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)).
 
@@ -65,12 +65,12 @@ Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--
 |---|---|---|
 | `AGENTS.md` | O núcleo do framework, entre `<!-- qa-framework:begin -->` e `<!-- qa-framework:end -->`. O Copilot lê sozinho | **Só o bloco** é do framework. O resto do arquivo é do time |
 | `.github/instructions/qa-codigo-de-teste-java.instructions.md` | Regras do código de teste Java, aplicadas só aos arquivos de teste | Framework |
-| `.github/skills/qa-*/` | As 10 skills do ciclo | Framework |
+| `.github/skills/qa-*/` | As 5 skills: `qa-planejar`, `qa-automacao`, `qa-revisao-suite`, `qa-refatoracao-testes`, `qa-mapa-sistema` | Framework |
 | `.github/agents/qa-revisor.agent.md` | O revisor só de leitura (extra `agentes`) | Framework |
 | `.qa/qa-framework.properties` | O **manifesto**: versão, fonte, alvos, packs. Editável: depois de mudar, rode `update` | Time |
 | `.qa/qa-framework.lock` | O sha256 de cada arquivo gerenciado, para detectar edição à mão | Framework |
 | `.qa/bin/QaSync.java` | A própria CLI, para `update` e `check` sem baixar nada | Framework |
-| `.qa/kit/` | O kit de teste como código-fonte: evidência, infra, Kafka | Framework |
+| `.qa/kit/` | O kit de teste como código-fonte: infra (Testcontainers × embedded, falha de rede) e Kafka | Framework |
 | `.qa/local/regras.md`, `.qa/local/excecoes.md` | Convenções do time e exceções aos inegociáveis. O framework **nunca** mexe aqui depois de criar | Time |
 
 **Arquivo do framework não se edita à mão.** O `check` e o CI acusam a diferença, e o `update` se recusa a sobrescrever sem `--forcar`. Para personalizar, use `.qa/local/` ([07](07-manter-e-atualizar.md)).
@@ -80,39 +80,41 @@ Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--
 Comite **tudo** o que o `init` criou, inclusive `.qa/kit/` e o lock, num MR próprio:
 
 ```powershell
-git add -A; git commit -m "Adota qa-framework 1.0.0"
+git add -A; git commit -m "Adota qa-framework 2.0.0"
 ```
 
-Título sugerido: **"Adota qa-framework 1.0.0"**. O time revisa o que entrou antes de passar a usar.
+Título sugerido: **"Adota qa-framework 2.0.0"**. O time revisa o que entrou antes de passar a usar.
 
 ## 3. Conferir na IDE
 
 1. Abra o repositório no IntelliJ e o chat do Copilot, em **modo agente** (*Agent*). Não há configuração: o Copilot lê o `AGENTS.md` sozinho.
 2. **Pergunta de sanidade:** "quais regras de QA você segue neste repositório?". A resposta tem que citar o **qa-framework**, os inegociáveis (por exemplo: plano aprovado antes do código, sem espera fixa, asserção completa) e as skills `qa-*`.
-3. Digite `/qa-` no chat. As 10 skills aparecem na lista.
+3. Digite `/qa-` no chat. As 5 skills aparecem na lista.
 
 | O que aconteceu | O que fazer |
 |---|---|
 | A resposta não cita o qa-framework | O plugin pode ser antigo e não ler o `AGENTS.md`. Atualize o plugin, ou use o modo de compatibilidade: `copilot.instrucoes=copilot-instructions` no manifesto e `update`. O núcleo passa a ir para `.github/copilot-instructions.md` |
-| `/qa-` não lista as skills | Versão do plugin sem skills, ou política da organização. **O essencial continua funcionando:** peça em linguagem natural ("analise os requisitos desta história com o qa-framework"). O núcleo tem o roteiro das etapas |
+| `/qa-` não lista as skills | No IntelliJ, as Agent Skills precisam ser ligadas nas configurações do plugin, e em planos Business ou Enterprise um administrador precisa liberar os recursos em preview ([guia rápido](00-guia-rapido.md#ligar-as-agent-skills-no-copilot-do-intellij)). Também pode ser versão antiga do plugin. **O essencial continua funcionando:** peça em linguagem natural ("planeje os testes desta história com o qa-framework"). O núcleo tem o roteiro das etapas |
 
 ## 4. Primeiro comando
 
-Pegue uma história do sprint, de preferência uma pequena, e rode:
+Pegue uma história do sprint, de preferência uma pequena. **Abra uma conversa nova** e rode:
 
 ```text
-/qa-analise-requisitos PROJ-123
+/qa-planejar PROJ-123
 ```
 
 - **Com o MCP do Jira:** o agente lê a história sozinho.
 - **Sem MCP:** cole a história (Regras, Critérios de aceite e Definições técnicas) na mesma mensagem.
 
-O agente grava `qa/historias/PROJ-123/analise.md` com:
+O agente grava **um arquivo**, `qa/historias/PROJ-123.md`, com:
 
-- as regras e os critérios numerados (`REGRA-n`, `CA-n`);
-- as ambiguidades;
-- as lacunas;
-- os requisitos não funcionais esquecidos;
-- as perguntas para o refinamento, com quem deve responder cada uma.
+- as regras e os critérios numerados (`REGRA-n`, `CA-n`, `DT-n`);
+- as ambiguidades, as lacunas e as perguntas para o refinamento, com quem deve responder cada uma;
+- os riscos (checklists RS e PF, cruzados com o mapa do sistema);
+- os cenários por camada, com a técnica e a rastreabilidade;
+- os casos em Gherkin para o Zephyr.
 
-Daqui em diante, siga o [ciclo da história](06-ciclo-da-historia.md).
+Ele também cria (ou atualiza) o `qa/contexto.md`, a memória do componente para as próximas histórias. No chat, mostra só o resumo e pede a aprovação.
+
+Daqui em diante, siga o [guia rápido](00-guia-rapido.md) e o [ciclo da história](06-ciclo-da-historia.md).

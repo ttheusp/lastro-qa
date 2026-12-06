@@ -15,11 +15,11 @@ packs/<id>/
 ```yaml
 id: kafka                      # igual ao nome da pasta
 descricao: Testes com Apache Kafka (eventos JSON).
-versao: 1.0.0                  # acompanha a versão do framework
+versao: 2.0.0                  # acompanha a versão do framework
 requer: [java-spring]          # packs dos quais este depende
 conhecimento: [padroes.md, divergencias-embedded.md]
 regras: [regras/testes-kafka.md]
-skills: [qa-analise-risco, qa-automacao, qa-revisao-suite]   # skills que recebem o conhecimento em references/
+skills: [qa-planejar, qa-automacao, qa-revisao-suite]   # skills que recebem o conhecimento em references/
 ```
 
 | Pack | Para quem |

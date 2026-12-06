@@ -1,4 +1,4 @@
-# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v1.0.0.
+# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v2.0.0.
 # Guia: docs/uso/04-projeto-de-teste-do-ambiente-integrado.md
 #
 # Dois lados:
@@ -7,7 +7,7 @@
 #
 #      include:
 #        - project: '<grupo>/qa-framework'
-#          ref: 'v1.0.0'
+#          ref: 'v2.0.0'
 #          file: '/framework/ci/qa-api-test.gitlab-ci.yml'
 #      variables:
 #        QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
@@ -30,14 +30,15 @@
 # | qa-framework:check  | Arquivos do framework sem drift (igual ao do componente)           | sempre                                 |
 # | qa:lint-testes      | Proibições da seção 6.9 detectáveis de forma estática              | sempre                                 |
 # | qa:api-test         | A suíte contra o ambiente QA_AMBIENTE (padrão uat)                 | disparo do componente, manual, agendado |
-# | qa:evidencias       | Evidências da suíte conforme o modelo (EV)                         | depois do qa:api-test                  |
+#
+# qa:evidencias está em espera (ADR-0017): a coleta de evidência vai para uma biblioteca própria.
 #
 # Não testado num GitLab real: a permissão de disparo entre projetos e as variáveis de uat são conferidas no piloto.
 
 variables:
   QA_FRAMEWORK_DIR: ""
   QA_FRAMEWORK_REPO: ""
-  QA_FRAMEWORK_REF: "v1.0.0"
+  QA_FRAMEWORK_REF: "v2.0.0"
   QA_AMBIENTE: "uat"
   QA_EXCEPTIONS_FILE: ".qa/local/excecoes.md"
   QA_JDK_IMAGE: "eclipse-temurin:21-jdk"
@@ -88,17 +89,6 @@ qa:api-test:
     when: always
     reports:
       junit: ["build/test-results/test/TEST-*.xml"]
-    paths: [build/qa-evidences/, build/reports/tests/]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "pipeline" || $CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"
-
-qa:evidencias:
-  extends: .qa-api-test-base
-  needs: [qa:api-test]
-  script:
-    - $QA_TOOLS :evidence:run --args="check $CI_PROJECT_DIR"
-  artifacts:
-    when: always
-    paths: [build/qa-evidences/]
+    paths: [build/reports/tests/]
   rules:
     - if: $CI_PIPELINE_SOURCE == "pipeline" || $CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"

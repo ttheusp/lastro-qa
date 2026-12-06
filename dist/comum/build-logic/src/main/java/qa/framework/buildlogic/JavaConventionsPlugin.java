@@ -39,7 +39,7 @@ public class JavaConventionsPlugin implements Plugin<Project> {
         testLayer(project, "functionalTest",
                 "Testes funcionais e de contrato do produtor: caixa-preta pela API e pelos eventos.", integrationTest);
 
-        // JUnit Platform; extensões do kit por autodetecção (evidência). Tags fora do check: -Pqa.testes.excluirTags
+        // JUnit Platform; extensões JUnit por autodetecção (as do projeto; o kit não registra nenhuma desde a 2.0.0). Tags fora do check: -Pqa.testes.excluirTags
         // (padrão "quarentena"; vazio = nenhuma). Teste em quarentena tem motivo e prazo (RV-43).
         String excluir = String.valueOf(project.findProperty("qa.testes.excluirTags") == null
                 ? "quarentena" : project.findProperty("qa.testes.excluirTags"));

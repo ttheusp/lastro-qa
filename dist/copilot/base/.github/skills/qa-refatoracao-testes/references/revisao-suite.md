@@ -25,20 +25,24 @@ O agente produz o relatório, e **o humano aprova** (N-09).
 
 ## 2. Qualidade do código de teste
 
-As regras T-01 a T-22 estão em `nucleo/regras/codigo-de-teste-java.md`. Cite o ID em cada achado.
+As regras T-01 a T-27 estão em `nucleo/regras/codigo-de-teste-java.md`. Cite o ID em cada achado.
 
 | ID | Verificação | Regras |
 |---|---|---|
 | **RV-10** | Nomes e estrutura AAA legíveis | T-01, T-02 |
 | **RV-11** | Setup com builders, sem poluição | T-03 |
 | **RV-12** | Toda execução tem asserção que pode falhar | T-05 |
-| **RV-13** | Resposta ou objeto grande comparado **inteiro**, com os campos dinâmicos ignorados explicitamente | T-06 |
+| **RV-13** | Resposta ou objeto grande comparado **inteiro**, numa asserção, com os campos dinâmicos verificados por matcher dentro da comparação (não ignorados, não extraídos). O esperado vem de uma fábrica reutilizável, não de `put(...)` inline | T-06, T-24 |
 | **RV-14** | Erros verificados por tipo **e** conteúdo | T-07 |
-| **RV-15** | Mock só na fronteira, sem mock da unidade testada | T-08, T-09 |
+| **RV-15** | Mock só na fronteira, sem mock da unidade testada. Efeito local verificado no efeito; `verify` só para "não chamou", contagem ou efeito em outro sistema | T-08, T-09 |
+| **RV-21** | Stubs HTTP numa classe de dependências por cenário, casando com a requisição esperada e com a chave do teste. Nenhuma conferência do corpo da requisição depois, com `findAll` | T-10, T-25 |
+| **RV-22** | Nada reinventado: RestAssured, JsonUnit, AssertJ, Awaitility e WireMock (ou a ferramenta própria do projeto). Nenhum cliente HTTP, record de resposta ou utilitário de JSON próprio | T-23 |
+| **RV-23** | Granularidade pela camada: nas camadas altas, um teste por fluxo verifica todos os efeitos. Nenhum fluxo funcional quebrado em um teste por campo | T-27 |
+| **RV-24** | Javadoc proporcional: nenhum em método de teste, no máximo uma linha em classe de suporte simples | T-26 |
 | **RV-16** | Dados únicos por execução, sem dependência nem ordem | T-11, T-12, T-13 |
 | **RV-17** | Sem `Thread.sleep` ou espera fixa. Relógio controlado | T-14, T-15, T-16 |
 | **RV-18** | Variações com o mesmo resultado parametrizadas. Limites completos | T-17, T-18 |
-| **RV-19** | Rastreabilidade e evidência com estados intermediários | T-19, T-20 |
+| **RV-19** | Rastreabilidade por `@Tag` da história e IDs no `@DisplayName`. Código de evidência só com a ferramenta que o projeto já usa | T-19, T-20 |
 | **RV-20** | O teste **não foi alterado só para passar**: compare o diff do teste com o diff do código e com a história (N-06) | — |
 
 ## 3. Eficácia
@@ -67,7 +71,7 @@ As regras T-01 a T-22 estão em `nucleo/regras/codigo-de-teste-java.md`. Cite o 
 | **RV-41** | Massa criada pelo próprio teste, com IDs únicos. Nenhum teste depende de outro ter rodado antes |
 | **RV-42** | Asserções toleram a consistência eventual com uma janela explícita (Awaitility), não com retry cego |
 | **RV-43** | Histórico de falhas intermitentes (pipeline e jobs) analisado. Teste instável em quarentena explícita com prazo, nunca `@Disabled` silencioso |
-| **RV-44** | A evidência registra os estados intermediários, o que permite diagnosticar uma falha sem reexecutar |
+| **RV-44** | A mensagem de falha basta para diagnosticar sem reexecutar: diff do JsonUnit, *near miss* do WireMock, `as(...)` nas asserções que não se explicam sozinhas |
 
 ## Formato do relatório
 

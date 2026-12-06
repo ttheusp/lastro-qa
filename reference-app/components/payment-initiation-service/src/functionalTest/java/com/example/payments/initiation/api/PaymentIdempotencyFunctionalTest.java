@@ -19,8 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.evidence.EvidenceRecorder;
-import qa.framework.kit.evidence.QaEvidence;
 import qa.framework.kit.infra.FunctionalTest;
 import qa.framework.kit.infra.Infra;
 import qa.framework.kit.infra.UsesInfra;
@@ -30,7 +28,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -115,146 +112,78 @@ class PaymentIdempotencyFunctionalTest {
     }
 
     @Test
-    @DisplayName("Reenvio com a mesma chave devolve o mesmo pagamento sem duplicar")
-    @QaEvidence(historia = "PAG-101", regras = "REGRA-5", riscos = "RISCO-2", tecnica = "negativo-robustez", camada = "funcional",
-            objetivo = "Provar que o reenvio sequencial da mesma solicitação, com a mesma chave, depois do sucesso, devolve o "
-                    + "mesmo pagamento e não duplica: um registro, um pedido ao arranjo e no máximo um evento (REGRA-5). O "
-                    + "status HTTP e o restante do corpo da resposta do reenvio aguardam a P-8.")
-    void deveDevolverMesmoPagamentoSemDuplicarQuandoReenvioComMesmaChave(EvidenceRecorder evidence) {
+    @Tag("PAG-101")
+    @DisplayName("REGRA-5: reenvio com a mesma chave devolve o mesmo pagamento sem duplicar")
+    void deveDevolverMesmoPagamentoSemDuplicarQuandoReenvioComMesmaChave() {
         // dado: um pagamento já criado com a chave
         ConsentimentoTeste consentimento = Consentimentos.autorizado();
         PedidoDePagamentoTeste pedido = PedidosDePagamento.valido(consentimento.consentId());
-        evidence.input("massa: consentimento autorizado (máximo R$ 1.000,00)", consentimento).input("requisição", requisicao(pedido));
-        evidence.step("Dado um consentimento autorizado, com valor máximo de R$ 1.000,00, no consent-service")
-                .state("consent-service (simulado): resposta de GET /consents/{id}", consentService.responde(consentimento));
-        Response[] primeira = new Response[1];
-        evidence.step("E um pagamento de " + pedido.valor() + " BRL já criado com a chave", () -> primeira[0] = api.criar(pedido))
-                .state("resposta da API (primeiro envio)", ComoEvidencia.resposta(primeira[0]))
-                .state("payments-db: pagamentos com a chave", banco.registrosComChave(pedido.chaveIdempotencia()));
-        assertThat(primeira[0].statusCode()).as("pré-condição: o primeiro envio cria o pagamento").isEqualTo(201);
-        String paymentId = JSON.readTree(primeira[0].asString()).path("paymentId").asString();
-        evidence.verified("O primeiro envio criou o pagamento " + paymentId + " (201)");
+        consentService.responde(consentimento);
+        Response primeira = api.criar(pedido);
+        assertThat(primeira.statusCode()).as("pré-condição: o primeiro envio cria o pagamento").isEqualTo(201);
+        String paymentId = JSON.readTree(primeira.asString()).path("paymentId").asString();
 
         // quando
-        Response[] reenvio = new Response[1];
-        evidence.step("Quando a empresa reenvia a mesma solicitação com a mesma chave", () -> reenvio[0] = api.criar(pedido))
-                .state("resposta da API (reenvio)", ComoEvidencia.resposta(reenvio[0]))
-                .state("payments-db: pagamentos com a chave", banco.registrosComChave(pedido.chaveIdempotencia()))
-                .state("arranjo (simulado): pedidos de liquidação com a conta do credor",
-                        ComoEvidencia.corpos(arranjo.pedidosDaConta(pedido.contaCredor())));
+        Response reenvio = api.criar(pedido);
 
         // então: a resposta traz o mesmo pagamento (status HTTP e o restante do corpo: P-8)
-        assertThat(JSON.readTree(reenvio[0].asString()).path("paymentId").asString()).as("paymentId do reenvio").isEqualTo(paymentId);
-        evidence.verified("A resposta do reenvio traz o mesmo paymentId (" + paymentId + "). O status HTTP ("
-                + reenvio[0].statusCode() + ") e o restante do corpo NÃO foram verificados: aguardam a P-8");
+        assertThat(JSON.readTree(reenvio.asString()).path("paymentId").asString()).as("paymentId do reenvio").isEqualTo(paymentId);
         assertThat(banco.registrosComChave(pedido.chaveIdempotencia())).extracting(r -> r.get("id")).containsExactly(paymentId);
-        evidence.verified("No payments-db há um único pagamento com a chave, o mesmo do primeiro envio");
         assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").hasSize(1);
-        evidence.verified("O arranjo recebeu um único pedido de liquidação para a solicitação");
-        evidence.step("Então nenhuma segunda mudança de status da solicitação é publicada em " + TOPICO,
-                        () -> eventos.assertNone(TOPICO, EventosDePagamento.segundoEvento(eventos,
-                                EventosDePagamento.doConsentimento(pedido.consentId())), JANELA_SEM_EVENTO))
-                .state("tópico " + TOPICO + ": eventos do consentimento",
-                        ComoEvidencia.eventos(EventosDePagamento.recebidos(eventos, EventosDePagamento.doConsentimento(pedido.consentId()))))
-                .verified("No máximo um evento do consentimento foi publicado (" + JANELA_SEM_EVENTO.toSeconds()
-                        + " s de janela depois do reenvio). Se a criação publica (exatamente um) aguarda a P-12");
-        evidence.finalState("payments-db: payment", banco.registro(paymentId));
+        // no máximo um evento do consentimento: se a criação publica (exatamente um) aguarda a P-12
+        eventos.assertNone(TOPICO, EventosDePagamento.segundoEvento(eventos,
+                EventosDePagamento.doConsentimento(pedido.consentId())), JANELA_SEM_EVENTO);
     }
 
     @Test
     @Tag("defeito-PAG-101-D4") // busca da chave + INSERT sem trava nem UNIQUE (PaymentService.java:41-51; V1__create_payment.sql:11)
     @Tag("expoe-bug-plantado")
-    @DisplayName("Reenvios simultâneos com a mesma chave geram um único pagamento e uma única liquidação")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-5", "REGRA-4"}, riscos = {"RISCO-2", "RISCO-4", "RISCO-9"},
-            tecnica = "risco", camada = "funcional",
-            objetivo = "Provar que cinco envios simultâneos da mesma solicitação, com a mesma chave e com o consent-service "
-                    + "lento, geram um único pagamento, um único pedido ao arranjo e no máximo um evento, e que as respostas "
-                    + "de sucesso trazem o mesmo paymentId (REGRA-5, RISCO-2). A resposta das requisições concorrentes "
-                    + "aguarda a P-8 e a P-9.")
-    void deveGerarUmUnicoPagamentoEUmUnicoPedidoAoArranjoQuandoReenviosSimultaneosComMesmaChave(EvidenceRecorder evidence) {
+    @Tag("PAG-101")
+    @DisplayName("REGRA-5, REGRA-4: reenvios simultâneos com a mesma chave geram um único pagamento e uma única liquidação")
+    void deveGerarUmUnicoPagamentoEUmUnicoPedidoAoArranjoQuandoReenviosSimultaneosComMesmaChave() throws Exception {
         // dado: o consent-service lento abre a janela entre a busca da chave e o commit
         ConsentimentoTeste consentimento = Consentimentos.autorizado();
         PedidoDePagamentoTeste pedido = PedidosDePagamento.valido(consentimento.consentId());
-        evidence.input("massa: consentimento autorizado (máximo R$ 1.000,00)", consentimento).input("requisição", requisicao(pedido));
-        evidence.step("Dado um consentimento autorizado no consent-service, que responde em "
-                        + CONSENT_SERVICE_LENTO.toMillis() + " ms")
-                .state("consent-service (simulado): resposta de GET /consents/{id}",
-                        consentService.respondeComAtraso(consentimento, CONSENT_SERVICE_LENTO));
+        consentService.respondeComAtraso(consentimento, CONSENT_SERVICE_LENTO);
 
         // quando
-        List<Response> respostas = new ArrayList<>();
-        evidence.step("Quando a empresa envia a mesma solicitação " + ENVIOS_SIMULTANEOS + " vezes ao mesmo tempo, com a mesma chave",
-                        () -> respostas.addAll(enviarAoMesmoTempo(pedido, ENVIOS_SIMULTANEOS)))
-                .state("respostas da API", respostas.stream().map(ComoEvidencia::resposta).toList())
-                .state("payments-db: pagamentos com a chave", banco.registrosComChave(pedido.chaveIdempotencia()))
-                .state("arranjo (simulado): pedidos de liquidação com a conta do credor",
-                        ComoEvidencia.corpos(arranjo.pedidosDaConta(pedido.contaCredor())));
+        List<Response> respostas = enviarAoMesmoTempo(pedido, ENVIOS_SIMULTANEOS);
 
         // então: um único pagamento e um único pedido de liquidação
         List<Map<String, Object>> gravados = banco.registrosComChave(pedido.chaveIdempotencia());
         assertThat(gravados).as("pagamentos gravados com a chave").hasSize(1);
         String paymentId = (String) gravados.getFirst().get("id");
-        evidence.verified("No payments-db há um único pagamento com a chave: " + paymentId);
         assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").hasSize(1);
-        evidence.verified("O arranjo recebeu um único pedido de liquidação para a solicitação");
         assertThat(idsDasRespostasDeSucesso(respostas)).as("paymentId das respostas de sucesso").containsOnly(paymentId);
-        evidence.verified("Todas as respostas de sucesso trazem o paymentId do pagamento gravado. O status HTTP de cada "
-                + "resposta NÃO foi verificado: aguarda a P-8 e a P-9");
-        evidence.step("Então no máximo uma mudança de status da solicitação é publicada em " + TOPICO,
-                        () -> eventos.assertNone(TOPICO, EventosDePagamento.segundoEvento(eventos,
-                                EventosDePagamento.doConsentimento(pedido.consentId())), JANELA_SEM_EVENTO))
-                .state("tópico " + TOPICO + ": eventos do consentimento",
-                        ComoEvidencia.eventos(EventosDePagamento.recebidos(eventos, EventosDePagamento.doConsentimento(pedido.consentId()))))
-                .verified("No máximo um evento do consentimento foi publicado em " + JANELA_SEM_EVENTO.toSeconds() + " s");
-        evidence.finalState("payments-db: pagamentos com a chave", banco.registrosComChave(pedido.chaveIdempotencia()));
+        eventos.assertNone(TOPICO, EventosDePagamento.segundoEvento(eventos,
+                EventosDePagamento.doConsentimento(pedido.consentId())), JANELA_SEM_EVENTO);
     }
 
     @Test
     @Tag("defeito-PAG-101-D4") // o reenvio não vê o pagamento ainda não commitado e cria outro (PaymentService.java:41-54)
     @Tag("expoe-bug-plantado")
-    @DisplayName("Reenvio enquanto o arranjo demora a responder gera no máximo um pagamento e uma liquidação")
-    @QaEvidence(historia = "PAG-101", regras = {"REGRA-5", "REGRA-4"}, riscos = {"RISCO-2", "RISCO-4", "RISCO-9"},
-            tecnica = "risco", camada = "funcional",
-            objetivo = "Provar que, se a empresa reenvia a solicitação com a mesma chave enquanto a primeira ainda espera o "
-                    + "arranjo, existe no máximo um pagamento e no máximo uma liquidação efetiva para a chave (REGRA-5, "
-                    + "RISCO-4). O mecanismo (um pedido só ou arranjo idempotente) e as respostas aguardam a P-10 e a P-23.")
-    void deveGerarNoMaximoUmPagamentoEUmaLiquidacaoQuandoReenvioEnquantoArranjoDemora(EvidenceRecorder evidence) throws Exception {
+    @Tag("PAG-101")
+    @DisplayName("REGRA-5, REGRA-4: reenvio enquanto o arranjo demora a responder gera no máximo um pagamento e uma liquidação")
+    void deveGerarNoMaximoUmPagamentoEUmaLiquidacaoQuandoReenvioEnquantoArranjoDemora() throws Exception {
         // dado: o arranjo demora a responder aos pedidos desta solicitação
         ConsentimentoTeste consentimento = Consentimentos.autorizado();
         PedidoDePagamentoTeste pedido = PedidosDePagamento.valido(consentimento.consentId());
-        evidence.input("massa: consentimento autorizado (máximo R$ 1.000,00)", consentimento).input("requisição", requisicao(pedido));
-        evidence.step("Dado um consentimento autorizado no consent-service")
-                .state("consent-service (simulado): resposta de GET /consents/{id}", consentService.responde(consentimento));
-        evidence.step("E um arranjo que demora " + ARRANJO_LENTO.toSeconds() + " s para aceitar os pedidos da solicitação")
-                .state("arranjo (simulado): resposta de POST /settlements", arranjo.aceitaComAtraso(pedido.contaCredor(), ARRANJO_LENTO));
+        consentService.responde(consentimento);
+        arranjo.aceitaComAtraso(pedido.contaCredor(), ARRANJO_LENTO);
         Future<Response> primeiro = paralelo.submit(() -> api.criar(pedido));
-        evidence.step("E a primeira requisição já está esperando o arranjo",
-                        () -> await().atMost(Duration.ofSeconds(10)).until(() -> !arranjo.pedidosDaConta(pedido.contaCredor()).isEmpty()))
-                .state("arranjo (simulado): pedidos de liquidação com a conta do credor",
-                        ComoEvidencia.corpos(arranjo.pedidosDaConta(pedido.contaCredor())))
-                .state("payments-db: pagamentos com a chave (a primeira ainda não terminou)",
-                        banco.registrosComChave(pedido.chaveIdempotencia()));
+        await().atMost(Duration.ofSeconds(10)).until(() -> !arranjo.pedidosDaConta(pedido.contaCredor()).isEmpty());
 
-        // quando
-        Response[] reenvio = new Response[1];
-        evidence.step("Quando a empresa reenvia a mesma solicitação com a mesma chave", () -> reenvio[0] = api.criar(pedido))
-                .state("resposta da API (reenvio)", ComoEvidencia.resposta(reenvio[0]))
-                .state("resposta da API (primeiro envio)", ComoEvidencia.resposta(primeiro.get(30, TimeUnit.SECONDS)))
-                .state("payments-db: pagamentos com a chave", banco.registrosComChave(pedido.chaveIdempotencia()))
-                .state("arranjo (simulado): pedidos de liquidação com a conta do credor",
-                        ComoEvidencia.corpos(arranjo.pedidosDaConta(pedido.contaCredor())));
+        // quando: as respostas aguardam a P-10 e a P-23 e não são verificadas
+        api.criar(pedido);
+        aguardar(primeiro);
 
         // então: no máximo um pagamento; todos os pedidos ao arranjo são desse pagamento (no máximo uma liquidação efetiva)
         List<Map<String, Object>> gravados = banco.registrosComChave(pedido.chaveIdempotencia());
         assertThat(gravados).as("pagamentos gravados com a chave").hasSizeLessThanOrEqualTo(1);
-        evidence.verified("No payments-db há no máximo um pagamento com a chave");
         Set<Object> idsGravados = gravados.stream().map(r -> r.get("id")).collect(Collectors.toSet());
         assertThat(paymentIdsPedidosAoArranjo(pedido)).as("paymentId dos pedidos de liquidação da solicitação")
                 .hasSizeLessThanOrEqualTo(1)
                 .allMatch(idsGravados::contains);
-        evidence.verified("Todos os pedidos ao arranjo da solicitação são do mesmo pagamento, o que está gravado: no máximo "
-                + "uma liquidação efetiva (o mecanismo aguarda a P-10 e a P-23)");
-        evidence.finalState("payments-db: pagamentos com a chave", banco.registrosComChave(pedido.chaveIdempotencia()));
     }
 
     /** Dispara {@code vezes} requisições iguais ao mesmo tempo (largada única) e devolve as respostas. */
@@ -287,12 +216,5 @@ class PaymentIdempotencyFunctionalTest {
         return arranjo.pedidosDaConta(pedido.contaCredor()).stream()
                 .map(corpo -> JSON.readTree(corpo).path("paymentId").asString())
                 .collect(Collectors.toSet());
-    }
-
-    private static Map<String, Object> requisicao(PedidoDePagamentoTeste pedido) {
-        Map<String, Object> requisicao = new LinkedHashMap<>(
-                ComoEvidencia.requisicao("POST", ApiDePagamentos.CAMINHO, pedido.chaveIdempotencia(), pedido.comoJson()));
-        requisicao.put("observação", "a mesma requisição, com a mesma chave, é enviada mais de uma vez");
-        return requisicao;
     }
 }

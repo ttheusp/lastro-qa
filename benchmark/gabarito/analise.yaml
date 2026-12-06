@@ -1,4 +1,4 @@
-# Fonte do gabarito das skills qa-analise-requisitos e qa-analise-risco (ADR-0016).
+# Fonte do gabarito da skill qa-planejar, seções de análise e risco (ADR-0016; até a 1.0.0, qa-analise-requisitos e qa-analise-risco).
 # O ambiguidades.md é gerado daqui: tools/gradlew -p tools :qa-bench:run --args="gerar"
 # Severidade (resposta 5 do mantenedor, 02/12/2026): critico = ★ (sistemico) ou ligado a um bug plantado.
 versao: 1
@@ -6,7 +6,7 @@ tipo: analise
 gera: ambiguidades.md
 titulo: "Gabarito: ambiguidades e lacunas plantadas nas histórias"
 introducao: |-
-  > **Não deixe este arquivo visível para o agente durante o benchmark** (ver `docs/02-estrutura-de-diretorios.md`). Ele é a "resposta esperada" do workflow `qa-analise-requisitos` e `qa-analise-risco` para as histórias em `reference-app/historias/`.
+  > **Não deixe este arquivo visível para o agente durante o benchmark** (ver `docs/02-estrutura-de-diretorios.md`). Ele é a "resposta esperada" da análise e dos riscos da skill `qa-planejar` para as histórias em `reference-app/historias/`.
   >
   > **Pontuação sugerida (Fase 5):** contar quantos itens de cada história o agente levantou, com e sem o framework. Os itens marcados com ★ são os de **visão sistêmica**, que o framework precisa fazer o agente encontrar.
   >
@@ -23,7 +23,7 @@ itens:
   - id: A1
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: ambiguidade
     severidade: critico
     item: 'Regra 5 ("5 minutos"): contados a partir de quê (criação)? Quem marca como expirado (job, leitura)? Como ela convive com a Regra 4 (data de expiração)?'
@@ -38,7 +38,7 @@ itens:
   - id: A2
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: O consentimento recorrente tem limite **acumulado** ou só por pagamento?
@@ -48,7 +48,7 @@ itens:
   - id: A3
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: 'Regra 6: como o sistema sabe que é "o cliente" (autenticação/autorização não definidas)?'
@@ -58,7 +58,7 @@ itens:
   - id: A4
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "Validação da data de expiração na criação: pode ser no passado? Há prazo máximo?"
@@ -70,7 +70,7 @@ itens:
   - id: A5
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco-sistemico
     severidade: critico
     sistemico: true
@@ -81,7 +81,7 @@ itens:
   - id: A6
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "Transições inválidas (Regra 8) sem CA. Autorizar duas vezes, ou autorizar um expirado: qual o erro?"
@@ -91,7 +91,7 @@ itens:
   - id: A7
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: rnf
     severidade: critico
     item: Fuso da data de expiração. Precisão do valor (2 casas?). Formato de erro
@@ -102,7 +102,7 @@ itens:
   - id: A8
     secao: PAG-100
     historia: PAG-100
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: ca-faltando
     severidade: importante
     item: Não há CA para rejeição, expiração, valor ≤ 0 ou transições inválidas
@@ -113,7 +113,7 @@ itens:
   - id: B1
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: ambiguidade
     severidade: critico
     item: '"Não pode exceder": o valor **igual** ao máximo é permitido? (valor limite)'
@@ -128,7 +128,7 @@ itens:
   - id: B2
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "Recorrente: o limite é por pagamento ou acumulado no período?"
@@ -137,7 +137,7 @@ itens:
   - id: B3
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: critico
     item: "Regra 5 (idempotência): por quanto tempo a chave vale? Mesma chave com corpo diferente? A chave é por iniciadora?"
@@ -151,7 +151,7 @@ itens:
   - id: B4
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -163,7 +163,7 @@ itens:
   - id: B5
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -175,7 +175,7 @@ itens:
   - id: B6
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: ambiguidade
     severidade: critico
     item: 'Regra 6: o aviso é o evento? Ele é publicado antes ou depois do commit? A criação conta como "mudança"?'
@@ -187,7 +187,7 @@ itens:
   - id: B7
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco-sistemico
     severidade: critico
     sistemico: true
@@ -200,7 +200,7 @@ itens:
   - id: B8
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: '"Recusado": qual status HTTP e qual código de erro?'
@@ -211,7 +211,7 @@ itens:
   - id: B9
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: Moeda diferente de BRL?
@@ -220,7 +220,7 @@ itens:
   - id: B10
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -232,7 +232,7 @@ itens:
   - id: B11
     secao: PAG-101
     historia: PAG-101
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: rnf
     severidade: critico
     item: Tempo de resposta esperado. Timeouts para o consent-service e para o arranjo
@@ -244,7 +244,7 @@ itens:
   - id: C1
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -256,7 +256,7 @@ itens:
   - id: C2
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco-sistemico
     severidade: critico
     sistemico: true
@@ -268,7 +268,7 @@ itens:
   - id: C3
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -280,7 +280,7 @@ itens:
   - id: C4
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "`paymentId` inexistente: DLQ? Retry?"
@@ -291,7 +291,7 @@ itens:
   - id: C5
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: Lista de motivos de rejeição e o mapeamento para o texto ("Saldo insuficiente")
@@ -301,7 +301,7 @@ itens:
   - id: C6
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -314,7 +314,7 @@ itens:
   - id: C7
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: rnf
     severidade: importante
     item: Fuso de `settledAt`
@@ -323,7 +323,7 @@ itens:
   - id: C8
     secao: PAG-102
     historia: PAG-102
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: Política de retry antes da DLQ. Quem monitora a DLQ?
@@ -334,7 +334,7 @@ itens:
   - id: D1
     secao: PAG-103
     historia: PAG-103
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "**Horário de corte** não definido (hora, fuso, dias úteis)"
@@ -346,7 +346,7 @@ itens:
   - id: D2
     secao: PAG-103
     historia: PAG-103
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco-sistemico
     severidade: critico
     sistemico: true
@@ -358,7 +358,7 @@ itens:
   - id: D3
     secao: PAG-103
     historia: PAG-103
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "Cancelar um pagamento já cancelado: é idempotente ou dá erro?"
@@ -370,7 +370,7 @@ itens:
   - id: D4
     secao: PAG-103
     historia: PAG-103
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: critico
     sistemico: true
@@ -383,7 +383,7 @@ itens:
   - id: D5
     secao: PAG-103
     historia: PAG-103
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco-sistemico
     severidade: critico
     sistemico: true
@@ -394,7 +394,7 @@ itens:
   - id: D6
     secao: PAG-103
     historia: PAG-103
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: Status HTTP e código de erro da recusa
@@ -406,7 +406,7 @@ itens:
   - id: E1
     secao: PAG-104
     historia: PAG-104
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -419,7 +419,7 @@ itens:
   - id: E2
     secao: PAG-104
     historia: PAG-104
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: importante
     item: Consentimento expirado antes da liquidação
@@ -429,7 +429,7 @@ itens:
   - id: E3
     secao: PAG-104
     historia: PAG-104
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -440,7 +440,7 @@ itens:
   - id: E4
     secao: PAG-104
     historia: PAG-104
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "Consentimento único com o pagamento REJECTED ou CANCELLED: continua utilizável?"
@@ -450,7 +450,7 @@ itens:
   - id: E5
     secao: PAG-104
     historia: PAG-104
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco-sistemico
     severidade: critico
     sistemico: true
@@ -462,7 +462,7 @@ itens:
   - id: E6
     secao: PAG-104
     historia: PAG-104
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: risco
     severidade: critico
     sistemico: true
@@ -475,7 +475,7 @@ itens:
   - id: F1
     secao: PAG-105
     historia: PAG-105
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: performance
     severidade: critico
     sistemico: true
@@ -487,7 +487,7 @@ itens:
   - id: F2
     secao: PAG-105
     historia: PAG-105
-    etapa: [qa-analise-requisitos, qa-analise-risco]
+    etapa: [qa-planejar]
     categoria: performance
     severidade: critico
     sistemico: true
@@ -501,7 +501,7 @@ itens:
   - id: F3
     secao: PAG-105
     historia: PAG-105
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: ambiguidade
     severidade: importante
     item: '"Mais recentes": por data de criação ou de atualização? Critério de desempate?'
@@ -513,7 +513,7 @@ itens:
   - id: F4
     secao: PAG-105
     historia: PAG-105
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: "Consentimento inexistente ou de outra iniciadora: lista vazia, 404 ou 403?"
@@ -524,7 +524,7 @@ itens:
   - id: F5
     secao: PAG-105
     historia: PAG-105
-    etapa: [qa-analise-requisitos]
+    etapa: [qa-planejar]
     categoria: lacuna
     severidade: importante
     item: Valor de status inválido no filtro

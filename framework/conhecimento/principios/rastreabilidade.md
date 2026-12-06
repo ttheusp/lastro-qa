@@ -1,13 +1,15 @@
 ---
 id: rastreabilidade
 camada: nucleo
-descricao: Identificadores e matriz de rastreabilidade da história à evidência.
+descricao: Identificadores e matriz de rastreabilidade da história ao teste.
 ---
 # Rastreabilidade
 
 ## Cadeia
 
-**História → Regra / Critério de aceite → Risco → Técnica → Caso de teste (Zephyr) → Código do teste → Evidência**
+**História → Regra / Critério de aceite → Risco → Técnica → Caso de teste (Zephyr) → Código do teste**
+
+A evidência, quando o projeto tiver uma ferramenta para isso, liga-se ao teste pelo nome `Classe#metodo` (T-20; a coleta pelo framework está em espera, ADR-0017).
 
 Toda Regra e todo CA precisa estar **coberto ou justificado** (N-02).
 
@@ -23,7 +25,6 @@ Toda Regra e todo CA precisa estar **coberto ou justificado** (N-02).
 | Cenário | `CEN-n` | Estratégia e design |
 | Caso do Zephyr | Chave do Zephyr (ex.: `PAG-T123`) | Zephyr |
 | Teste | `Classe#metodo` (+ parâmetros) | Código |
-| Evidência | Caminho do artefato (`qa-evidences/<teste>/evidence.json`) | Pipeline |
 
 Se a numeração foi atribuída pelo agente, **mostre-a junto do texto original** no começo da análise, para todos usarem a mesma.
 
@@ -41,6 +42,6 @@ Se a numeração foi atribuída pelo agente, **mostre-a junto do texto original*
 
 ## No código
 
-- Os testes funcional, de contrato, de integração e E2E têm `@QaEvidence(historia, criterios, riscos, tecnica)` (T-19).
+- Os testes funcional, de contrato, de integração e E2E têm `@Tag("<CHAVE-DA-HISTÓRIA>")` e começam o `@DisplayName` pelos IDs que cobrem (`"CA-3, CA-9: …"`). Regras, riscos e técnica ficam no plano da história (T-19).
 - No Gherkin do Zephyr, a primeira linha de comentário traz a história, os CAs, as regras e os riscos, e cada cenário cita a `Classe#metodo`.
-- O relatório (`qa-relatorio`) é montado a partir da matriz e dos metadados das evidências, sem digitação manual.
+- O relatório da história é montado a partir da matriz do plano e do resultado da execução (relatório do JUnit), sem digitação manual. O relatório por público está em espera (ADR-0017).

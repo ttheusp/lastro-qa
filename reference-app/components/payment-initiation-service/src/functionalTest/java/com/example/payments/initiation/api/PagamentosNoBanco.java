@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Fixture: grava e lê pagamentos direto no banco do componente (massa por estado de negócio + evidência do estado). */
+/** Fixture: grava e lê pagamentos direto no banco do componente (massa por estado de negócio). */
 final class PagamentosNoBanco {
 
     private final JdbcTemplate jdbc;
@@ -34,18 +34,6 @@ final class PagamentosNoBanco {
 
     String status(String id) {
         return jdbc.queryForObject("SELECT status FROM payment WHERE id = ?", String.class, id);
-    }
-
-    /**
-     * Registro inteiro (todas as colunas da tabela payment), lido do banco real, para a evidência do estado (T-20).
-     * Valores e instantes vêm como texto do PostgreSQL, para a evidência mostrar exatamente o que está gravado.
-     */
-    Map<String, Object> registro(String id) {
-        return jdbc.queryForMap("""
-                SELECT id, consent_id, amount::text AS amount, currency, creditor_name, creditor_account, status, status_reason,
-                       end_to_end_id, idempotency_key, settled_at::text AS settled_at,
-                       created_at::text AS created_at, updated_at::text AS updated_at
-                  FROM payment WHERE id = ?""", id);
     }
 
     // ---- PAG-101 (criação): leitura do que a solicitação do teste gravou ----

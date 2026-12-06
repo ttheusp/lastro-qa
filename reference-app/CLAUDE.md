@@ -3,7 +3,7 @@
 <!-- Conteúdo do time: escreva fora do bloco do qa-framework. -->
 
 <!-- qa-framework:begin -->
-<!-- gerenciado pelo qa-framework v1.0.0 — não edite dentro do bloco; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v2.0.0 — não edite dentro do bloco; personalize em .qa/local/ -->
 
 @AGENTS.md
 

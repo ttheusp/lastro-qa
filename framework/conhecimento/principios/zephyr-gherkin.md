@@ -19,6 +19,18 @@ descricao: Como escrever casos de teste em Gherkin para o Zephyr Scale e a regra
 | Valor acima do limite (→ 422 `VALOR_ACIMA_DO_LIMITE`) e consentimento expirado (→ 422 `CONSENTIMENTO_EXPIRADO`) | **2 casos** (erros diferentes) |
 | Valor 0.00 e valor negativo, ambos → 400 com o mesmo código de erro | **1 caso**, 2 steps |
 
+### Um caso por fluxo, não por verificação
+
+Nas camadas altas (funcional, contrato, integração entre sistemas, E2E), **um caso cobre um fluxo** e o seu "Então" lista **tudo** o que o fluxo produz. Um requisito sobre um campo da resposta, um metadado, o formato de uma data ou o registro gravado é uma **verificação** do caso daquele fluxo, não um caso novo.
+
+| Situação | Casos |
+|---|---|
+| Consulta que busca na origem externa: devolve os dados, as datas do metadado em UTC, a origem `EXTERNA` no metadado e grava no cache | **1 caso** (um fluxo), com as quatro verificações no "Então" |
+| A mesma consulta com o cache já populado: devolve do cache, origem `CACHE`, não chama a origem externa | **outro caso** (outro estado de entrada, outro resultado) |
+| "Datas em UTC" como caso próprio, repetindo o mesmo "Dado" e "Quando" do primeiro | **errado**: infla o Zephyr e duplica a automação (T-27) |
+
+Uma verificação vira caso próprio só quando exige **outra entrada, outro estado ou outro fluxo** para aparecer. Ao contrário: uma verificação só pode ficar no caso do fluxo se a massa dele a torna observável (a origem devolve a data com offset, para provar a conversão para UTC). No **unitário**, que não vai para o Zephyr, a granularidade fina continua certa: uma regra de conversão de data pode ter o seu teste.
+
 ## Título do caso (padrão do CoE de qualidade)
 
 | Tipo | Padrão | Exemplo (aplicação de referência) |
@@ -40,7 +52,7 @@ Todo caso cadastrado preenche os campos customizados do Zephyr. O agente **prop�
 | **Crítico** (checkbox) | sim / não | Sim quando o caso cobre uma jornada crítica do mapa (`critical: true`) ou um risco de prioridade alta (6–9). Esse caso também precisa de E2E (N-03) |
 | **Regressivo** (checkbox) | sim / não | **Sim para tudo o que vai ser automatizado** (Status `candidato` ou `automatizado`). Não para o que fica `manual` |
 | **Status** | draft, candidato, manual, automatizado, deprecated | Ver o ciclo abaixo |
-| **Stack** | Mobile, API, BATCH, BFF, WEB, Mensageria | Pelo tipo do componente no mapa (`service` → API, consumidor Kafka → Mensageria, `job` → BATCH). Mobile e WEB estão fora do escopo do framework hoje |
+| **Stack** | Mobile, API, BATCH, BFF, WEB, Mensageria | API para serviço REST **e** para consumidor ou batch, que o CoE trata como API no projeto de teste. `Mensageria` só quando o caso testa o tópico (título READ/WRITE). BFF para BFF. Mobile e WEB estão fora do escopo do framework hoje. **Suposição a confirmar** com o CoE |
 | **Tipo de teste** | funcional, contrato, aceitação | Funcional (local) e integração entre sistemas (uat) → `funcional`. Contrato → `contrato`. Jornada/E2E → `aceitação`. **`Smoke` não é usado** |
 | **Funcionalidade** | Texto | A funcionalidade de negócio coberta, com o mesmo nome usado na história ou no épico (ex.: "Iniciação de pagamento") |
 
@@ -61,7 +73,7 @@ draft ──aprovação (A2)──┬──> candidato ──teste automatizado 
 ## Estilo do Gherkin
 
 - **Linguagem de negócio**, sem detalhes técnicos de implementação. Use "o cliente inicia um pagamento", não "POST /payments com JSON…". Os detalhes técnicos ficam na automação.
-- **Um comportamento por caso.** Um único "Quando" por cenário.
+- **Um fluxo por caso.** Um único "Quando" por cenário; o "Então" lista tudo o que esse fluxo produz.
 - O **"Então" é verificável**, com valores explícitos ("o pagamento fica com status Pendente de liquidação"), nunca "funciona corretamente".
 - Use o **mesmo vocabulário** da história (Regras e CAs) e do mapa do sistema.
 - **Dados concretos e relevantes** no texto. Os irrelevantes ficam fora.
