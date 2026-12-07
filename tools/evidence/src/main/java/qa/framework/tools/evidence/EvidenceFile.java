@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Um {@code evidence.json} no formato canônico (framework/schemas/evidence.schema.json, ADR-0011). */
+/** Um {@code evidence.json} no formato canônico (framework/em-espera/schemas/evidence.schema.json, ADR-0011). */
 public record EvidenceFile(Path path, JsonNode json) {
 
     static final JsonMapper JSON = JsonMapper.builder().build();

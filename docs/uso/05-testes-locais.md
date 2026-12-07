@@ -41,7 +41,7 @@ O kit escolhe o modo pela propriedade `qa.infra.mode`:
 - **No CI, `CI=true` força containers** e falha sem Docker. Nunca há troca silenciosa para embedded no pipeline.
 - **Teste que só faz sentido com a infra real** (falha de rede com Toxiproxy, recurso do banco que o embedded não tem) leva `@RequiresDocker("motivo")`. No modo embedded, ele é **pulado com o motivo no relatório**. No CI, roda.
 - **O embedded não é igual ao real.** Cada pack lista as diferenças conhecidas (`pack-<pack>-divergencias-embedded.md`, nas referências das skills). Se o teste passa no embedded e falha em containers, a verdade é a dos containers.
-- **O modo efetivo vai para a evidência** (`qa.infra.mode.resolved`): quem lê sabe com que infra o teste rodou.
+- **O modo efetivo fica numa propriedade de sistema** (`qa.infra.mode.resolved`), publicada pelo kit. Ela alimentava a evidência, que está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
 **Docker com registry da empresa:** se a máquina não alcança o Docker Hub, configure o prefixo do registry interno uma vez, em `%USERPROFILE%\.testcontainers.properties`:
 
@@ -51,33 +51,32 @@ hub.image.name.prefix=<registry-interno>/
 
 Ou troque imagem a imagem: `-Pqa.infra.postgresql.image=...`, `-Pqa.infra.kafka.image=...`, `-Pqa.infra.toxiproxy.image=...`. Veja a tabela da rede em [00, item 4](00-levar-para-a-empresa.md#4-conferir-a-rede-da-empresa).
 
-## 3. Ver a evidência
+## 3. Ver o resultado
 
-Cada teste com `@QaEvidence` grava em `build/qa-evidences/<Classe>/<metodo>/`:
-
-- `index.html`: abra no navegador. É a leitura de negócio: entrada, cada passo com o estado depois dele, o que foi verificado e o estado final.
-- `evidence.json`: o modelo canônico, que o CI valida.
+O resultado de cada camada fica no relatório do Gradle e do JUnit:
 
 ```powershell
-start build\qa-evidences\PagamentoCancelamentoFunctionalTest\deveCancelarPagamentoPendente\index.html
+start build\reports\tests\functionalTest\index.html
 ```
 
-Credenciais são mascaradas sozinhas (`qa.evidence.redact-keys`). O ambiente gravado vem de `qa.environment` (padrão `local`).
+Troque `functionalTest` por `test` ou `integrationTest`. O `@DisplayName` de cada teste aparece no relatório, por isso ele é escrito em linguagem de negócio e começa pelos IDs dos CAs (T-01, T-19).
+
+A evidência por teste da 1.0.0 (`build/qa-evidences/`, com `index.html` e `evidence.json`) está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem uma ferramenta de evidência ou de relatório, ela continua valendo, e o agente segue o padrão dela (T-20).
 
 ## 4. Rodar os gates do CI na máquina (opcional)
 
-Os gates `qa:lint-testes` e `qa:evidencias` são ferramentas do framework. Dá para rodá-las antes do push, a partir do clone do framework ([01, item 2](01-primeiro-uso.md#2-instalar)), na raiz do seu repositório:
+Os gates `qa:lint-testes` e `qa:plano-aprovado` são ferramentas do framework. Dá para rodá-las antes do push, a partir do clone do framework ([01, item 2](01-primeiro-uso.md#2-instalar)), na raiz do seu repositório:
 
 ```powershell
 & ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :test-lint:run --args="check --excecoes $PWD\.qa\local\excecoes.md $PWD"
 ```
 
 ```powershell
-& ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :evidence:run --args="check $PWD"
+& ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :evidence:run --args="gate-plano --historias $PWD\qa\historias $PWD"
 ```
 
 - O lint lista cada ocorrência como **ERRO** (proibido pela seção 6.9: bloqueia no CI) ou **AVISO** (confira). Ele ignora o código do framework em `.qa/`.
-- O `evidence check` lê as evidências de `build/qa-evidences`. Então rode os testes antes. Ele aponta, por exemplo, EV-06 (passo sem estado intermediário) e EV-09 (título que parece o nome do método, sem linguagem de negócio: use `@DisplayName`).
+- O `gate-plano` procura `@Tag("<CHAVE>")` nos testes e confere se `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) está com `status: aprovado`. Sem `--ref`, ele lê o arquivo da sua cópia de trabalho; o CI passa `--ref origin/<branch de destino>` e lê da branch de destino ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)).
 - Os dois comandos usam caminho **absoluto** (`$PWD`), porque rodam a partir da pasta do framework.
 
 ## 5. Quarentena
@@ -112,5 +111,5 @@ O relatório fica em `build\reports\pitest\index.html`. Mutante que sobreviveu �
 
 - [ ] `.\gradlew.bat check` verde.
 - [ ] Lint sem ERRO.
-- [ ] Evidências dos testes novos abertas no navegador e legíveis para quem não programa.
+- [ ] `@DisplayName` dos testes novos legível para quem não programa, começando pelos IDs dos CAs, e `@Tag` da história nas camadas altas.
 - [ ] `mutacaoAlterada` rodado nas classes da história, e os sobreviventes lidos.

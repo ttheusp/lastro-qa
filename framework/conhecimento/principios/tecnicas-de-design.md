@@ -7,6 +7,8 @@ descricao: Técnicas de design de casos de teste, quando usar cada uma e como re
 
 **Objetivo:** cada Regra e cada Critério de aceite (CA) vira **N cenários**, e cada cenário registra a **técnica** que o gerou. O registro permite revisar a cobertura ("faltou o limite superior?") e explica o porquê de cada teste.
 
+**O que conta como cenário novo:** uma **entrada, um estado ou um fluxo diferente**, que as técnicas abaixo produzem (outra partição, outro limite, outra combinação, outra transição). Um requisito que é só **mais uma verificação da mesma saída** (o formato de um campo, um metadado, o registro gravado pelo mesmo fluxo) não vira cenário: ele entra na coluna **Verifica** do cenário daquele fluxo. Nas camadas altas, um cenário costuma cobrir várias REGRAs e CAs ao mesmo tempo, e a matriz de rastreabilidade mostra isso.
+
 ## Como registrar
 
 Cada cenário do plano tem:
@@ -102,6 +104,7 @@ Os valores aceitos em `Técnica` são:
 - **sem autenticação** (sem token, token inválido ou expirado);
 - **sem permissão** (autenticado, mas sem acesso ao recurso ou à operação);
 - campo obrigatório **ausente**, **`null`**, **vazio** (`""`) e **só com espaços** (`"   "`): quatro casos diferentes;
+- valor de **enum ou código**: fora da lista, caixa diferente (`settled`), com espaços, no idioma do negócio (`liquidado`); **identificador**: formato e tamanho inválidos;
 - tipo errado;
 - formato inválido (data, decimal com 3 casas);
 - tamanho máximo;

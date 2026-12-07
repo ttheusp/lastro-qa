@@ -11,15 +11,12 @@ group = "{{pacote}}"
 dependencies {
     // Dependências do componente aqui (ex.: spring-boot-starter-data-jpa, spring-boot-starter-kafka).
 
-    testImplementation(qa.kit.evidence)
     testImplementation("org.mockito:mockito-core")
 
-    integrationTestImplementation(qa.kit.evidence)
     integrationTestImplementation(qa.kit.infra)
     // integrationTestImplementation(qa.kit.postgresql)   // @UsesInfra(Infra.POSTGRESQL)
     // integrationTestImplementation(qa.kit.kafka)        // @UsesInfra(Infra.KAFKA) e EventStreamTestSupport
 
-    functionalTestImplementation(qa.kit.evidence)
     functionalTestImplementation(qa.kit.infra)
     functionalTestImplementation(qa.rest.assured)
     functionalTestImplementation(qa.jsonunit.assertj)

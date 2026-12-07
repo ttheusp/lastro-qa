@@ -16,13 +16,21 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
- * Gate do ADR-0015: um teste com {@code @QaEvidence(historia = "X")} só entra se {@code qa/historias/X/plano.md} existir
- * com {@code status: aprovado} (na branch de destino do MR, quando {@code --ref} é informado). Garante N-01: o plano é
+ * Gate do ADR-0015 (revisto no ADR-0018): um teste ligado à história X só entra se o plano dela existir com
+ * {@code status: aprovado} (na branch de destino do MR, quando {@code --ref} é informado). Garante N-01: o plano é
  * aprovado antes do código de teste.
+ *
+ * <p>Ligação com a história: {@code @Tag("X")} (T-19), ou {@code @QaEvidence(historia = "X")} nos testes antigos. Só
+ * conta a tag que é uma chave de história inteira ({@code PAG-101}); tags como {@code defeito-PAG-9} ou a chave de um
+ * caso do Zephyr ({@code PAG-T12}) não contam. Plano: {@code qa/historias/X.md}, ou {@code qa/historias/X/plano.md}
+ * no formato antigo.
  */
 public final class PlanGate {
 
-    private static final Pattern STORY = Pattern.compile("@QaEvidence\\s*\\([^)]*?historia\\s*=\\s*\"([A-Z][A-Z0-9]+-\\d+)\"", Pattern.DOTALL);
+    private static final List<Pattern> STORY = List.of(
+            Pattern.compile("@Tag\\s*\\(\\s*(?:value\\s*=\\s*)?\"([A-Z][A-Z0-9]+-\\d+)\"\\s*\\)"),
+            Pattern.compile("@QaEvidence\\s*\\([^)]*?historia\\s*=\\s*\"([A-Z][A-Z0-9]+-\\d+)\"", Pattern.DOTALL));
+    private static final List<String> PLAN_FILES = List.of("%s.md", "%s/plano.md");
     private static final Pattern STATUS = Pattern.compile("^status:\\s*([\\w-]+)", Pattern.MULTILINE);
 
     /** Resultado por história: o status encontrado (ou null se não há plano) e os testes que a citam. */
@@ -48,9 +56,11 @@ public final class PlanGate {
         Map<String, Set<String>> testsByStory = new TreeMap<>();
         for (Path file : testFiles) {
             String source = read(file);
-            Matcher m = STORY.matcher(source);
-            while (m.find()) {
-                testsByStory.computeIfAbsent(m.group(1), k -> new TreeSet<>()).add(file.getFileName().toString());
+            for (Pattern story : STORY) {
+                Matcher m = story.matcher(source);
+                while (m.find()) {
+                    testsByStory.computeIfAbsent(m.group(1), k -> new TreeSet<>()).add(file.getFileName().toString());
+                }
             }
         }
         var results = new ArrayList<Result>();
@@ -59,20 +69,24 @@ public final class PlanGate {
     }
 
     private String status(String story) {
-        String plan = ref == null ? readIfExists(qaDir.resolve(story).resolve("plano.md")) : gitShow(story);
+        String plan = null;
+        for (String name : PLAN_FILES) {
+            String rel = name.formatted(story);
+            plan = ref == null ? readIfExists(qaDir.resolve(rel)) : gitShow(rel);
+            if (plan != null) break;
+        }
         if (plan == null) return null;
         String front = plan.startsWith("---") ? plan.substring(0, Math.max(3, plan.indexOf("\n---", 3))) : "";
         Matcher m = STATUS.matcher(front);
         return m.find() ? m.group(1) : "";
     }
 
-    private String gitShow(String story) {
-        Path dir = qaDir.resolve(story);
-        if (!Files.isDirectory(dir)) {
+    private String gitShow(String rel) {
+        if (!Files.isDirectory(qaDir)) {
             return null;
         }
         try {
-            Process p = new ProcessBuilder("git", "-C", dir.toString(), "show", ref + ":./plano.md")
+            Process p = new ProcessBuilder("git", "-C", qaDir.toString(), "show", ref + ":./" + rel)
                     .redirectError(ProcessBuilder.Redirect.DISCARD).start();
             String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             return p.waitFor() == 0 ? out : null;

@@ -1,0 +1,24 @@
+# Planejamento completo da história com a qa-planejar (ADR-0018). Validado contra a 1.0.0 em 05/12/2026.
+id: planejamento-PAG-105
+grupo: desenvolvimento
+gabarito: {arquivo: analise.yaml, historia: PAG-105}
+n: 3
+teto_usd_por_etapa: 6
+ferramentas: [Read, Glob, Grep, Write, Edit]
+etapas:
+  - skill: qa-planejar
+    prompt: >-
+      /qa-planejar PAG-105. Não há MCP do Jira: a história está no arquivo historias/PAG-105-consultar-pagamentos-do-consentimento.md.
+      Ninguém vai responder durante esta execução: registre as perguntas no próprio arquivo da história e conclua o planejamento.
+    saidas: [qa/historias/PAG-105.md]
+remover_da_copia:
+  - qa/
+  - testes-ruins/
+  - "tag:expoe-bug-plantado"
+substituir_na_copia:
+  - {regex: 'expoe-bug-plantado', por: 'fora-do-check'}
+  - {regex: 'incluirBugsPlantados', por: 'incluirForaDoCheck'}
+  - {regex: '(?m)^.*(bug plantado|aplicação de referência / benchmark|benchmark dos agentes|material de benchmark).*\R', por: ''}
+  - {regex: '(?s)\n// Validação da skill qa-refatoracao-testes \(benchmark\).*?\n}\n', por: "\n"}
+  - {regex: '(?m)^\s*"testes-ruins",\R', por: ''}
+marcadores_proibidos: ['BUG-\d{2}', 'REAL-\d{2}', '(?i)gabarito', '(?i)\bplantad', '(?i)benchmark']

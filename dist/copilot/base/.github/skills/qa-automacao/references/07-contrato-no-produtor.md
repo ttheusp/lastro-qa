@@ -14,7 +14,7 @@ assertThat(evento.payload()).contains("\"status\":\"PENDING_SETTLEMENT\"");
 ```java
 @IntegrationTest
 @UsesInfra({POSTGRESQL, KAFKA})
-@QaEvidence(historia = "PAG-101", criterios = {"CA-1"}, tecnica = "contrato")
+@Tag("PAG-101")
 class PaymentCreatedEventContractTest {
 
     static final JsonSchema SCHEMA = Contracts.eventSchema("payments.created.v1");   // contracts/events/payments.created.v1.schema.json

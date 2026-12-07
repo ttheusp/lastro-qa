@@ -19,17 +19,14 @@ dependencies {
     testFixturesImplementation("org.springframework:spring-test")
     testFixturesImplementation("org.springframework:spring-context")
 
-    testImplementation(libs.qa.kit.evidence)
     testImplementation("org.mockito:mockito-core")
 
-    integrationTestImplementation(libs.qa.kit.evidence)
     integrationTestImplementation(libs.qa.kit.infra)
     integrationTestImplementation(libs.qa.kit.postgresql)
     integrationTestImplementation(libs.qa.kit.kafka)
     integrationTestImplementation(libs.wiremock.standalone)
     integrationTestImplementation("org.springframework.boot:spring-boot-starter-jdbc")
 
-    functionalTestImplementation(libs.qa.kit.evidence)
     functionalTestImplementation(libs.qa.kit.infra)
     functionalTestImplementation(libs.qa.kit.postgresql)
     functionalTestImplementation(libs.qa.kit.kafka)

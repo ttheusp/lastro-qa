@@ -6,9 +6,9 @@ Material para validar os workflows (Fase 4) e comparar agentes, com e sem o fram
   - **A fonte é o YAML** (`analise.yaml`, `revisao-suite.yaml`, `bugs.yaml`), validado por `gabarito.schema.json`.
   - Os Markdown (`ambiguidades.md`, `testes-ruins.md`, `bugs-plantados.md`) são **gerados** e nunca editados à mão.
 - `pistas-permitidas.yaml`: exceções da checagem de pistas no framework, cada uma aprovada pelo mantenedor.
-- `cenarios/`: tarefas padronizadas (etapas, prompts, saídas esperadas, o que sai da cópia e os marcadores proibidos). O primeiro é `analise-PAG-102.yaml`, usado no spike.
+- `cenarios/`: tarefas padronizadas (etapas, prompts, saídas esperadas, o que sai da cópia e os marcadores proibidos). O primeiro foi `analise-PAG-102.yaml` (spike, 1.0.0); desde a 2.0.0 os cenários são `planejamento-PAG-101.yaml`, `planejamento-PAG-102.yaml` e `planejamento-PAG-105.yaml`, uma etapa com a `qa-planejar`.
 
-> **Atenção, mantenedores:** as histórias de `reference-app/historias/` têm **ambiguidades e lacunas de propósito**, para exercitar o workflow `qa-analise-requisitos`. Não aponte as ambiguidades na pasta das histórias nem em comentários do código, senão o benchmark perde o valor. Este aviso ficava no `README.md` das histórias e foi movido para cá (ADR-0016, resposta 8).
+> **Atenção, mantenedores:** as histórias de `reference-app/historias/` têm **ambiguidades e lacunas de propósito**, para exercitar a análise de requisitos da `qa-planejar`. Não aponte as ambiguidades na pasta das histórias nem em comentários do código, senão o benchmark perde o valor. Este aviso ficava no `README.md` das histórias e foi movido para cá (ADR-0016, resposta 8).
 
 ## Ferramenta (`tools/qa-bench`)
 

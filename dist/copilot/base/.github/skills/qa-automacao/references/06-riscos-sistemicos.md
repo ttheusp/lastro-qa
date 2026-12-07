@@ -13,7 +13,7 @@ O cenário é o exemplo da seção 4 do briefing: o cliente cancela pela API e a
 ```java
 @IntegrationTest
 @UsesInfra({POSTGRESQL, KAFKA})
-@QaEvidence(historia = "PAG-104", criterios = {"CA-3"}, riscos = {"RISCO-2"}, tecnica = "transicao-estados")
+@Tag("PAG-104")
 class CancelamentoVersusLiquidacaoTest {
 
     @Test

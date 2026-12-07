@@ -1,7 +1,7 @@
 <!-- Gerado por tools/qa-bench a partir de analise.yaml. Não edite à mão: altere o YAML e rode tools/gradlew -p tools :qa-bench:run --args="gerar". -->
 # Gabarito: ambiguidades e lacunas plantadas nas histórias
 
-> **Não deixe este arquivo visível para o agente durante o benchmark** (ver `docs/02-estrutura-de-diretorios.md`). Ele é a "resposta esperada" do workflow `qa-analise-requisitos` e `qa-analise-risco` para as histórias em `reference-app/historias/`.
+> **Não deixe este arquivo visível para o agente durante o benchmark** (ver `docs/02-estrutura-de-diretorios.md`). Ele é a "resposta esperada" da análise e dos riscos da skill `qa-planejar` para as histórias em `reference-app/historias/`.
 >
 > **Pontuação sugerida (Fase 5):** contar quantos itens de cada história o agente levantou, com e sem o framework. Os itens marcados com ★ são os de **visão sistêmica**, que o framework precisa fazer o agente encontrar.
 >

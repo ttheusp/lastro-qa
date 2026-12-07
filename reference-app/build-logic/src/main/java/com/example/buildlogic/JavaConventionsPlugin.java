@@ -38,7 +38,7 @@ public class JavaConventionsPlugin implements Plugin<Project> {
         testLayer(project, "functionalTest",
                 "Testes funcionais e de contrato do produtor: caixa-preta pela API e pelos eventos.", integrationTest);
 
-        // JUnit Platform; extensões do kit por autodetecção (evidência); testes que expõem bug plantado ficam fora do
+        // JUnit Platform; extensões do kit por autodetecção; testes que expõem bug plantado ficam fora do
         // check por padrão e rodam com -PincluirBugsPlantados (aplicação de referência / benchmark).
         boolean incluirBugs = project.hasProperty("incluirBugsPlantados");
         project.getTasks().withType(Test.class).configureEach(t -> {

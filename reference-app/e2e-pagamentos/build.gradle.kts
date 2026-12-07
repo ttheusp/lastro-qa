@@ -22,7 +22,6 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     val bom = platform(libs.spring.boot.bom)
     testImplementation(bom)
-    testImplementation(libs.qa.kit.evidence)
     testImplementation(libs.qa.kit.kafka)
     testImplementation(libs.rest.assured)
     testImplementation(libs.jsonunit.assertj)

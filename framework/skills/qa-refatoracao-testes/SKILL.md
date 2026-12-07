@@ -3,7 +3,7 @@ name: qa-refatoracao-testes
 description: Refatora testes existentes para o padrão do framework (legibilidade, massa por factories, asserções completas, sem espera fixa nem dependência entre testes, camada certa) SEM perder eficácia. Toda mudança preserva ou aumenta o que o teste verifica, e teste que codifica um comportamento duvidoso vira pergunta, não "correção". Respeita o framework de teste do projeto (JUnit 5 ou TestNG). Use quando pedirem para refatorar, limpar, padronizar ou melhorar testes existentes, ou para aplicar os achados de uma revisão da suíte.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0"
+  qa-framework-version: "2.0.0"
   etapa: "9-refatoracao"
   references: "checklists/revisao-suite.md,principios/escolha-de-camada.md,exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md"
 ---

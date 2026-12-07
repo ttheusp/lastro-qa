@@ -6,8 +6,9 @@ Procure pela mensagem ou pelo sintoma. Se não estiver aqui, registre no piloto 
 
 | Mensagem ou sintoma | Causa | O que fazer |
 |---|---|---|
-| `Filename too long` no `git clone` ou no `init` | No Windows, a pasta + o caminho mais fundo do repositório (185 caracteres) passam de 260 | Uma vez na máquina: `git config --global core.longpaths true`. Ou clone numa pasta curta, como `C:epos` |
-| `git clone ... falhou` | Sem acesso ao projeto do framework, ou a tag não existe | Confira que você clona o framework com o Git (`git clone` da URL). Confira a tag em *Code > Tags*. A `--versao 1.0.0` busca a tag `v1.0.0` |
+| `Filename too long` no `git clone` ou no `init` | No Windows, a pasta + o caminho mais fundo do repositório (185 caracteres) passam de 260 | Uma vez na máquina: `git config --global core.longpaths true`. Ou clone numa pasta curta, como `C:
+epos` |
+| `git clone ... falhou` | Sem acesso ao projeto do framework, ou a tag não existe | Confira que você clona o framework com o Git (`git clone` da URL). Confira a tag em *Code > Tags*. A `--versao 2.0.0` busca a tag `v2.0.0` |
 | `fonte não encontrada` | `--fonte` com uma pasta que não existe | Use a URL do GitLab ([01, item 2](01-primeiro-uso.md#2-instalar)) |
 | `a fonte ... está na versão X, e o manifesto pede Y` | `--fonte` aponta para uma pasta local em outra versão | Use a URL do GitLab. Ela clona a tag certa |
 | `packs incompletos no manifesto: ...` | Um pack precisa de outro (por exemplo, `kafka` precisa de `rest-api`) | Acrescente o que a mensagem pede ([01, packs](01-primeiro-uso.md#1-escolher-alvos-e-packs)) |
@@ -23,7 +24,9 @@ Procure pela mensagem ou pelo sintoma. Se não estiver aqui, registre no piloto 
 | Sintoma | O que fazer |
 |---|---|
 | A pergunta de sanidade não cita o qa-framework | Confira que o chat está em **modo agente** e que o `AGENTS.md` está na raiz do repositório aberto. Se o plugin for antigo, use o modo de compatibilidade ([01, item 3](01-primeiro-uso.md#3-conferir-na-ide)) |
-| `/qa-` não lista as skills | Versão do plugin ou política da organização. Peça em linguagem natural ("faça a análise de risco da PROJ-123 com o qa-framework") |
+| `/qa-` não lista as skills | No IntelliJ, ligue as Agent Skills nas configurações do plugin; em plano Business ou Enterprise, o administrador precisa liberar os recursos em preview ([guia rápido](00-guia-rapido.md#ligar-as-agent-skills-no-copilot-do-intellij)). Enquanto isso, peça em linguagem natural ("planeje os testes da PROJ-123 seguindo `.github/skills/qa-planejar/SKILL.md`") |
+| Ainda aparecem `/qa-analise-requisitos`, `/qa-evidencias` e as outras skills da 1.0.0 | O repositório está na 1.0.0, ou o `update` parou num conflito | `java .qa/bin/QaSync.java check` e [07, migração](07-manter-e-atualizar.md#migrar-da-100-para-a-200) |
+| A conversa ficou lenta, repetitiva ou o agente "esqueceu" o plano | Conversa longa demais: a cada passo o modelo relê todo o histórico | Abra uma conversa nova e aponte o arquivo da história ([guia rápido](00-guia-rapido.md#conversas-uma-por-etapa)) |
 | O agente escreveu teste sem plano aprovado, ou com espera fixa | Responda "siga o qa-framework: N-01" (ou a regra). Registre no piloto: é o dado mais importante dele |
 | O agente não leu a história do Jira | Sem o MCP do Jira, cole a história na mensagem. Com o MCP, confira a conexão em *Settings > Tools > GitHub Copilot > MCP* |
 | Workspace com vários repositórios e o agente usa o `AGENTS.md` errado | Abra o chat a partir de um arquivo do repositório certo, ou diga o repositório na mensagem |
@@ -54,9 +57,10 @@ Procure pela mensagem ou pelo sintoma. Se não estiver aqui, registre no piloto 
 | `qa-framework:check` falha com drift | Arquivo do framework editado à mão, ou versão do manifesto diferente da do lock | `java .qa/bin/QaSync.java check` mostra qual arquivo. Rode `update` ou mova a mudança para `.qa/local/` |
 | `qa:lint-testes` com ERRO | Proibição da seção 6.9 no teste (`Thread.sleep`, asserção que sempre passa, `@Disabled` sem motivo...) | Corrija. Se for desvio consciente, registre a exceção ([07, item 4](07-manter-e-atualizar.md#4-exceções-aos-inegociáveis-qalocalexcecoesmd)) |
 | `qa:lint-testes` acusa `qa-excecao: EXC-n` | O ID não está na tabela de `.qa/local/excecoes.md` | Registre a exceção na tabela, com aprovador e validade |
-| `qa:plano-aprovado` falha | O MR tem teste de uma história sem `plano.md` com `status: aprovado` na branch de destino | Faça o MR de plano primeiro ([06](06-ciclo-da-historia.md#o-mr-de-plano-a1-e-a2)) |
-| `qa:evidencias` com EV-06 | Teste integrado, funcional ou do ambiente integrado sem estado intermediário | `evidence.step(...).state(...)` em cada passo ([04, exemplo](04-projeto-de-teste-do-ambiente-integrado.md#3-escrever-os-testes)) |
-| `qa:evidencias` sem evidência nenhuma | O job de teste não gerou o artefato, ou o seu job de teste tem outro nome | Troque o `needs` do `qa:evidencias` para o seu job ([02, item 5](02-componente-existente.md#5-ligar-os-gates-de-ci)) |
+| `qa:plano-aprovado` falha | O MR tem teste com `@Tag("<CHAVE>")` e a branch de destino não tem `qa/historias/<CHAVE>.md` (nem `qa/historias/<CHAVE>/plano.md`) com `status: aprovado`. A mensagem do job ainda cita só o caminho antigo `plano.md` | Faça o MR de plano primeiro ([06](06-ciclo-da-historia.md#o-mr-de-plano-a1-e-a2)) |
+| `qa:plano-aprovado` acusa uma "história" que não é história | O gate trata como história **toda** tag no formato `ABC-123` (letras, hífen, números). Chaves de caso do Zephyr no formato `ABC-T123` são ignoradas | Não use tag nesse formato para outra coisa; se precisar, registre no piloto ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)) |
+| Testes com `@QaEvidence` não compilam depois do `update` | O `kit-evidence` saiu na 2.0.0 | [07, migração](07-manter-e-atualizar.md#migrar-da-100-para-a-200) |
+| O GitLab recusa o `.gitlab-ci.yml` citando `qa:evidencias`, ou o job aparece sem fazer nada | O `.gitlab-ci.yml` ainda sobrescreve o `qa:evidencias`, que saiu dos templates na 2.0.0 | Apague a sobrescrita ([07, migração](07-manter-e-atualizar.md#migrar-da-100-para-a-200)) |
 | `qa:testes`: `CI=true exige Testcontainers` | O runner não tem Docker-in-Docker | Peça um runner com `docker:dind`, ou use o socket do Docker do runner (`DOCKER_HOST`) |
 | `qa:mapa-sistema` com MAPA-008 | O código mudou endpoint, tópico ou entidade e o mapa não | Atualize o `component.yaml` no mesmo MR (`/qa-mapa-sistema`) |
 | `qa:compat-contratos` falha | Mudança incompatível no OpenAPI ou no JSON Schema em relação à última tag | Torne a mudança compatível, ou combine uma versão nova do contrato com os consumidores |

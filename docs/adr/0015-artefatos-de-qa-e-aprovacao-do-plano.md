@@ -1,6 +1,6 @@
 # 0015 – Onde ficam os artefatos de QA e como o plano é aprovado
 
-- **Status:** Proposto
+- **Status:** Proposto. A localização dos artefatos (um arquivo por história, `qa/contexto.md`) e a ligação por `@Tag` foram revistas no [ADR-0018](0018-planejamento-em-uma-skill-e-contexto-vivo.md) e no [ADR-0017](0017-evidencia-em-espera.md); o rito de aprovação continua valendo.
 - **Data:** 2026-12-01
 - **Origem:** briefing 6.5 (rastreabilidade), 6.8 (auditoria), 6.10 (aprovação antes do código) e as respostas do mantenedor em 01/12/2026
 

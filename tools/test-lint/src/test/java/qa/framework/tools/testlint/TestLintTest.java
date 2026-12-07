@@ -33,7 +33,7 @@ class TestLintTest {
     @Test
     void naoAnalisaOCodigoDoFrameworkInstaladoEmPontoQa() throws IOException {
         Path doTime = dir.resolve("src/test/java/x/DoTimeTest.java");
-        Path doKit = dir.resolve(".qa/kit/kit-evidence/src/test/java/y/DoKitTest.java");
+        Path doKit = dir.resolve(".qa/kit/kit-infra/src/test/java/y/DoKitTest.java");
         Files.createDirectories(doTime.getParent());
         Files.createDirectories(doKit.getParent());
         Files.writeString(doTime, "class DoTimeTest {}");
@@ -108,6 +108,33 @@ class TestLintTest {
         var findings = new TestLint(Set.of()).check(teste);
 
         assertThat(findings).filteredOn(f -> f.rule().equals("QL-04")).extracting(TestLint.Finding::line).containsExactly(16);
+    }
+
+    @Test
+    void deveAvisarClienteHttpDoJdkEJavadocEmMetodoDeTeste() throws IOException {
+        Path teste = write("src/test/java/ConsultaTest.java", """
+                import java.net.http.HttpClient;
+                import java.net.http.HttpResponse;
+                import io.restassured.RestAssured;
+
+                /**
+                 * Consulta de cotações.
+                 * Cenários não automatizados: CEN-09.
+                 */
+                class ConsultaTest {
+                    /** Consulta e confere. */
+                    @Test
+                    void consulta() { assertThat(cotacoes()).isNotEmpty(); }
+
+                    /** Helper sem teste: pode ter Javadoc. */
+                    void helper() {}
+                }
+                """);
+
+        var findings = new TestLint(Set.of()).check(teste);
+
+        assertThat(findings).extracting(f -> f.rule() + ":" + f.line() + ":" + f.severity())
+                .containsExactlyInAnyOrder("QL-07:1:AVISO", "QL-07:2:AVISO", "QL-08:5:AVISO", "QL-08:10:AVISO");
     }
 
     @Test

@@ -2,18 +2,14 @@
 
 Framework de **QA assistido por IA** para times de back-end Java/Spring.
 
-**Lastro** é o que dá valor a uma afirmação. Aqui, nenhum teste vale sem evidência, e cada evidência tem rastro até a regra de negócio que ela prova.
+**Lastro** é o que dá valor a uma afirmação. Aqui, todo teste tem rastro até a regra de negócio que ele prova: a história, o critério de aceite e o risco que o originaram.
 
 O framework leva para o agente de código do time (GitHub Copilot, Claude Code ou Codex) o jeito de trabalhar de um QA experiente:
 
-- analisar a história;
-- avaliar o risco sistêmico;
-- planejar os testes por camada;
-- escrever os casos (Gherkin, prontos para o Zephyr);
-- automatizar sem espera fixa e com massa própria;
-- registrar evidências que contam a história de negócio;
+- planejar a história num arquivo só: análise, risco sistêmico, cenários por camada e casos em Gherkin, prontos para o Zephyr;
+- automatizar sem espera fixa, com massa própria e pouco código;
 - revisar a suíte;
-- relatar.
+- lembrar o que aprendeu sobre o componente (`qa/contexto.md`) para a próxima história.
 
 Tudo com regras que uma ferramenta e o CI conseguem verificar, e com aprovação humana nos pontos que importam: o plano antes do código e a revisão da suíte.
 
@@ -21,11 +17,11 @@ Tudo com regras que uma ferramenta e o CI conseguem verificar, e com aprovação
 
 ## Por que existe
 
-Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserção parcial, massa compartilhada, teste na camada errada, evidência que só diz "passou". O Lastro QA dá ao agente:
+Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserção parcial, massa compartilhada, teste na camada errada, código verboso. O Lastro QA dá ao agente:
 
 - **um núcleo de regras inegociáveis** (por exemplo: plano aprovado antes do código, sem `Thread.sleep`, asserção do documento inteiro);
-- **dez skills**, uma por etapa do ciclo de uma história;
-- **um kit de teste** com evidência por modelo canônico, infra com Testcontainers ou embedded, e eventos Kafka;
+- **cinco skills**: planejar, automatizar, revisar, refatorar e mapear o sistema;
+- **um kit de teste** com infra por Testcontainers ou embedded, falha de rede e eventos Kafka;
 - **gates de CI** que acusam o que o agente (ou a pessoa) esqueceu.
 
 ## Começar
@@ -33,18 +29,21 @@ Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserçã
 Precisa de JDK 21 e Git. A CLI `QaSync` é um único arquivo Java, sem dependências.
 
 ```bash
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0 https://github.com/ttheusp/lastro-qa.git lastro-qa
+git clone -c core.longpaths=true --depth 1 --branch v2.0.0 https://github.com/ttheusp/lastro-qa.git lastro-qa
 cd meu-componente
-java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0 \
+java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 2.0.0 \
      --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
 Depois, no chat do Copilot em modo agente, pergunte "quais regras de QA você segue neste repositório?" e digite `/qa-` para ver as skills.
 
+**Primeira vez?** Comece pelo **[guia rápido](docs/uso/00-guia-rapido.md)**: o ciclo de uma história com os prompts, como usar as conversas e como gastar menos créditos. O detalhe técnico de cada peça (anotações do kit, skills, regras, ferramentas e jobs de CI) está na **[referência técnica](docs/referencia/README.md)**.
+
 O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 | Situação | Guia |
 |---|---|
+| Primeira vez com o framework: o que ele faz e como usar no dia a dia | [Guia rápido](docs/uso/00-guia-rapido.md) |
 | Hospedar o framework no GitLab da sua empresa (necessário para os gates de CI) | [00](docs/uso/00-levar-para-a-empresa.md) |
 | Primeiro uso num repositório | [01](docs/uso/01-primeiro-uso.md) |
 | Componente que já existe (Gradle ou Maven, JUnit ou TestNG) | [02](docs/uso/02-componente-existente.md) |
@@ -61,34 +60,33 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 |---|---|---|
 | Núcleo | Bloco curto, sempre presente, no `AGENTS.md` (e no `CLAUDE.md` ou `copilot-instructions.md`, conforme o agente) | [framework/nucleo](framework/nucleo) |
 | Regras por caminho | Regras de código de teste Java, aplicadas só aos arquivos de teste | [framework/nucleo/regras](framework/nucleo/regras) |
-| 10 skills do ciclo | Uma por etapa (tabela abaixo) | [framework/skills](framework/skills) |
+| 5 skills | Planejar, automatizar, revisar, refatorar, mapear (tabela abaixo) | [framework/skills](framework/skills) |
 | Packs de tecnologia | `java-spring`, `rest-api`, `kafka`, `postgresql`, `oracle`, `mongodb`, `redis` | [framework/packs](framework/packs) |
-| Kit de teste | Evidência (`EvidenceRecorder`), infra (Testcontainers × embedded, falha de rede), eventos Kafka (`EventStreamTestSupport`), com TCK | [framework/kit](framework/kit) |
+| Kit de teste | Infra (Testcontainers × embedded, falha de rede), eventos Kafka (`EventStreamTestSupport`), com TCK | [framework/kit](framework/kit) |
 | Perfis de build | `api` e `projeto-de-teste`: esqueleto Gradle com source sets por camada, `testFixtures`, kit e mutação incremental (PIT) | [framework/perfis](framework/perfis), [framework/build-logic](framework/build-logic) |
-| Templates de CI | Gates do GitLab: lint de teste, plano aprovado, evidências, contratos, mapa do sistema, drift do framework | [framework/ci](framework/ci) |
+| Templates de CI | Gates do GitLab: lint de teste, plano aprovado, contratos, mapa do sistema, drift do framework, mutação | [framework/ci](framework/ci) |
 | Extras opcionais | Agent revisor só de leitura (`qa-revisor`) e hook que bloqueia `Thread.sleep` em teste | [framework/extras](framework/extras) |
 
 ### Skills
 
 | Skill | Etapa |
 |---|---|
-| `qa-analise-requisitos` | Lê a história, numera regras e critérios e aponta ambiguidades e lacunas |
-| `qa-analise-risco` | Cruza a mudança com o mapa do sistema: quem mais lê ou escreve a mesma entidade, eventos, concorrência |
-| `qa-estrategia-testes` | Plano de testes por camada, com técnicas explícitas e rastreabilidade às regras |
-| `qa-design-casos` | Casos em Gherkin para o Zephyr Scale, a partir dos cenários aprovados |
-| `qa-automacao` | Testes de cada camada a partir do plano aprovado |
-| `qa-evidencias` | Evidência pelo modelo canônico: estados intermediários e dados de negócio |
-| `qa-relatorio` | Relatório para negócio, técnico e auditoria, a partir da matriz gerada |
+| `qa-planejar` | Análise da história, riscos sistêmicos (mapa + checklists RS e PF), cenários por camada e casos em Gherkin para o Zephyr, num arquivo só: `qa/historias/<CHAVE>.md`. Mantém o contexto vivo `qa/contexto.md` |
+| `qa-automacao` | Testes de cada camada a partir do plano aprovado, uma camada por vez |
 | `qa-revisao-suite` | Revisão da suíte como no code review, com severidade |
 | `qa-refatoracao-testes` | Refatora testes existentes para o padrão, sem perder o que verificam |
 | `qa-mapa-sistema` | Cria ou atualiza o fragmento do mapa do sistema do componente |
 
-## Situação (versão 1.0.0)
+**Recomendação de uso:** uma conversa nova por etapa (planejar → automatizar, uma camada por conversa → revisar). O que passa de uma etapa para a outra é o arquivo da história e o `qa/contexto.md`, não o histórico da conversa ([guia rápido](docs/uso/00-guia-rapido.md#conversas-uma-por-etapa)).
+
+**Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (`kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
+
+## Situação (versão 2.0.0)
 
 | Agente | Formato gerado | Situação |
 |---|---|---|
 | GitHub Copilot (IntelliJ e VS Code) | `AGENTS.md`, `.github/instructions/`, skills, `.github/agents/`, hooks (preview) | Arquivos conferidos com a documentação oficial. Confirmado num IntelliJ que o plugin lê o `AGENTS.md` e as skills. **O ciclo completo ainda não foi medido no Copilot** |
-| Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | Skills validadas às cegas, com Opus e com Sonnet, contra o gabarito da aplicação de referência |
+| Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | As skills da 1.0.0 foram validadas às cegas, com Opus e com Sonnet, contra o gabarito da aplicação de referência. A `qa-planejar` (2.0.0) aguarda o resultado da validação registrado no [ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md#validação) |
 | Codex | `AGENTS.md` (com o resumo das regras por caminho), `.agents/skills/`, `.codex/agents/` | Arquivos gerados, sem validação |
 
 **Ainda não testado em ambiente real:** os templates de CI (escritos para o GitLab e testados localmente) e o uso por um time em projetos de verdade. As limitações conhecidas estão no [CHANGELOG](CHANGELOG.md).

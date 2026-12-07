@@ -18,7 +18,7 @@ O projeto separado testa o componente **deployado**, com os colaboradores reais:
 No repositório vazio `<componente>-api-test`:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0 --alvos copilot --packs java-spring,rest-api,kafka --perfil projeto-de-teste --componente conta-digital --pacote br.com.exemplo.conta.apitest
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka --perfil projeto-de-teste --componente conta-digital --pacote br.com.exemplo.conta.apitest
 ```
 
 Use em `--componente` o nome do **componente testado**: o projeto vira `conta-digital-api-test`. Os packs são os do componente: eles trazem os padrões de API e de eventos que os testes usam.
@@ -27,7 +27,7 @@ Use em `--componente` o nome do **componente testado**: o projeto vira `conta-di
 
 | Arquivo | O que tem |
 |---|---|
-| `build.gradle.kts` | Java 21 com as dependências de teste:<ul><li>Spring (`spring-boot-starter-test`: configuração por ambiente, JUnit 5, AssertJ);</li><li>RestAssured;</li><li>JsonUnit (compara o JSON inteiro);</li><li>validador de JSON Schema;</li><li>Awaitility;</li><li>`kit-evidence` e `kit-kafka` (`EventStreamTestSupport`).</li></ul>Ele escolhe o ambiente por `-Pambiente` (padrão `local`) e deixa a quarentena fora |
+| `build.gradle.kts` | Java 21 com as dependências de teste:<ul><li>Spring (`spring-boot-starter-test`: configuração por ambiente, JUnit 5, AssertJ);</li><li>RestAssured;</li><li>JsonUnit (compara o JSON inteiro);</li><li>validador de JSON Schema;</li><li>Awaitility;</li><li>`kit-kafka` (`EventStreamTestSupport`).</li></ul>Ele escolhe o ambiente por `-Pambiente` (padrão `local`) e deixa a quarentena fora |
 | `settings.gradle.kts` | O kit (`.qa/kit`), o catálogo de versões (`.qa/qa.versions.toml`) e o repositório Maven trocável por `qaMavenUrl` |
 | `src/test/resources/application.yml` | A configuração comum |
 | `src/test/resources/application-local.yml` | O componente na máquina do dev: `http://localhost:8080` e Kafka em `localhost:9092`. Ajuste para as portas do seu componente |
@@ -65,62 +65,48 @@ $env:UAT_API_BASE_URL = "https://<endereco-do-componente-em-uat>"; $env:UAT_KAFK
 
 ## 3. Escrever os testes
 
-1. **Abra os dois projetos no mesmo workspace do IntelliJ:** o componente e o `-api-test`. O plano aprovado da história fica no componente, em `qa/historias/<CHAVE>/plano.md`.
-2. No chat: `/qa-automacao PROJ-123`, pedindo os cenários de "integração entre sistemas" e "funcional (uat)" do plano no `<componente>-api-test`.
+1. **Abra os dois projetos no mesmo workspace do IntelliJ:** o componente e o `-api-test`. O plano aprovado da história fica no componente, em `qa/historias/<CHAVE>.md` (no formato da 1.0.0, `qa/historias/<CHAVE>/plano.md`).
+2. **Numa conversa nova:** `/qa-automacao PROJ-123`, pedindo só os cenários de "integração entre sistemas" e "funcional (uat)" do plano, no `<componente>-api-test`.
 3. O agente escreve os testes com o padrão do framework.
 
-Exemplo do padrão: compilado e verificado pelo lint do framework, com um domínio fictício.
+Exemplo do padrão, num domínio fictício. É ilustrativo: não foi compilado nesta versão.
 
 ```java
 @TesteDoAmbiente
-class BloqueioDeContaTest {
+@Tag("PROJ-123")
+class BloqueioDeContaTest extends BaseDoAmbiente {   // a classe base registra o matcher "agora" (T-06)
 
     @Autowired
     RequestSpecification api;
 
-    String id;
-
     @Test
-    @DisplayName("Conta bloqueada pelo titular fica com status BLOQUEADA")
-    @QaEvidence(historia = "PROJ-123", criterios = "CA-1", regras = "REGRA-2", tecnica = "transicao-estados", camada = "integracao-sistemas")
-    void contaBloqueadaPeloTitularFicaBloqueada(EvidenceRecorder evidence) {
-        // massa própria: um titular novo a cada execução, sem colidir com outros testes nem com outras execuções
-        String titular = "titular-" + UUID.randomUUID();
-        String pedido = """
-                {"titular": "%s", "tipo": "corrente"}""".formatted(titular);
-        evidence.input("pedido de abertura", pedido);
+    @DisplayName("CA-1: conta bloqueada pelo titular fica com status BLOQUEADA")
+    void deveBloquearContaQuandoTitularPedeBloqueio() {
+        // dado: massa própria, um titular novo a cada execução (T-11)
+        var titular = "titular-" + UUID.randomUUID();
+        String id = given(api).body(Contas.pedidoDeAbertura(titular)).post("/contas")
+                .then().statusCode(201).extract().path("id");
 
-        evidence.step("Dado uma conta aberta para o titular",
-                        () -> id = given(api).body(pedido).post("/contas").then().statusCode(201).extract().path("id"))
-                .state("conta depois da abertura", given(api).get("/contas/{id}", id).asString());
+        // quando
+        given(api).post("/contas/{id}/bloqueio", id).then().statusCode(202);
 
-        evidence.step("Quando o titular bloqueia a conta",
-                        () -> given(api).post("/contas/{id}/bloqueio", id).then().statusCode(202))
-                .state("conta logo depois do pedido de bloqueio", given(api).get("/contas/{id}", id).asString())
-                .verified("pedido de bloqueio aceito (202)");
-
-        // consistência eventual: espera o estado final, nunca um tempo fixo (T-14)
-        String conta = await().atMost(Duration.ofSeconds(30))
-                .until(() -> given(api).get("/contas/{id}", id).asString(), corpo -> corpo.contains("\"BLOQUEADA\""));
-        evidence.finalState("conta", conta);
-
-        // o documento inteiro, ignorando só os campos dinâmicos
-        assertThatJson(conta)
-                .whenIgnoringPaths("id", "atualizadaEm")
-                .isEqualTo("""
-                        {"titular": "%s", "tipo": "corrente", "status": "BLOQUEADA"}""".formatted(titular));
+        // então: espera o estado final, nunca um tempo fixo (T-14), e compara o documento inteiro (T-06, T-24)
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThatJson(given(api).get("/contas/{id}", id).asString())
+                        .isEqualTo(Esperados.contaBloqueada(id, titular)));
     }
 }
 ```
 
 O que o exemplo mostra:
 
-- **Massa própria:** o teste cria o que usa, com identificador único, e não depende de dado fixo do ambiente.
-- **Estado intermediário em cada passo** (`step(...).state(...)`): a evidência conta a história, não só o resultado. Sem isso, o `qa:evidencias` acusa EV-06.
+- **Rastreabilidade sem código extra** (T-19): `@Tag` com a chave da história e o ID do CA no começo do `@DisplayName`. Regras, riscos e técnica ficam no plano.
+- **Massa própria:** o teste cria o que usa, com identificador único, e não depende de dado fixo do ambiente. A factory (`Contas`) e a fábrica de esperados (`Esperados`) são suporte do projeto (T-03, T-24).
 - **Awaitility** em vez de espera fixa.
-- **Asserção do documento inteiro** com JsonUnit, ignorando só o que é dinâmico.
+- **Documento inteiro numa asserção** (JsonUnit). O `id` entra no esperado, porque o teste o conhece. A data de atualização usa `${json-unit.matches:agora}` dentro do esperado, com o matcher registrado na classe base. O padrão completo está em [framework/conhecimento/exemplos/01-asercoes.md](../../framework/conhecimento/exemplos/01-asercoes.md).
+- **Nenhum código de evidência** (T-20). A evidência pelo framework está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já usa uma ferramenta de evidência ou de relatório, o agente segue o padrão dela.
 
-**Evidências:** ficam em `build/qa-evidences/<Classe>/<metodo>/`, com o `evidence.json` (o modelo, com o ambiente em `environment`) e o `index.html` (para leitura de negócio e auditoria). No CI, saem como artefato do job.
+**Resultado da execução:** o relatório do JUnit (`build/test-results/test/` e `build/reports/tests/`). No CI, sai como artefato do `qa:api-test`.
 
 ## 4. CI: rodar depois do deploy em uat
 
@@ -129,12 +115,12 @@ O que o exemplo mostra:
 ```yaml
 include:
   - project: '<grupo>/qa-framework'
-    ref: 'v1.0.0'
+    ref: 'v2.0.0'
     file: '/framework/ci/qa-api-test.gitlab-ci.yml'
 
 variables:
   QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
-  QA_FRAMEWORK_REF: 'v1.0.0'
+  QA_FRAMEWORK_REF: 'v2.0.0'
 ```
 
 E cadastre em *Settings > CI/CD > Variables* do projeto as variáveis do `application-uat.yml` (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS`...), **mascaradas** quando forem sensíveis.
@@ -144,7 +130,8 @@ E cadastre em *Settings > CI/CD > Variables* do projeto as variáveis do `applic
 | `qa-framework:check` | Arquivos do framework sem drift | Sempre |
 | `qa:lint-testes` | Proibições da seção 6.9 | Sempre |
 | `qa:api-test` | `./gradlew test -Pambiente=uat` (o ambiente vem de `QA_AMBIENTE`) | Disparo do componente, *Run pipeline* manual ou agendamento |
-| `qa:evidencias` | Evidências conforme o modelo | Depois do `qa:api-test` |
+
+O job `qa:evidencias` da 1.0.0 saiu deste template: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O `qa:api-test` guarda os relatórios do JUnit (`build/reports/tests/`) como artefato. Se o seu `.gitlab-ci.yml` sobrescrevia o `qa:evidencias`, apague o trecho.
 
 **No componente**, depois do job de deploy em uat, dispare a suíte com o job oculto que já vem no template principal:
 
@@ -165,9 +152,9 @@ O disparo espera o resultado (`strategy: depend`): se a suíte de uat falhar, o 
 ## 5. Projeto que já existe (por exemplo, em TestNG)
 
 1. Instale como no [01](01-primeiro-uso.md). Se o projeto for Gradle e você quiser o kit, use `--perfil projeto-de-teste`: como já há build, o esqueleto não é criado e nada do build muda.
-2. **Nada é migrado.** O agente escreve os testes novos no estilo e no framework de teste que o projeto já usa, aplicando as regras (massa própria, sem espera fixa, asserção completa, evidência).
-3. **Kit opcional** (só Gradle): no `settings.gradle.kts`, `includeBuild(".qa/kit")` e o catálogo `qa`, como no [02, nível 1](02-componente-existente.md#nível-1-o-kit). Depois, `testImplementation(qa.kit.evidence)` e, se houver eventos, `qa.kit.kafka`. A evidência funciona no TestNG pelo listener, que é registrado sozinho.
-4. **CI:** inclua o `qa-api-test.gitlab-ci.yml`. Se o projeto já tem o job que roda a suíte, desligue o `qa:api-test` (`rules: [ { when: never } ]`) e aponte o `needs` do `qa:evidencias` para o seu job.
+2. **Nada é migrado.** O agente escreve os testes novos no estilo e no framework de teste que o projeto já usa, aplicando as regras (massa própria, sem espera fixa, asserção completa, `@Tag` da história).
+3. **Kit opcional** (só Gradle): no `settings.gradle.kts`, `includeBuild(".qa/kit")` e o catálogo `qa`, como no [02, nível 1](02-componente-existente.md#nível-1-o-kit). Depois, se houver eventos, `testImplementation(qa.kit.kafka)`. O `EventStreamTestSupport` funciona no TestNG.
+4. **CI:** inclua o `qa-api-test.gitlab-ci.yml`. Se o projeto já tem o job que roda a suíte, desligue o `qa:api-test` (`rules: [ { when: never } ]`).
 
 ## Checklist
 
@@ -175,4 +162,4 @@ O disparo espera o resultado (`strategy: depend`): se a suíte de uat falhar, o 
 - [ ] `application-local.yml` com as portas do componente.
 - [ ] Variáveis de uat cadastradas no projeto (mascaradas quando sensíveis).
 - [ ] Template `qa-api-test` incluído e disparo ligado no componente.
-- [ ] Primeiro deploy em uat disparou a suíte, e as evidências saíram como artefato.
+- [ ] Primeiro deploy em uat disparou a suíte, e o relatório do JUnit saiu como artefato.

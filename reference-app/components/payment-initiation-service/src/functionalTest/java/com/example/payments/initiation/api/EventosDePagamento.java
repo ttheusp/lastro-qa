@@ -10,7 +10,6 @@ import tools.jackson.databind.node.MissingNode;
 
 import java.math.BigDecimal;
 import java.time.Duration;
-import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 
@@ -50,11 +49,6 @@ final class EventosDePagamento {
      */
     static Predicate<ReceivedEvent> segundoEvento(EventStreamTestSupport eventos, Predicate<ReceivedEvent> filtro) {
         return e -> filtro.test(e) && eventos.drain(TOPICO).stream().filter(filtro).count() > 1;
-    }
-
-    /** Eventos já recebidos que satisfazem o filtro (para a evidência). */
-    static List<ReceivedEvent> recebidos(EventStreamTestSupport eventos, Predicate<ReceivedEvent> filtro) {
-        return eventos.drain(TOPICO).stream().filter(filtro).toList();
     }
 
     private static JsonNode pagamento(ReceivedEvent e) {

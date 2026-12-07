@@ -18,12 +18,15 @@ Cada decisão relevante tem um arquivo `NNNN-titulo.md` (regra 5 do briefing).
 | [0008](0008-testes-de-contrato.md) | Contrato por OpenAPI 3.1 e JSON Schema 2020-12, validado de forma estrita no produtor | 7.3, D1 | Proposto |
 | [0009](0009-kafka-em-testes.md) | Kafka: Testcontainers + EmbeddedKafka atrás da porta `EventStreamTestSupport` | 7.3 | Proposto |
 | [0010](0010-testcontainers-e-embedded.md) | `qa.infra.mode` com detecção de Docker, sem duplicar testes | 7.2, D7 | Proposto |
-| [0011](0011-modelo-de-evidencia.md) | Modelo de evidência independente de biblioteca | 6.8, D3 | Proposto |
+| [0011](0011-modelo-de-evidencia.md) | Modelo de evidência independente de biblioteca | 6.8, D3 | Em espera ([0017](0017-evidencia-em-espera.md)) |
 | [0012](0012-localizacao-do-e2e.md) | Projeto E2E por domínio, disparado pelas jornadas do mapa | 6.2, D2 | Proposto |
 | [0013](0013-envio-de-evidencias-ao-zephyr.md) | Envio automático ao Zephyr adiado, com pontos de extensão | D8 | Adiado |
 | [0014](0014-baseline-de-stack.md) | Java 21, Gradle 9 com Kotlin DSL, Spring Boot 4.2 e versões das libs | 7.1 | Proposto |
-| [0015](0015-artefatos-de-qa-e-aprovacao-do-plano.md) | Artefatos de QA em `qa/historias/` e aprovação do plano num MR de plano | 6.5, 6.8, 6.10 | Proposto |
+| [0015](0015-artefatos-de-qa-e-aprovacao-do-plano.md) | Artefatos de QA em `qa/historias/` e aprovação do plano num MR de plano | 6.5, 6.8, 6.10 | Proposto; localização revista no [0018](0018-planejamento-em-uma-skill-e-contexto-vivo.md) |
 | [0016](0016-validacao-continua-do-framework.md) | Validação contínua: bateria cega e repetida no modelo simples, gabarito em YAML, juiz independente e gate de regressão | 6.10, 10, 12 | Aceito |
+| [0017](0017-evidencia-em-espera.md) | Evidência e relatório em espera; rastreabilidade por `@Tag` e `@DisplayName` | 6.8, D3 | Aceito |
+| [0018](0018-planejamento-em-uma-skill-e-contexto-vivo.md) | Planejamento numa skill (`qa-planejar`), um arquivo por história e contexto vivo `qa/contexto.md` | 6.10, 8.4 | Aceito |
+| [0019](0019-codigo-de-teste-enxuto.md) | Código de teste enxuto: bibliotecas consolidadas, esperado reutilizável, expectativa no stub, granularidade por camada | 6.9, 7.1 | Aceito |
 
 ## Template
 

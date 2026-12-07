@@ -12,16 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.evidence.EvidenceRecorder;
-import qa.framework.kit.evidence.QaEvidence;
 import qa.framework.kit.infra.Infra;
 import qa.framework.kit.infra.IntegrationTest;
 import qa.framework.kit.infra.UsesInfra;
 import qa.framework.kit.kafka.EventStreamTestSupport;
 import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 import static com.example.payments.initiation.application.EventosDoTopico.JANELA_SEM_EVENTO;
 import static com.example.payments.initiation.application.EventosDoTopico.TOPICO;
@@ -72,47 +67,21 @@ class PaymentCancellationIntegrationTest {
     @Test
     @Tag("defeito-PAG-103-D3") // o evento é publicado dentro da transação, antes do commit (PaymentService.java:75)
     @Tag("expoe-bug-plantado")
-    @DisplayName("Falha no commit do cancelamento não publica evento de cancelamento")
-    @QaEvidence(historia = "PAG-103", regras = "REGRA-4", riscos = "RISCO-3", tecnica = "risco", camada = "integrado",
-            objetivo = "Provar que, se o commit do cancelamento falha no banco depois de o serviço preparar o evento, nenhuma "
-                    + "mudança de status CANCELLED é publicada para um cancelamento que não aconteceu (REGRA-4, RISCO-3).")
-    void deveNaoPublicarCancelamentoQuandoCommitDoCancelamentoFalha(EvidenceRecorder evidence) {
+    @Tag("PAG-103")
+    @DisplayName("REGRA-4: falha no commit do cancelamento não publica evento de cancelamento")
+    void deveNaoPublicarCancelamentoQuandoCommitDoCancelamentoFalha() {
         // dado
         PagamentoTeste pagamento = Pagamentos.pendenteDeLiquidacao();
-        evidence.input("massa: pagamento pendente de liquidação", pagamento);
-        evidence.step("Dado um pagamento pendente de liquidação no payments-db", () -> banco.gravar(pagamento))
-                .state("payments-db: payment", banco.registro(pagamento.id()));
+        banco.gravar(pagamento);
         try (FalhaNoCommit falha = FalhaNoCommit.aoAtualizarPagamento(jdbc, pagamento.id())) {
-            evidence.step("E o payments-db rejeita, no commit, a atualização desse pagamento")
-                    .state("payments-db: gatilho de teste", falha.descricao());
-
-            // quando
-            Throwable[] erro = new Throwable[1];
-            evidence.step("Quando o serviço cancela o pagamento", () -> erro[0] = catchThrowable(() -> service.cancel(pagamento.id())))
-                    .state("resultado do cancelamento", resultado(erro[0]))
-                    .state("payments-db: payment", banco.registro(pagamento.id()));
+            // quando: a exceção da falha no commit não é o que se verifica, e sim o efeito (banco e tópico)
+            catchThrowable(() -> service.cancel(pagamento.id()));
 
             // então: o commit falhou de fato e o cancelamento não foi efetivado
             assertThat(banco.status(pagamento.id())).as("status no payments-db depois da falha no commit").isEqualTo("PENDING_SETTLEMENT");
-            evidence.verified("O commit falhou: no payments-db o pagamento continua PENDING_SETTLEMENT");
 
             // então: nenhum evento de cancelamento
-            evidence.step("Então nenhuma mudança de status do pagamento é publicada em " + TOPICO,
-                            () -> eventos.assertNone(TOPICO, EventosDoTopico.doPagamento(pagamento.id()), JANELA_SEM_EVENTO))
-                    .state("tópico " + TOPICO + ": eventos do pagamento",
-                            EventosDoTopico.recebidos(eventos, EventosDoTopico.doPagamento(pagamento.id())))
-                    .verified("Nenhum evento com a chave do pagamento foi publicado em " + JANELA_SEM_EVENTO.toSeconds() + " s");
-            evidence.finalState("payments-db: payment", banco.registro(pagamento.id()));
+            eventos.assertNone(TOPICO, EventosDoTopico.doPagamento(pagamento.id()), JANELA_SEM_EVENTO);
         }
-    }
-
-    private static Map<String, Object> resultado(Throwable erro) {
-        Map<String, Object> resultado = new LinkedHashMap<>();
-        resultado.put("terminou com erro", erro != null);
-        if (erro != null) {
-            resultado.put("exceção", erro.getClass().getName());
-            resultado.put("mensagem", String.valueOf(erro.getMessage()).lines().findFirst().orElse(""));
-        }
-        return resultado;
     }
 }

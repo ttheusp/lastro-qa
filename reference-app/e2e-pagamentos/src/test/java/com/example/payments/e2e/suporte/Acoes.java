@@ -1,7 +1,6 @@
 package com.example.payments.e2e.suporte;
 
 import io.restassured.response.Response;
-import qa.framework.kit.evidence.EvidenceRecorder;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -11,7 +10,7 @@ import static net.javacrumbs.jsonunit.assertj.JsonAssertions.assertThatJson;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** Ações de jornada reutilizadas pelos testes E2E: cada uma registra passo, estado real e verificação na evidência. */
+/** Ações de jornada reutilizadas pelos testes E2E. */
 public final class Acoes {
 
     private static final Duration INTERVALO = Duration.ofMillis(500);
@@ -22,29 +21,22 @@ public final class Acoes {
     private Acoes() { }
 
     /** Inicia o pagamento (POST /payments) e verifica a resposta 201 inteira: PENDING_SETTLEMENT, sem motivo nem liquidação. */
-    public static PagamentoCriado iniciarPagamento(EvidenceRecorder evidence, String descricaoDoPasso, PedidoDePagamento pedido) {
-        evidence.input("massa: pedido de pagamento", ComoEvidencia.requisicao("POST", "/payments",
-                pedido.chaveDeIdempotencia(), pedido.comoJson()));
+    public static PagamentoCriado iniciarPagamento(PedidoDePagamento pedido) {
         Instant inicio = Instant.now();
 
-        Response[] resposta = new Response[1];
-        evidence.step(descricaoDoPasso, () -> resposta[0] = ApiDoAmbiente.criarPagamento(pedido))
-                .state("payment-initiation-service: resposta de POST /payments", ComoEvidencia.resposta(resposta[0]));
+        Response resposta = ApiDoAmbiente.criarPagamento(pedido);
 
-        assertThat(resposta[0].statusCode()).isEqualTo(201);
-        assertThatJson(resposta[0].asString())
+        assertThat(resposta.statusCode()).isEqualTo(201);
+        assertThatJson(resposta.asString())
                 .withMatcher("uuid", Esperados.uuid())
                 .withMatcher("endToEndId", Esperados.endToEndId())
                 .withMatcher("agora", Esperados.instanteEntre(inicio))
                 .isEqualTo(Esperados.pagamento(Esperados.UUID, pedido.consentId(), "PENDING_SETTLEMENT", pedido.valor(),
                         Esperados.END_TO_END, Esperados.NULO, Esperados.NULO, Esperados.AGORA, Esperados.AGORA));
-        String corpo = resposta[0].asString();
+        String corpo = resposta.asString();
         String criadoEmBruto = Dado.campo(corpo, "createdAt");
         assertThat(Dado.campo(corpo, "updatedAt")).as("createdAt = updatedAt na criação").isEqualTo(criadoEmBruto);
         String criadoEm = emMicrossegundos(criadoEmBruto);
-        evidence.verified("A API criou o pagamento (HTTP 201) com o corpo inteiro esperado: paymentId UUID, status "
-                + "PENDING_SETTLEMENT, amount \"" + pedido.valor() + "\", BRL, credor informado, endToEndId no padrão do contrato, "
-                + "statusReason e settledAt nulos, createdAt = updatedAt na janela do teste");
         return new PagamentoCriado(Dado.campo(corpo, "paymentId"), Dado.campo(corpo, "endToEndId"), criadoEm, criadoEm);
     }
 

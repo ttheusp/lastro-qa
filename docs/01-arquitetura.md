@@ -1,14 +1,14 @@
 # Arquitetura do framework
 
-> Status: **proposta da Fase 1, aguardando aprovação.** Cada decisão está justificada no ADR indicado. A pesquisa de base está em [docs/pesquisa/](pesquisa/).
+> Status: **proposta da Fase 1, atualizada para a versão 2.0.0** (ADR-0017, ADR-0018 e ADR-0019). Cada decisão está justificada no ADR indicado. A pesquisa de base está em [docs/pesquisa/](pesquisa/).
 
 ## 1. Visão geral
 
 O framework tem três partes, todas versionadas juntas neste repositório:
 
 1. **Conhecimento:** princípios, padrões e checklists da seção 6, escritos como instruções para agentes.
-2. **Workflows:** uma skill por etapa do ciclo de qualidade (seção 11), com templates e pontos de aprovação.
-3. **Kit:** código Java mínimo para o que o texto não resolve sozinho: a troca entre Testcontainers e embedded, as portas de Kafka e de evidência e as suítes de conformidade (TCK).
+2. **Workflows:** skills para as etapas do ciclo de qualidade (seção 11), com templates e pontos de aprovação. Desde a 2.0.0, as quatro etapas de planejamento são uma skill só ([ADR-0018](adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md)).
+3. **Kit:** código Java mínimo para o que o texto não resolve sozinho: a troca entre Testcontainers e embedded, a falha de rede, a porta de Kafka e a suíte de conformidade (TCK). A porta de evidência está em espera ([ADR-0017](adr/0017-evidencia-em-espera.md)).
 
 Tudo nasce numa **fonte única neutra** (`framework/`). **Adaptadores** geram os arquivos no formato de cada agente (`dist/<agente>/`). Uma **CLI de sincronização** copia esses arquivos para o repositório de cada componente, na versão fixada por ele.
 
@@ -63,33 +63,35 @@ Regra de precedência, que vai escrita no núcleo:
 
 **O essencial cabe no `AGENTS.md`.** Sem skills, o agente ainda conhece os inegociáveis, as camadas, as técnicas e os pontos de aprovação. As skills acrescentam o passo a passo e os templates.
 
-## 4. Workflows (Fase 4)
+## 4. Workflows (Fase 4, revistos na 2.0.0)
 
-Uma skill por etapa da seção 11. Os nomes seguem a especificação Agent Skills: minúsculas, sem acento, com prefixo `qa-`.
+Cinco skills. Os nomes seguem a especificação Agent Skills: minúsculas, sem acento, com prefixo `qa-`. A tabela vem da seção 7 de [framework/nucleo/nucleo.md](../framework/nucleo/nucleo.md).
 
 | # | Skill | Entrada | Saída | Aprovação humana |
 |---|---|---|---|---|
-| 1 | `qa-analise-requisitos` | História (via MCP ou colada) | Ambiguidades, lacunas, RNFs esquecidos, perguntas para o refinamento | — |
-| 2 | `qa-analise-risco` | Saída 1 + mapa do sistema | Riscos (checklists 6.6 e 6.7), impacto × probabilidade | — |
-| 3 | `qa-estrategia-testes` | Saídas 1–2 | Plano por camada, com justificativa (6.1 e 6.2) | **Sim: plano** |
-| 4 | `qa-design-casos` | Plano | Cenários com técnica (6.3), agrupados (6.4), Gherkin para o Zephyr | **Sim: cenários** |
-| 5 | `qa-automacao` | Cenários aprovados | Código por camada (referências por camada dentro da skill) | — |
-| 6 | `qa-evidencias` | Testes | Registro pelo modelo de evidência ([ADR-0011](adr/0011-modelo-de-evidencia.md)) | — |
-| 7 | `qa-relatorio` | Resultados e evidências | Relatório técnico, de negócio e de auditoria | — |
-| 8 | `qa-revisao-suite` | Diff ou suíte | Checklist 6.9, cobertura de requisitos, mutação, performance da suíte, flakiness | **Sim: code review humano** |
-| 9 | `qa-refatoracao-testes` | Testes existentes | Testes refatorados sem perder eficácia | **Sim** |
+| 1 | `qa-planejar` | História (via MCP ou colada), `qa/contexto.md`, mapa do sistema, código | `qa/historias/<CHAVE>.md`: itens, ambiguidades e perguntas, riscos (checklists RS e PF, impacto × probabilidade), cenários por camada com técnica, rastreabilidade e casos Gherkin para o Zephyr. Atualiza `qa/contexto.md` | **Sim: plano e casos, no MR de plano** |
+| 2 | `qa-automacao` | O plano aprovado | Código por camada, uma camada por vez | — |
+| 3 | `qa-revisao-suite` | Diff ou suíte | Checklist de revisão (RV), cobertura de requisitos, mutação, performance da suíte, flakiness | **Sim: code review humano** |
+| — | `qa-refatoracao-testes` | Testes existentes | Testes refatorados sem perder eficácia | **Sim** |
 | — | `qa-mapa-sistema` | Código do componente | Fragmento do mapa criado ou atualizado ([ADR-0007](adr/0007-mapa-do-sistema.md)) | Revisão no MR |
 
-A rastreabilidade (seção 6.5) atravessa todas as skills. Cada artefato carrega identificadores estáveis: `REGRA-n`, `CA-n`, `RISCO-n`, a técnica, a chave do Zephyr, o teste e a evidência.
+**Uma conversa nova por etapa** (planejar → automatizar, uma camada por conversa → revisar): cada etapa lê o arquivo que a anterior produziu, e não o histórico da conversa ([ADR-0018](adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md)).
 
-## 5. Kit ([ADR-0009](adr/0009-kafka-em-testes.md), [ADR-0010](adr/0010-testcontainers-e-embedded.md), [ADR-0011](adr/0011-modelo-de-evidencia.md))
+**Contexto vivo:** `qa/contexto.md` guarda o conhecimento durável do componente (regras confirmadas, estados, índices, dependências, convenções de teste, riscos recorrentes, decisões). É lido no início de toda tarefa de QA (seção 6 do núcleo).
+
+**Em espera:** as skills `qa-evidencias` e `qa-relatorio` saíram da distribuição ([ADR-0017](adr/0017-evidencia-em-espera.md), [framework/em-espera/](../framework/em-espera/README.md)).
+
+A rastreabilidade (seção 6.5) atravessa todas as skills. Cada artefato carrega identificadores estáveis: `REGRA-n`, `CA-n`, `RISCO-n`, a técnica, a chave do Zephyr e o teste. No código, a ligação é `@Tag("<CHAVE>")` e os IDs dos CAs no começo do `@DisplayName` (regra T-19).
+
+## 5. Kit ([ADR-0009](adr/0009-kafka-em-testes.md), [ADR-0010](adr/0010-testcontainers-e-embedded.md))
 
 O kit é distribuído **como código-fonte**, porque não há publicação de artefatos. Ele vai num *included build* do Gradle em `.qa/kit/` e oferece:
 
-- `@IntegrationTest` e a troca `qa.infra.mode = auto | containers | embedded`, sem duplicar testes;
-- a porta `EventStreamTestSupport` (Kafka), com implementação pública e TCK;
-- a porta `EvidenceRecorder`, com uma implementação simples (JSON + HTML) e TCK;
-- a tarefa de mutação incremental (PIT só nas classes alteradas no MR).
+- `@IntegrationTest`, `@FunctionalTest`, `@UsesInfra` e a troca `qa.infra.mode = auto | containers | embedded`, sem duplicar testes;
+- a falha de rede (`FalhaDeRede`, Toxiproxy) para o PostgreSQL, só no modo containers;
+- a porta `EventStreamTestSupport` (Kafka), com implementação pública e TCK.
+
+A tarefa de mutação incremental (`mutacaoAlterada`, PIT só nas classes alteradas no MR) fica no build-logic (`framework/build-logic`), não no kit. A porta `EvidenceRecorder` (ADR-0011) está em espera ([ADR-0017](adr/0017-evidencia-em-espera.md)). Detalhe de cada peça: [referência do kit](referencia/kit.md).
 
 ## 6. Distribuição pelo GitLab ([ADR-0004](adr/0004-distribuicao-e-sincronizacao-gitlab.md))
 
@@ -117,10 +119,10 @@ Este repositório não contém nada interno (regra 2.8). O que é interno, como 
 | Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | job `qa:mutacao` (task `mutacaoAlterada` do build-logic) |
 | Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | job `qa:lint-testes` (`tools/test-lint`, regras QL) |
 | Testes integrados sempre com Testcontainers no CI | 3 | Sim | job `qa:testes` (`CI=true`) |
-| Evidência conforme o modelo + matriz de rastreabilidade | 4 | Sim | job `qa:evidencias` (`tools/evidence`, regras EV) |
-| Teste de história só com o plano aprovado (ADR-0015) | 4 | Sim | job `qa:plano-aprovado` (`tools/evidence gate-plano`) |
+| Evidência conforme o modelo + matriz de rastreabilidade | 4 | — | **Em espera** ([ADR-0017](adr/0017-evidencia-em-espera.md)): o job `qa:evidencias` saiu do template principal |
+| Teste de história só com o plano aprovado (ADR-0015, ADR-0018) | 4 | Sim | job `qa:plano-aprovado` (`tools/evidence gate-plano`): `@Tag("<CHAVE>")` exige `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado |
 
-O template fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml).
+O template fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml). Cada job está descrito na [referência de CI](referencia/ci.md).
 
 ## 10. O que esta arquitetura não decide
 

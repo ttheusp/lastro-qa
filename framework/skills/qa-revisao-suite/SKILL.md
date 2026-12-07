@@ -1,9 +1,9 @@
 ---
 name: qa-revisao-suite
-description: Revisa uma suíte de testes (um MR, um módulo ou uma pasta) como um QA experiente faria no code review. Aplica o checklist de revisão (cobertura de requisitos, qualidade do código de teste com as regras T-01 a T-22, eficácia por mutação, performance da suíte e flakiness), classifica cada achado por severidade com arquivo e linha e propõe a correção. Use quando pedirem para revisar testes, fazer code review de uma suíte ou avaliar a qualidade ou a confiança dos testes. A aprovação final é sempre humana.
+description: Revisa uma suíte de testes (um MR, um módulo ou uma pasta) como um QA experiente faria no code review. Aplica o checklist de revisão (cobertura de requisitos, qualidade do código de teste com as regras T-01 a T-27, eficácia por mutação, performance da suíte e flakiness), classifica cada achado por severidade com arquivo e linha e propõe a correção. Use quando pedirem para revisar testes, fazer code review de uma suíte ou avaliar a qualidade ou a confiança dos testes. A aprovação final é sempre humana.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0"
+  qa-framework-version: "2.0.0"
   etapa: "8-revisao-da-suite"
   references: "checklists/revisao-suite.md,checklists/riscos-sistemicos.md,principios/escolha-de-camada.md,exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md"
 ---
@@ -14,7 +14,7 @@ Você vai produzir um **relatório de revisão** para o revisor humano. Você **
 ## 1. Escopo e entradas
 
 - **O que revisar:** o diff do MR (com o MCP do GitLab, se houver, ou `git diff`), um módulo ou uma pasta.
-- **Contexto, se existir:** `qa/historias/<CHAVE>/plano.md` e `casos.md` (para a cobertura de requisitos), o mapa do sistema e o código de produção testado.
+- **Contexto, se existir:** `qa/historias/<CHAVE>.md` (ou, no formato antigo, `qa/historias/<CHAVE>/plano.md`) para a cobertura de requisitos, o mapa do sistema e o código de produção testado.
 - **Projeto em TestNG** ou com outra organização: aplique as mesmas regras pela tabela de equivalência de `codigo-de-teste-java`. **Não** sugira migrar como correção de um achado. A migração, se fizer sentido, é uma sugestão separada.
 
 ## 2. Ler cada teste com o código que ele testa
@@ -22,12 +22,12 @@ Você vai produzir um **relatório de revisão** para o revisor humano. Você **
 Para cada classe de teste:
 
 1. Leia a classe de produção que ela exercita. Um teste só pode ser julgado diante do comportamento real. Exemplo: um teste que "codifica" um bug como se fosse o comportamento correto.
-2. Aplique **todas** as linhas do checklist (`references/revisao-suite.md`): RV-01 a RV-05, RV-10 a RV-20, RV-25 a RV-27, RV-30 a RV-34 e RV-40 a RV-44, citando a regra T correspondente.
+2. Aplique **todas** as linhas do checklist (`references/revisao-suite.md`): RV-01 a RV-05, RV-10 a RV-24, RV-25 a RV-27, RV-30 a RV-34 e RV-40 a RV-44, citando a regra T correspondente.
 3. **Procure o que o teste NÃO verifica.** É o achado mais valioso:
    - comportamento da história sem teste;
    - risco do checklist RS sem cenário;
    - transições inválidas e negativos ausentes;
-   - **regra da história que o código não implementa.** Leia as regras das histórias que a classe atende (`historias/`, `qa/historias/<CHAVE>/analise.md`) e procure **cada uma** no código. Exemplo (de outro domínio): a história diz "o cupom só vale nas 24 horas depois da emissão", e o método `aplicar` não olha o tempo. Isso é achado **bloqueante**, mesmo que nenhum teste toque o assunto. Partir só do código esconde exatamente o que o código esqueceu.
+   - **regra da história que o código não implementa.** Leia as regras das histórias que a classe atende (`historias/`, seção 1 de `qa/historias/<CHAVE>.md`) e procure **cada uma** no código. Exemplo (de outro domínio): a história diz "o cupom só vale nas 24 horas depois da emissão", e o método `aplicar` não olha o tempo. Isso é achado **bloqueante**, mesmo que nenhum teste toque o assunto. Partir só do código esconde exatamente o que o código esqueceu.
 4. **Percorra os cenários obrigatórios por tecnologia**, usando o que o código testado faz **e o que as regras da história exigem** (não só o que os testes existentes cobrem):
    - consumidor Kafka (`references/pack-kafka-padroes.md`): duplicado, fora de ordem, reprocessamento, malformado → DLQ, entidade em estado que não aceita a transição;
    - client HTTP: timeout, 5xx, conexão recusada (RS-09). Confira se o client **tem** timeout configurado;

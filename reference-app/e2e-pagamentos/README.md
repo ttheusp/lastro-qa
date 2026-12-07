@@ -22,4 +22,4 @@ docker compose down -v
 - `-Pe2e.ambiente=uat` lê `ambientes/uat.properties`: as URLs vêm de variáveis do pipeline (`E2E_*`), nunca do repositório. Em uat, o atraso do arranjo não é controlável, e o CEN-16 é **pulado com o motivo**.
 - `-Pjornadas=<tags>` roda só as jornadas pedidas. O pipeline do componente calcula a lista pelo mapa (`tools/system-map jornadas --componente <nome>`) e dispara este projeto ([framework/ci/qa-e2e.gitlab-ci.yml](../../framework/ci/qa-e2e.gitlab-ci.yml)).
 - Quarentena: `@Tag("quarentena")` com motivo e prazo, fora da execução padrão (`-PincluirQuarentena` inclui). Nunca `@Disabled` silencioso.
-- Evidências em `build/qa-evidences/`, camada `e2e`.
+- Evidência: em espera (ADR-0017). O resultado fica no relatório do JUnit, com `@Tag` da história e os IDs no `@DisplayName`.

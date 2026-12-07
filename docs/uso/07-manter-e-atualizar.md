@@ -31,7 +31,20 @@ java .qa/bin/QaSync.java update --para 1.1.0
 - **A edição era uma convenção do time:** mova o conteúdo para `.qa/local/regras.md` (item 3) e rode `update --forcar`. A versão do framework volta para o arquivo.
 - **A edição corrigia um erro do framework:** registre no piloto ([abaixo](#registrar-o-que-acontece-no-piloto)), para a correção entrar numa versão. Até lá, mantenha a edição e não rode `update --forcar`.
 
-**O que o `update` nunca toca:** `.qa/local/`, o texto fora dos marcadores `qa-framework:begin`/`end` do `AGENTS.md`, o esqueleto do perfil (`build.gradle.kts`, `settings.gradle.kts`, `src/`), o `.qa/system-map/` e o `qa/historias/`.
+**O que o `update` nunca toca:** `.qa/local/`, o texto fora dos marcadores `qa-framework:begin`/`end` do `AGENTS.md`, o esqueleto do perfil (`build.gradle.kts`, `settings.gradle.kts`, `src/`), o `.qa/system-map/`, o `qa/historias/` e o `qa/contexto.md`.
+
+**O que o `update` apaga:** arquivo gerenciado que saiu da versão nova (por exemplo, uma skill removida), se ele estiver igual ao lock. Se alguém o editou, vira conflito.
+
+### Migrar da 1.0.0 para a 2.0.0
+
+A 2.0.0 é major: skills removidas, plano em outro caminho e `kit-evidence` fora da distribuição ([CHANGELOG](../../CHANGELOG.md), seção 2.0.0).
+
+1. `java .qa/bin/QaSync.java diff --para 2.0.0` e depois `update --para 2.0.0`. Somem `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-evidencias` e `qa-relatorio` da pasta de skills, e chega a `qa-planejar`. O `.qa/kit/` perde o `kit-evidence` e o `kit-evidence-tck`.
+2. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v2.0.0` no `.gitlab-ci.yml` e apague qualquer sobrescrita do job `qa:evidencias`, que saiu dos templates de CI.
+3. **Testes com `@QaEvidence`/`EvidenceRecorder`** deixam de compilar. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")`, com os IDs dos CAs no começo do `@DisplayName`, e remova as chamadas ao gravador e o parâmetro `EvidenceRecorder`. Apague `testImplementation(qa.kit.evidence)` do build. Peça ao agente: "migre estes testes de `@QaEvidence` para `@Tag` e `@DisplayName` (T-19), sem mudar o que eles verificam".
+4. **Planos antigos** (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`. Não precisa converter. Histórias novas usam o arquivo único `qa/historias/<CHAVE>.md`.
+5. **Ainda precisa do `kit-evidence`?** Ele está guardado em [framework/em-espera/](../../framework/em-espera/README.md), com o passo a passo para reativar.
+
 
 **Mudar alvos ou packs:** edite `alvos=` ou `packs=` no `.qa/qa-framework.properties` e rode `java .qa/bin/QaSync.java update`. Por exemplo, o time começou a usar Kafka: acrescente `kafka` aos packs.
 
@@ -42,7 +55,7 @@ java .qa/bin/QaSync.java update --para 1.1.0
 O que costuma entrar:
 
 - como o time obtém configuração e credenciais nos ambientes (Consul, Vault), sem pôr nenhum valor;
-- a lib interna que o time já usa para eventos ou evidências, e quando usá-la;
+- a lib interna que o time já usa para eventos, evidência ou relatório, e quando usá-la (o agente segue a ferramenta que o projeto já tem, T-20);
 - nomes de módulos, pacotes e onde fica cada tipo de teste, quando fogem do padrão;
 - massa de teste do ambiente integrado que o time não pode criar e precisa reaproveitar, com o motivo.
 
@@ -90,13 +103,14 @@ O piloto existe para calibrar o framework. Cada time anota, num lugar só (uma p
 
 | Data | Repositório | Etapa ou gate | O que aconteceu | Esperado | Gravidade |
 |---|---|---|---|---|---|
-| | | `qa-analise-risco` | O agente não viu o outro componente que escreve na mesma tabela | Risco de concorrência apontado | Alta |
+| | | `qa-planejar` | O agente não viu o outro componente que escreve na mesma tabela | Risco de concorrência apontado | Alta |
 
 O que mais vale registrar:
 
 - **O agente desobedeceu ao framework:** escreveu teste sem plano aprovado, usou espera fixa, fez asserção parcial, inventou ID de regra. Guarde o pedido e a resposta.
 - **A skill não apareceu ou não rodou** no Copilot (versão do plugin, política da organização).
-- **Gate que travou sem motivo** (falso positivo do lint, do `qa:evidencias`, do `qa:mapa-sistema`) **ou que deixou passar** o que devia travar.
+- **Gate que travou sem motivo** (falso positivo do lint, do `qa:plano-aprovado`, do `qa:mapa-sistema`) **ou que deixou passar** o que devia travar.
+- **Custo:** quantos créditos cada etapa gastou, com qual modelo, e se a etapa foi feita numa conversa nova ([guia rápido](00-guia-rapido.md#gastar-menos-créditos-no-copilot)).
 - **Lacuna de pack:** a convenção interna que precisou ir para `.qa/local/regras.md`.
 - **Rede e infra:** imagem, Maven ou Gradle bloqueados, e a saída que funcionou.
 - **Tempo:** quanto levou cada etapa do ciclo, para comparar com o antes.
@@ -110,7 +124,7 @@ No repositório do framework:
 
 1. Mude a fonte em `framework/` ou `adapters/`, nunca em `dist/`.
 2. Gere o `dist/`: `java tools/qa-build/QaBuild.java`. O CI do framework roda `--verificar` e falha se o `dist/` ficar desatualizado.
-3. Suba `framework/VERSAO` e as referências de versão (catálogo do kit e `QA_FRAMEWORK_REF` dos templates de CI), e escreva a seção nova do `CHANGELOG.md`.
+3. Suba `framework/VERSAO` e as referências de versão (o catálogo `framework/perfis/qa.versions.toml`, a `version` do kit, os `metadata` das skills e dos packs, e o `QA_FRAMEWORK_REF` e o cabeçalho dos três templates em `framework/ci/`), e escreva a seção nova do `CHANGELOG.md`.
 4. MR, pipeline verde, merge e a tag `vX.Y.Z`. As tags são protegidas: só mantenedores criam.
 5. Avise os times. O `qa-framework:check` de cada um passa a avisar que há versão nova.
 

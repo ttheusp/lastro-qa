@@ -1,7 +1,7 @@
 id: oracle
 descricao: Componentes que persistem em Oracle. Sem alternativa embedded (ADR-0010).
-versao: 1.0.0
+versao: 2.0.0
 requer: [java-spring]
 conhecimento: [padroes.md]
 regras: []
-skills: [qa-analise-risco, qa-automacao, qa-revisao-suite]
+skills: [qa-planejar, qa-automacao, qa-revisao-suite]

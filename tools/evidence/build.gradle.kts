@@ -25,7 +25,7 @@ application {
 tasks.test {
     useJUnitPlatform()
     // o schema canônico fica em framework/schemas; os testes o leem de lá
-    systemProperty("qa.schema", rootDir.resolve("../framework/schemas/evidence.schema.json").canonicalPath)
+    systemProperty("qa.schema", rootDir.resolve("../framework/em-espera/schemas/evidence.schema.json").canonicalPath)
 }
 
 tasks.named<JavaExec>("run") {

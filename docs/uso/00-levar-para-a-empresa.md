@@ -10,12 +10,12 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
 
 ## 1. O que levar
 
-**O repositório inteiro, na tag `v1.0.0`:** cerca de 1.100 arquivos, 6,6 MB descompactados (o histórico inteiro, comprimido num `git bundle`, tem 1,3 MB). Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
+**O repositório inteiro, na tag `v2.0.0`** (como referência, a `v1.0.0` tinha cerca de 1.100 arquivos e 6,6 MB descompactados; o histórico inteiro, num `git bundle`, 1,3 MB. A 2.0.0 tem menos arquivos, porque quatro skills viraram uma e a evidência saiu do `dist/`). Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
 
 | Pasta | Quem usa |
 |---|---|
 | `dist/` | O `QaSync` dos times, que lê daqui o que instala |
-| `tools/` | Os jobs de CI dos times: lint de teste, mapa, contratos, evidências e gate do plano |
+| `tools/` | Os jobs de CI dos times: lint de teste, mapa, contratos e gate do plano |
 | `framework/ci/` | O `include:` dos pipelines dos times |
 | `framework/`, `adapters/` | A fonte, se o framework for mantido dentro da empresa depois do piloto |
 | `reference-app/`, `benchmark/`, `docs/` | Exemplo canônico, validação das skills e documentação. O pipeline do próprio framework usa a `reference-app` |
@@ -47,7 +47,7 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
    - **URL:** `https://github.com/ttheusp/lastro-qa.git`;
    - **Username** e **Password:** em branco (o repositório é público);
    - **Projeto:** `<grupo>/qa-framework`, com visibilidade **Internal**.
-2. Confira em *Code > Tags* que a `v1.0.0` chegou.
+2. Confira em *Code > Tags* que a `v2.0.0` chegou.
 
 ### Versões novas
 
@@ -98,7 +98,7 @@ qaMavenUrl=https://<repositorio-maven-da-empresa>/<caminho-do-proxy-do-maven-cen
 **Teste rápido na máquina da empresa** (prova o Git, o JDK, o Gradle e o Maven de uma vez, sem Docker):
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v2.0.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 ```powershell
@@ -106,7 +106,7 @@ mkdir teste-qa; cd teste-qa
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0 --alvos copilot --packs java-spring,rest-api --perfil api --componente teste-qa --pacote br.com.exemplo.teste
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api --perfil api --componente teste-qa --pacote br.com.exemplo.teste
 ```
 
 ```powershell
@@ -127,7 +127,7 @@ java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-e
 
 ## 6. Checklist antes do primeiro time
 
-- [ ] Projeto `<grupo>/qa-framework` no GitLab, interno, com a tag `v1.0.0` protegida.
+- [ ] Projeto `<grupo>/qa-framework` no GitLab, interno, com a tag `v2.0.0` protegida.
 - [ ] Token de CI liberado para o grupo dos componentes do piloto.
 - [ ] Pipeline do próprio framework verde, ou com as falhas de rede entendidas.
 - [ ] Teste rápido do item 4 verde numa máquina da empresa.
@@ -140,6 +140,6 @@ java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-e
   - o `QaSync` já sabe compor um segundo repositório com packs internos (`--fonte-interna`);
   - **não existem** ainda o gerador do overlay nem a skill de mantenedor que cria um pack a partir de uma lib interna.
 
-  **Para começar o piloto, não precisa dele.** Registre as convenções internas (Consul, Vault, `<lib-kafka-interna>`, a lib de evidências) em `.qa/local/regras.md` de cada repositório ([07](07-manter-e-atualizar.md)). Quando a mesma regra se repetir em dois ou mais repositórios, ela vira um pack interno.
+  **Para começar o piloto, não precisa dele.** Registre as convenções internas (Consul, Vault, `<lib-kafka-interna>`, a ferramenta de evidência ou de relatório que o time já usa) em `.qa/local/regras.md` de cada repositório ([07](07-manter-e-atualizar.md)). Quando a mesma regra se repetir em dois ou mais repositórios, ela vira um pack interno.
 - **Configuração de MCP pelo `QaSync`** (`mcp=sim` no ADR-0006): não foi implementada. A configuração continua manual.
 - **Templates de CI e `QaSync` com fonte git:** escritos e testados localmente, **nunca rodados num GitLab real**. O piloto é o primeiro teste.

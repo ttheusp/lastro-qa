@@ -23,7 +23,6 @@ dependencies {
     testImplementation(qa.rest.assured)
     testImplementation(qa.jsonunit.assertj)              // compara o JSON inteiro, ignorando só os campos dinâmicos
     testImplementation(qa.json.schema.validator)
-    testImplementation(qa.kit.evidence)                  // evidência dos passos e estados intermediários (ADR-0011)
     testImplementation(qa.kit.kafka)                     // EventStreamTestSupport para os eventos (ADR-0009)
     // Consul, Vault e bancos da empresa: pelo pack interno do complemento (ADR-0005), não aqui.
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -34,7 +33,7 @@ tasks.test {
     val excluir = (findProperty("qa.testes.excluirTags") ?: "quarentena").toString()
     useJUnitPlatform { excluir.split(",").filter { it.isNotBlank() }.forEach { excludeTags(it.trim()) } }
     systemProperty("spring.profiles.active", ambiente)
-    systemProperty("qa.environment", ambiente)           // o ambiente entra em cada evidência (ADR-0011)
+    systemProperty("qa.environment", ambiente)           // o ambiente da execução, disponível para o relatório
     systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
     outputs.upToDateWhen { false }                       // o ambiente muda por fora do build: sempre roda
 }

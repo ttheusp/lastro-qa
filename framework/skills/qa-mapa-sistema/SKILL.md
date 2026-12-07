@@ -3,7 +3,7 @@ name: qa-mapa-sistema
 description: Cria ou atualiza o fragmento do mapa do sistema de um componente (.qa/system-map/component.yaml) a partir do código, da configuração, dos contratos e das definições técnicas. Levanta os fatos com evidência (arquivo:linha), declara a semântica (concorrência, idempotência, ordem, retries, timeouts) só quando o código prova e usa unknown no resto, valida com o validador do mapa e transforma cada RISCO e LACUNA em pergunta. Use quando pedirem para criar, atualizar ou revisar o mapa do sistema, quando um MR muda tópicos, endpoints, entidades ou estados, ou antes da análise de risco de um componente sem mapa.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0"
+  qa-framework-version: "2.0.0"
   etapa: "mapa-do-sistema"
   references: "checklists/riscos-sistemicos.md,schemas/system-map.schema.json"
 ---
@@ -101,7 +101,7 @@ Num repositório de componente, o validador roda no job do mapa do template de C
 | O validador diz | O que fazer |
 |---|---|
 | **ERRO** | Corrija o mapa e rode de novo. **Não entregue com ERRO** |
-| **RISCO** | Não é para "corrigir" o mapa: é o mapa funcionando. Leve para a análise de risco (`qa-analise-risco`) |
+| **RISCO** | Não é para "corrigir" o mapa: é o mapa funcionando. Leve para a análise de risco (`qa-planejar`, seção 3) |
 | **LACUNA** | Vire **pergunta** para o time, com quem deve responder |
 
 Se o repositório tiver o relatório renderizado (`render --out .../mapa-gerado.md`), gere de novo.

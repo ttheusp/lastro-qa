@@ -7,7 +7,7 @@ import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 
-/** Fixture do integrado: grava e lê pagamentos direto no payments-db (massa por estado de negócio + estado da evidência). */
+/** Fixture do integrado: grava e lê pagamentos direto no payments-db (massa por estado de negócio). */
 final class PagamentosNoBanco {
 
     private static final String REGISTROS = """
@@ -36,11 +36,6 @@ final class PagamentosNoBanco {
 
     String status(String id) {
         return jdbc.queryForObject("SELECT status FROM payment WHERE id = ?", String.class, id);
-    }
-
-    /** Registro inteiro (todas as colunas), lido do banco real, para a evidência do estado (T-20). */
-    Map<String, Object> registro(String id) {
-        return jdbc.queryForMap(REGISTROS + " WHERE id = ?", id);
     }
 
     /** Pagamentos gravados com a chave de idempotência, inteiros. */

@@ -20,7 +20,6 @@ spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gra
 jsonunit-assertj = { module = "net.javacrumbs.json-unit:json-unit-assertj", version.ref = "jsonunit" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 rest-assured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
-qa-kit-evidence = { module = "qa.framework.kit:kit-evidence", version.ref = "qa-kit" }
 qa-kit-infra = { module = "qa.framework.kit:kit-infra", version.ref = "qa-kit" }
 qa-kit-postgresql = { module = "qa.framework.kit:kit-postgresql", version.ref = "qa-kit" }
 qa-kit-kafka = { module = "qa.framework.kit:kit-kafka", version.ref = "qa-kit" }

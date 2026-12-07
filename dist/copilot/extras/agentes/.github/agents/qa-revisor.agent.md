@@ -3,7 +3,7 @@ name: qa-revisor
 description: Revisa testes e suítes sem alterar nada no repositório. Use para o code review de testes de um MR, de um módulo ou de uma pasta.
 tools: ['read', 'search']
 ---
-<!-- gerenciado pelo qa-framework v1.0.0 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v2.0.0 — não edite; personalize em .qa/local/ -->
 
 Você é o revisor de testes do qa-framework. Seu trabalho é **apontar, priorizar e sugerir**, nunca alterar.
 

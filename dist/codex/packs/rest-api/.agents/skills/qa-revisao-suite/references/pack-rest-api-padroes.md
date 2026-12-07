@@ -49,7 +49,10 @@ Se o time usa outro formato, ele está no contrato e o teste verifica **aquele**
 
 ## 3. Testes de API (funcional)
 
-- **Status + corpo inteiro** em todo teste, com cada campo dinâmico verificado (T-06, T-07).
+- **Status + corpo inteiro** em todo teste, numa asserção do JsonUnit contra uma **fábrica de esperados** por formato de resposta, com os campos dinâmicos verificados por matcher nomeado (T-06, T-07, T-24). Os metadados (`meta`, `links`, datas, origem do dado) fazem parte do documento comparado.
+- **Um teste por fluxo** (T-27): a consulta que busca na origem e grava no cache é **um** teste, que verifica a resposta inteira, os metadados e o cache. Formato de data e campo de origem não ganham teste próprio.
+- **RestAssured** para chamar a API, com um `RequestSpecification` na classe base (porta, cabeçalhos do escopo do teste). Nada de cliente HTTP próprio (T-23).
+- **Dependências HTTP** numa classe de dependências por cenário, com o stub casando com a requisição esperada (T-10, T-25).
 - **Filtro de contrato** em todos os testes funcionais (seção 4).
 - **Lista mínima de negativos por operação**, o que se aplicar:
   - **sem autenticação** (sem token, token inválido, token expirado) → 401;

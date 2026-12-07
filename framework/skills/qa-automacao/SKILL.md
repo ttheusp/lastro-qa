@@ -1,26 +1,41 @@
 ---
 name: qa-automacao
-description: Implementa os testes automatizados de uma história a partir do plano e dos casos aprovados (qa/historias/<CHAVE>/). Escreve o código em cada camada (unitário, integrado, funcional, contrato, ambiente integrado) seguindo as regras de código de teste, o kit do framework (infra Testcontainers ou embedded, porta de eventos Kafka, evidência) e os padrões dos packs, roda os testes e trata as falhas sem alterar o teste só para passar. Use quando pedirem para automatizar, implementar ou escrever os testes de uma história ou de um cenário aprovado.
+description: Implementa os testes automatizados de uma história a partir do plano aprovado (qa/historias/<CHAVE>.md). Escreve o código em cada camada (unitário, integrado, funcional, contrato, ambiente integrado) com as regras de código de teste, as bibliotecas consolidadas (RestAssured, JsonUnit, AssertJ, Awaitility, WireMock), o kit do framework (infra Testcontainers ou embedded, porta de eventos Kafka) e os padrões dos packs, roda os testes e trata as falhas sem alterar o teste só para passar. Use quando pedirem para automatizar, implementar ou escrever os testes de uma história ou de um cenário aprovado.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0"
+  qa-framework-version: "2.0.0"
   etapa: "5-automacao"
-  references: "exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md,exemplos/07-contrato-no-produtor.md,principios/escolha-de-camada.md,principios/evidencias.md,kit/README.md"
+  references: "exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md,exemplos/07-contrato-no-produtor.md,principios/escolha-de-camada.md,kit/README.md"
 ---
 # Automação de testes
 
-Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>/plano.md` em código de teste que roda.
+Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em código de teste que roda. **Pouco código, cobertura completa:** a regra é a do arquivo de regras de código de teste (T-01 a T-27).
+
+**Economia:** comece numa conversa nova, lendo só o plano, `qa/contexto.md` e o código que os cenários tocam. Trabalhe **uma camada por vez** e, se a história for grande, uma camada por conversa. Leia um exemplo de `references/` só quando for escrever aquele tipo de teste.
 
 ## 0. Pré-condição: plano aprovado (N-01)
 
-1. Leia `qa/historias/<CHAVE>/plano.md` e `casos.md`.
+1. Leia `qa/historias/<CHAVE>.md` (no formato antigo: `qa/historias/<CHAVE>/plano.md` e `casos.md`).
 2. Confira o `status`:
    - **`aprovado`:** siga.
-   - **`em-aprovacao` ou `rascunho`:** **pare.** Diga que o plano precisa ser aprovado no MR de plano (ADR-0015). Só siga se o usuário apontar a aprovação (link do MR).
-   - Exceção: o plano diz explicitamente que a aprovação é provisória e o usuário pede para seguir assim. Nesse caso, registre isso no código, em comentário na classe.
-3. Cenários com resultado **"a confirmar (P-n)"** não são automatizados. Liste-os no resumo final como pendentes. **Não escolha o resultado** (N-07).
+   - **`em-aprovacao` ou `rascunho`:** **pare.** O plano precisa ser aprovado no MR de plano (ADR-0015). Só siga se o usuário apontar a aprovação (link do MR).
+   - Exceção: o plano diz que a aprovação é provisória e o usuário pede para seguir. Registre isso num comentário na classe.
+3. Cenários com resultado **"a confirmar (P-n)"** não são automatizados. Liste-os no resumo como pendentes. **Não escolha o resultado** (N-07).
 
-## 1. Onde cada teste mora
+## 1. Conhecer o projeto antes de escrever
+
+1. **Leia `qa/contexto.md`**, seção "Convenções de teste do projeto". Se ela não existir, descubra e anote ao final:
+   - as bibliotecas de teste que o build já tem (RestAssured, JsonUnit, WireMock, Awaitility, libs internas);
+   - a classe base de teste, as factories de massa, a fábrica de esperados e a classe de dependências que já existem;
+   - a ferramenta de evidência ou de relatório que os testes **já usam**, se houver.
+2. **Reutilize** o suporte que existe. Crie o que falta **uma vez**, na forma da regra:
+   - **classe base** por camada: porta aleatória, `RequestSpecification` do RestAssured, início do teste e os matchers dos campos dinâmicos (`agora`) registrados para o JsonUnit (T-06);
+   - **factories** de massa (T-03);
+   - **fábrica de esperados** por formato de resposta (T-24);
+   - **classe de dependências** com um método por cenário de negócio, stubs casando com a requisição esperada e com a chave do teste (T-10, T-25).
+3. **Biblioteca que falta** (T-23): adicione pelo catálogo de versões (`.qa/qa.versions.toml` ou o do projeto) no mesmo MR e avise no resumo. **Não** contorne com cliente HTTP, record de resposta ou utilitário de JSON próprio.
+
+## 2. Onde cada teste mora
 
 | Camada do plano | Onde | Base |
 |---|---|---|
@@ -29,60 +44,58 @@ Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>/plano.
 | Funcional / contrato (local) | `src/functionalTest/java` | `@FunctionalTest` + `@UsesInfra(...)` + RestAssured na porta aleatória + `EventStreamTestSupport` |
 | Integração entre sistemas (uat) | projeto `<componente>-api-test` | Spring + RestAssured contra uat |
 | E2E | projeto E2E do domínio | `@Tag("jornada-<id>")` |
-| Cenário que mora **em outro componente** (o plano diz) | no repositório daquele componente | Avise o dono |
+| Cenário que mora **em outro componente** | no repositório daquele componente | Avise o dono |
 
-- **Projeto existente com outra organização** (tudo em `src/test`, TestNG): siga a organização dele (`packs/java-spring`).
-- **Massa:** builders e factories puras ficam em `src/testFixtures` (T-03). Persistência e publicação de massa ficam em fixtures do source set que usa.
+Projeto existente com outra organização (tudo em `src/test`, TestNG): siga a organização dele (`packs/java-spring`).
 
-## 2. Escrever cada teste
+## 3. Escrever cada teste
 
 Para cada cenário aprovado:
 
-1. **Nome e descrição** (T-01): `deve<Resultado>Quando<Condição>` + `@DisplayName` com a frase do cenário.
-2. **`@QaEvidence`** com a história, as regras, os CAs, os riscos, a técnica, o caso do Zephyr (se já existir) e a camada (T-19).
-3. **AAA visível** (T-02), com **uma ação** no "quando".
+1. **Nome e descrição** (T-01): `deve<Resultado>Quando<Condição>` + `@DisplayName` começando pelos IDs (`"CA-3, CA-9: …"`).
+2. **Rastreabilidade** (T-19): `@Tag("<CHAVE>")` e, se existir, `@Tag("<chave do caso no Zephyr>")`. Nada mais no código.
+3. **AAA** (T-02), com **uma ação** no "quando".
 4. **Massa** por factory + `toBuilder()`, com **IDs únicos** (T-03, T-11).
-5. **Asserções:**
-   - **corpo inteiro** de toda resposta e de todo evento (T-06), com **cada campo dinâmico verificado** por um matcher ou uma asserção própria;
-   - **erro:** status e corpo de erro inteiros (T-07);
-   - **efeito no banco** e evento publicado, quando o cenário mexe com estado (T-08).
-6. **Evidência:**
-   - `evidence.input(...)` com a massa;
-   - `evidence.step("Quando …", () -> …)` com `.state(...)` do banco e do evento depois da ação (T-20);
-   - `evidence.finalState(...)`.
-7. **Assíncrono só com Awaitility** ou com `EventStreamTestSupport.awaitOne/assertNone` (T-14, T-16).
-8. **Parametrize** as variações com o mesmo resultado (T-17): igual ao agrupamento do caso no Zephyr.
+5. **Dependências** pela classe de dependências; a requisição esperada fica no stub (T-25).
+6. **Asserções:**
+   - **um teste por fluxo** nas camadas altas: ele verifica **tudo** o que o fluxo produz (T-27). Os itens da coluna **Verifica** do plano viram asserções do mesmo teste;
+   - resposta: **uma** asserção do documento inteiro contra a fábrica de esperados (T-06, T-24); erro: status e corpo inteiro (T-07);
+   - efeito no banco e evento publicado, quando o fluxo mexe com estado (T-08);
+   - `verify` só para "não chamou", contagem ou efeito em outro sistema (T-08).
+7. **Assíncrono** com Awaitility ou `EventStreamTestSupport.awaitOne/assertNone` (T-14, T-16).
+8. **Parametrize** as variações com o mesmo resultado (T-17), espelhando os steps do caso no Zephyr.
+9. **Evidência** (T-20): só se o projeto já tiver uma ferramenta, no padrão dela. Caso contrário, nenhum código de evidência.
+10. **Javadoc** (T-26): nenhum no método de teste; **no máximo uma linha na classe de teste** e na classe de suporte simples (ex.: `/** PAG-105: consulta dos pagamentos de um consentimento. */`). Cenários não automatizados, lacunas e "gerado por" vão para o plano, não para o código.
 
-Os padrões de cada tecnologia estão em `references/pack-*`. Os exemplos bons e ruins estão em `references/0*-*.md`.
+**Teste longo é sinal de suporte faltando.** Um teste funcional passou de ~25 linhas? Procure o que deveria estar na factory, na fábrica de esperados ou na classe de dependências.
 
-## 3. Rodar e tratar falhas (N-06)
+## 4. Rodar e tratar falhas (N-06)
 
 Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. **Não precisa de Docker:** sem ele, o kit usa embedded.
-
-Quando um teste falhar, decida **com evidência** (história, contrato, plano):
 
 | A causa é… | O que fazer |
 |---|---|
 | O teste (massa, asserção errada em relação à regra aprovada) | Corrija o teste e explique a correção |
-| O código (o comportamento contraria a regra ou o contrato aprovados) | **Não mexa no teste.** Reporte o defeito: o que era esperado, o que aconteceu, a evidência e o arquivo:linha provável. Combine com o time: corrigir no mesmo MR, ou abrir o defeito e marcar o teste com `@Tag("defeito-<ID>")` com o motivo (**nunca** `@Disabled` silencioso, RV-43) |
+| O código (o comportamento contraria a regra ou o contrato aprovados) | **Não mexa no teste.** Reporte o defeito: esperado, obtido, arquivo:linha provável. Combine com o time: corrigir no mesmo MR, ou abrir o defeito e marcar o teste com `@Tag("defeito-<ID>")` com o motivo (**nunca** `@Disabled` silencioso, RV-43) |
 | Dúvida de regra | Pare e pergunte. Não "ajuste" o esperado |
 
-## 4. Entregar
+## 5. Entregar
 
-- Resumo:
-  - testes criados por camada, com `Classe#metodo`;
-  - quais passaram;
-  - **defeitos encontrados**, com evidência;
-  - cenários pendentes ("a confirmar").
-- Atualize o `casos.md`: Status `automatizado` e `Classe#metodo` nos casos implementados. A atualização no Zephyr segue N-08.
-- Sugira o próximo passo: `qa-revisao-suite` no MR.
+- Resumo: testes por camada (`Classe#metodo`), quais passaram, **defeitos encontrados**, cenários pendentes ("a confirmar"), bibliotecas adicionadas.
+- Atualize `qa/historias/<CHAVE>.md`: Status `automatizado` e `Classe#metodo` nos casos implementados. A atualização no Zephyr segue N-08.
+- Atualize `qa/contexto.md`, seção "Convenções de teste do projeto", com o suporte que você criou ou descobriu.
+- Sugira o próximo passo: `qa-revisao-suite` no MR, numa conversa nova.
 - Termine com o bloco **Suposições / Lacunas / Perguntas**.
 
 ## Antes de entregar, confira
 
 - [ ] Nenhum teste de cenário não aprovado ou "a confirmar".
-- [ ] Todo teste tem `@DisplayName` e `@QaEvidence` (fora do unitário), e uma asserção que pode falhar.
-- [ ] Nenhuma comparação parcial de resposta ou evento. Nenhum campo dinâmico sem verificação.
-- [ ] Nenhum `Thread.sleep`, nenhum ID fixo, nenhuma dependência entre testes.
+- [ ] Todo teste fora do unitário tem `@DisplayName` com os IDs e `@Tag` da história, e uma asserção que pode falhar.
+- [ ] Nas camadas altas, um teste por fluxo; nenhum teste existe só para verificar um campo que outro teste do mesmo fluxo já produz.
+- [ ] Resposta comparada inteira, numa asserção, contra um esperado reutilizável; nenhum campo dinâmico fora da comparação.
+- [ ] Nenhum cliente HTTP, record de resposta ou utilitário de JSON próprio; nenhuma conferência de requisição com `findAll` quando o stub pode casar.
+- [ ] Nenhum código de evidência, a não ser o da ferramenta que o projeto já usa.
+- [ ] Nenhum Javadoc em método de teste; classe de teste com no máximo uma linha.
+- [ ] Nenhum `Thread.sleep`, ID fixo ou dependência entre testes.
 - [ ] Nenhum teste foi alterado para passar contra um comportamento que contraria a regra.
 - [ ] Os testes rodaram, e o resultado está no resumo.

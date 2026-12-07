@@ -19,8 +19,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.evidence.EvidenceRecorder;
-import qa.framework.kit.evidence.QaEvidence;
 import qa.framework.kit.infra.FunctionalTest;
 import qa.framework.kit.infra.Infra;
 import qa.framework.kit.infra.UsesInfra;
@@ -76,29 +74,20 @@ class PaymentCancellationFunctionalTest {
 
     @Test
     @Tag("expoe-bug-plantado")
-    @DisplayName("Pagamento pendente de liquidação fica cancelado e a mudança é publicada")
-    @QaEvidence(historia = "PAG-103", criterios = "CA-1", regras = {"REGRA-1", "REGRA-4"},
-            tecnica = "transicao-estados", camada = "funcional",
-            objetivo = "Provar que um pagamento pendente de liquidação pode ser cancelado pela API (REGRA-1, CA-1) e que o "
-                    + "cancelamento é comunicado pelo evento payments.status-changed.v1 (REGRA-4).")
-    void deveCancelarPagamentoPendente(EvidenceRecorder evidence) {
+    @Tag("PAG-103")
+    @DisplayName("CA-1: pagamento pendente de liquidação fica cancelado e a mudança é publicada")
+    void deveCancelarPagamentoPendente() {
         // dado
         PagamentoTeste pagamento = Pagamentos.pendenteDeLiquidacao();
-        evidence.input("massa: pagamento pendente de liquidação", pagamento)
-                .input("requisição", ComoEvidencia.requisicao("POST", "/payments/" + pagamento.id() + "/cancel"));
-        evidence.step("Dado um pagamento pendente de liquidação no payments-db", () -> banco.gravar(pagamento))
-                .state("payments-db: payment", banco.registro(pagamento.id()));
+        banco.gravar(pagamento);
         Instant inicio = Instant.now();
 
         // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa cancela o pagamento", () -> resposta[0] = cancelar(pagamento.id()))
-                .state("resposta da API", ComoEvidencia.resposta(resposta[0]))
-                .state("payments-db: payment", banco.registro(pagamento.id()));
+        Response resposta = cancelar(pagamento.id());
 
         // então: resposta inteira
-        assertThat(resposta[0].statusCode()).isEqualTo(200);
-        assertThatJson(resposta[0].asString())
+        assertThat(resposta.statusCode()).isEqualTo(200);
+        assertThatJson(resposta.asString())
                 .withMatcher("instanteDoTeste", instanteEntre(inicio))
                 .isEqualTo("""
                         {
@@ -115,20 +104,11 @@ class PaymentCancellationFunctionalTest {
                           "updatedAt": "${json-unit.matches:instanteDoTeste}"
                         }
                         """.formatted(pagamento.id(), pagamento.consentId(), pagamento.endToEndId(), pagamento.criadoEm()));
-        evidence.verified("A API respondeu 200 com o pagamento inteiro: status CANCELLED, os demais campos iguais aos do "
-                + "pagamento original e updatedAt dentro da janela do teste");
         assertThat(banco.status(pagamento.id())).isEqualTo("CANCELLED");
-        evidence.verified("No payments-db, o pagamento ficou CANCELLED");
 
         // então: evento inteiro (contrato payments.status-changed.v1)
-        ReceivedEvent[] recebido = new ReceivedEvent[1];
-        evidence.step("Então a mudança de status é publicada em " + TOPICO + " com a chave do pagamento",
-                        () -> recebido[0] = eventos.awaitOne(TOPICO, e -> pagamento.id().equals(e.key()), ESPERA_EVENTO))
-                .state("tópico " + TOPICO + ": payload", ComoEvidencia.payload(recebido[0]))
-                .state("tópico " + TOPICO + ": chave, headers e posição", ComoEvidencia.metadados(recebido[0]));
-        ReceivedEvent evento = recebido[0];
+        ReceivedEvent evento = eventos.awaitOne(TOPICO, e -> pagamento.id().equals(e.key()), ESPERA_EVENTO);
         assertThat(evento.headers()).containsEntry("eventType", "PaymentStatusChanged").containsEntry("eventVersion", "1");
-        evidence.verified("O evento traz os headers eventType = PaymentStatusChanged e eventVersion = 1");
         assertThatJson(evento.payload())
                 .withMatcher("instanteDoTeste", instanteEntre(inicio))
                 .isEqualTo("""
@@ -145,9 +125,6 @@ class PaymentCancellationFunctionalTest {
                           }
                         }
                         """.formatted(evento.headers().get("eventId"), pagamento.id(), pagamento.consentId()));
-        evidence.verified("O payload inteiro do evento confere: eventId igual ao header eventId, occurredAt dentro da janela "
-                + "do teste, pagamento com status CANCELLED, amount \"150.00\" como texto, currency BRL e statusReason nulo");
-        evidence.finalState("payments-db: payment", banco.registro(pagamento.id()));
     }
 
     static Stream<Named<PagamentoTeste>> pagamentosFinalizados() {
@@ -156,29 +133,20 @@ class PaymentCancellationFunctionalTest {
 
     @ParameterizedTest(name = "{index}: pagamento {0}")
     @MethodSource("pagamentosFinalizados")
-    @DisplayName("Cancelamento é recusado para pagamento já finalizado, sem alterar o pagamento nem publicar evento")
-    @QaEvidence(historia = "PAG-103", criterios = "CA-2", regras = "REGRA-3",
-            tecnica = "transicao-estados", camada = "funcional",
-            objetivo = "Provar que um pagamento já liquidado ou rejeitado não pode ser cancelado (REGRA-3, CA-2): a API "
-                    + "recusa, o pagamento não muda e nenhuma mudança de status é publicada.")
-    void deveRecusarCancelamentoDePagamentoFinalizado(PagamentoTeste finalizado, EvidenceRecorder evidence) {
+    @Tag("PAG-103")
+    @DisplayName("CA-2: cancelamento é recusado para pagamento já finalizado, sem alterar o pagamento nem publicar evento")
+    void deveRecusarCancelamentoDePagamentoFinalizado(PagamentoTeste finalizado) {
         // dado
         PagamentoTeste pagamento = finalizado;
-        evidence.input("massa: pagamento " + pagamento.status(), pagamento)
-                .input("requisição", ComoEvidencia.requisicao("POST", "/payments/" + pagamento.id() + "/cancel"));
-        evidence.step("Dado um pagamento com status " + pagamento.status() + " no payments-db", () -> banco.gravar(pagamento))
-                .state("payments-db: payment", banco.registro(pagamento.id()));
+        banco.gravar(pagamento);
         Instant inicio = Instant.now();
 
         // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa tenta cancelar o pagamento", () -> resposta[0] = cancelar(pagamento.id()))
-                .state("resposta da API", ComoEvidencia.resposta(resposta[0]))
-                .state("payments-db: payment", banco.registro(pagamento.id()));
+        Response resposta = cancelar(pagamento.id());
 
         // então
-        assertThat(resposta[0].statusCode()).isEqualTo(409);
-        assertThatJson(resposta[0].asString())
+        assertThat(resposta.statusCode()).isEqualTo(409);
+        assertThatJson(resposta.asString())
                 .withMatcher("instanteDoTeste", instanteEntre(inicio))
                 .isEqualTo("""
                         {
@@ -189,36 +157,24 @@ class PaymentCancellationFunctionalTest {
                           "details": []
                         }
                         """.formatted(pagamento.id(), pagamento.status()));
-        evidence.verified("A API recusou com 409 e o corpo de erro inteiro: code INVALID_STATUS_TRANSITION, mensagem com o id "
-                + "do pagamento e a transição " + pagamento.status() + " → CANCELLED, timestamp dentro da janela do teste");
         assertThat(banco.status(pagamento.id())).isEqualTo(pagamento.status());
-        evidence.verified("No payments-db, o pagamento continua " + pagamento.status());
         eventos.assertNone(TOPICO, e -> pagamento.id().equals(e.key()), JANELA_SEM_EVENTO);
-        evidence.verified("Nenhum evento " + TOPICO + " com a chave do pagamento foi publicado em "
-                + JANELA_SEM_EVENTO.toSeconds() + " s");
-        evidence.finalState("payments-db: payment", banco.registro(pagamento.id()));
     }
 
     @Test
-    @DisplayName("Cancelar pagamento inexistente devolve não encontrado")
-    @QaEvidence(historia = "PAG-103", regras = "REGRA-1", tecnica = "negativo-robustez", camada = "funcional",
-            objetivo = "Provar que o cancelamento de um pagamento que não existe é recusado com 404 PAYMENT_NOT_FOUND "
-                    + "(cenário CEN-07, da lacuna LAC-3 da análise).")
-    void deveRetornarNaoEncontradoQuandoPagamentoNaoExiste(EvidenceRecorder evidence) {
+    @Tag("PAG-103")
+    @DisplayName("REGRA-1: cancelar pagamento inexistente devolve não encontrado")
+    void deveRetornarNaoEncontradoQuandoPagamentoNaoExiste() {
         // dado
         String inexistente = UUID.randomUUID().toString();
-        evidence.input("identificador de pagamento que não existe (UUID novo)", inexistente)
-                .input("requisição", ComoEvidencia.requisicao("POST", "/payments/" + inexistente + "/cancel"));
         Instant inicio = Instant.now();
 
         // quando
-        Response[] resposta = new Response[1];
-        evidence.step("Quando a empresa tenta cancelar um pagamento que não existe", () -> resposta[0] = cancelar(inexistente))
-                .state("resposta da API", ComoEvidencia.resposta(resposta[0]));
+        Response resposta = cancelar(inexistente);
 
         // então
-        assertThat(resposta[0].statusCode()).isEqualTo(404);
-        assertThatJson(resposta[0].asString())
+        assertThat(resposta.statusCode()).isEqualTo(404);
+        assertThatJson(resposta.asString())
                 .withMatcher("instanteDoTeste", instanteEntre(inicio))
                 .isEqualTo("""
                         {
@@ -229,9 +185,6 @@ class PaymentCancellationFunctionalTest {
                           "details": []
                         }
                         """.formatted(inexistente));
-        evidence.verified("A API respondeu 404 com o corpo de erro inteiro: code PAYMENT_NOT_FOUND, mensagem com o id pedido "
-                + "e timestamp dentro da janela do teste");
-        // sem evidence.finalState: não há entidade envolvida (o pagamento não existe), por isso o AVISO EV-08 é esperado
     }
 
     private Response cancelar(String paymentId) {
