@@ -2,9 +2,9 @@
 
 Código Java de suporte a testes, distribuído **como código-fonte** (*included build* do Gradle). Nos repositórios dos times, ele chega em `.qa/kit/` pelo `QaSync`. Na aplicação de referência, entra por `includeBuild("../framework/kit")`.
 
-Fonte: [framework/kit/](../../framework/kit). Decisões: [ADR-0009](../adr/0009-kafka-em-testes.md) (Kafka), [ADR-0010](../adr/0010-testcontainers-e-embedded.md) (Testcontainers × embedded). Versão 2.1.0, Java 21, BOM do Spring Boot 4.2.0 (`framework/kit/build.gradle.kts`).
+Fonte: [framework/kit/](../../framework/kit). Decisões: [ADR-0009](../adr/0009-kafka-em-testes.md) (Kafka), [ADR-0010](../adr/0010-testcontainers-e-embedded.md) (Testcontainers × embedded). Versão 1.0.0-rc.1, Java 21, BOM do Spring Boot 4.2.0 (`framework/kit/build.gradle.kts`).
 
-> **Opcional desde a 2.1.0** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)): as skills e os packs funcionam sem o kit, e só o pack `qa-kit` ensina a API dele. O kit vai para um projeto próprio, o qa-kit; a documentação de manutenção está em [docs/qa-kit/](../qa-kit/README.md).
+> **Opcional desde a 1.0.0-rc.1** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)): as skills e os packs funcionam sem o kit, e só o pack `qa-kit` ensina a API dele. O kit vai para um projeto próprio, o qa-kit; a documentação de manutenção está em [docs/qa-kit/](../qa-kit/README.md).
 
 ## Módulos
 
@@ -133,7 +133,7 @@ Mesmos atributos do `@IntegrationTest`. **Por dentro:** `@SpringBootTest(webEnvi
 
 - Lê a propriedade de sistema `qa.infra.mode` ou, se vazia, a variável de ambiente `QA_INFRA_MODE`.
 - Detecta o Docker com `DockerClientFactory.instance().isDockerAvailable()` (Testcontainers). Qualquer `RuntimeException` ou `LinkageError` conta como "sem Docker".
-- Resolve **uma vez** (*double-checked locking* num campo `volatile`) e publica o resultado na propriedade de sistema `qa.infra.mode.resolved` (`containers` ou `embedded`). A evidência da 1.0.0 lia essa propriedade; hoje ninguém no framework a consome.
+- Resolve **uma vez** (*double-checked locking* num campo `volatile`) e publica o resultado na propriedade de sistema `qa.infra.mode.resolved` (`containers` ou `embedded`). A evidência da `arquivo/v1.0.0` lia essa propriedade; hoje ninguém no framework a consome.
 - No Gradle, use **`-P`**, não `-D`: o build-logic repassa `-Pqa.infra.mode` e toda propriedade `qa.infra.*` para a JVM dos testes (`framework/build-logic/.../JavaConventionsPlugin.java`). Um `-D` na linha do Gradle não chega à JVM de teste.
 
 **Riscos e limitações:**

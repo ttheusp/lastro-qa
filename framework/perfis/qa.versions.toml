@@ -6,7 +6,7 @@
 spring-boot = "4.2.0"
 jsonunit = "6.4.1"
 rest-assured = "7.0.0"
-qa-kit = "2.1.0"
+qa-kit = "1.0.0-rc.1"
 json-schema-validator = "3.0.9"
 wiremock = "3.13.2"
 pitest = "1.30.2"

@@ -47,7 +47,7 @@ O que um gate verifica: N-01 (`qa:plano-aprovado`) e parte da N-05 (`qa:lint-tes
 | Rastreabilidade e evidência | T-19 (`@Tag` da história e IDs no `@DisplayName`, sem código extra), T-20 (evidência só com a ferramenta do projeto) |
 | Eficácia e performance da suíte | T-21 (mutação), T-22 (suíte rápida) |
 
-T-23 a T-27 entraram na 2.0.0 ([ADR-0019](../adr/0019-codigo-de-teste-enxuto.md)). A fonte traz também a tabela de equivalência JUnit 5 × TestNG. Exemplos bons e ruins: `framework/conhecimento/exemplos/01` a `07`.
+T-23 a T-27 entraram na `arquivo/v2.0.0` ([ADR-0019](../adr/0019-codigo-de-teste-enxuto.md)). A fonte traz também a tabela de equivalência JUnit 5 × TestNG. Exemplos bons e ruins: `framework/conhecimento/exemplos/01` a `07`.
 
 ## RV: revisão da suíte
 
@@ -59,7 +59,7 @@ T-23 a T-27 entraram na 2.0.0 ([ADR-0019](../adr/0019-codigo-de-teste-enxuto.md)
 | 4. Performance da suíte | RV-30 a RV-34 |
 | 5. Flakiness (ambiente integrado e E2E) | RV-40 a RV-44 |
 
-Os números têm lacunas de propósito (não existem RV-07 a RV-09, RV-28, RV-29 nem RV-35 a RV-39). RV-21 a RV-24 entraram na 2.0.0, e RV-06 na 2.1.0 ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). O formato do relatório está no fim do checklist.
+Os números têm lacunas de propósito (não existem RV-07 a RV-09, RV-28, RV-29 nem RV-35 a RV-39). RV-21 a RV-24 entraram na `arquivo/v2.0.0`, e RV-06 na 1.0.0-rc.1 ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). O formato do relatório está no fim do checklist.
 
 ## RS: riscos sistêmicos
 

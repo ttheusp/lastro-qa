@@ -19,7 +19,7 @@
 Siga o [01. Primeiro uso](01-primeiro-uso.md). Para um componente **Gradle**, acrescente `--perfil api`:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.1.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente <nome-do-componente> --pacote <pacote.base>
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.1 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente <nome-do-componente> --pacote <pacote.base>
 ```
 
 Como o repositório **já tem build**, o `init` não cria esqueleto nenhum e avisa:
@@ -66,7 +66,7 @@ dependencies {
 }
 ```
 
-O `qa.kit.evidence` da 1.0.0 não existe mais no catálogo: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o build tinha essa linha, apague-a junto com o uso de `@QaEvidence` ([07, migração](07-manter-e-atualizar.md#migrar-da-100-para-a-200)).
+O `qa.kit.evidence` da `arquivo/v1.0.0` não existe mais no catálogo: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o build tinha essa linha, apague-a junto com o uso de `@QaEvidence` ([07, migração](07-manter-e-atualizar.md#vindo-de-antes-da-10)).
 
 ### Nível 2: as convenções
 
@@ -114,12 +114,12 @@ No `.gitlab-ci.yml` do componente:
 ```yaml
 include:
   - project: '<grupo>/qa-framework'
-    ref: 'v2.1.0'
+    ref: 'v1.0.0-rc.1'
     file: '/framework/ci/qa-framework.gitlab-ci.yml'
 
 variables:
   QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
-  QA_FRAMEWORK_REF: 'v2.1.0'
+  QA_FRAMEWORK_REF: 'v1.0.0-rc.1'
 ```
 
 **Declare o `QA_FRAMEWORK_REF` sempre, igual ao `ref`.** O template traz um valor padrão, mas a variável deixa claro, no MR de atualização, que as ferramentas mudam junto com o template.
@@ -137,7 +137,7 @@ Para que o pipeline do componente consiga clonar o framework, o projeto do frame
 | `qa:plano-aprovado` | Teste com `@Tag("<CHAVE>")` só com `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado na branch de destino | Sim (só em MR) |
 | `qa:mutacao` | PIT nas classes alteradas | Não (até calibrar no piloto) |
 
-O job `qa:evidencias` da 1.0.0 saiu do template: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o seu `.gitlab-ci.yml` sobrescrevia esse job, apague o trecho. O detalhe de cada job está na [referência de CI](../referencia/ci.md).
+O job `qa:evidencias` da `arquivo/v1.0.0` saiu do template: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o seu `.gitlab-ci.yml` sobrescrevia esse job, apague o trecho. O detalhe de cada job está na [referência de CI](../referencia/ci.md).
 
 **No piloto, comece sem bloquear.** No seu `.gitlab-ci.yml`, a chave do job sobrescreve a do template:
 
@@ -167,7 +167,7 @@ A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework
 
 ## Checklist
 
-- [ ] MR "Adota qa-framework 2.1.0" aceito.
+- [ ] MR "Adota qa-framework 1.0.0-rc.1" aceito.
 - [ ] Pergunta de sanidade no Copilot ok ([01](01-primeiro-uso.md#3-conferir-na-ide)).
 - [ ] Nível do kit e das convenções escolhido por módulo.
 - [ ] `component.yaml` aprovado.

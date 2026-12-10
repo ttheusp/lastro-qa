@@ -50,9 +50,12 @@ O lastro-qa não depende do qa-kit; o pack `qa-kit` dele **conhece** uma faixa d
 
 | qa-kit | Pack `qa-kit` do lastro-qa | Observação |
 |---|---|---|
-| 1.0.x | `versoes: ^1.0` | Mesma API do kit do lastro-qa 2.0.0 |
-| 1.x (C1 a C6) | `^1.0`; o `padroes.md` passa a citar as formas novas quando a MINOR sair | Formas antigas depreciadas |
-| 2.0 | `^2.0` | Remove o que a 1.x depreciou |
+| 1.0.0-rc.1 | `versoes-conhecidas: qa-kit 1.0.0-rc.1` | Mesma API do kit do lastro-qa 1.0.0-rc.1 |
+| RCs seguintes (C1 a C8, módulos novos) | Cada RC entra na lista quando o `padroes.md` for conferido contra ela | Formas antigas podem conviver ou sair direto, conforme a lista de quebras aprovada |
+| RC com as quebras (etapa 5) | A lista passa a ter só as RCs com a API nova | Remove o que foi substituído (C4, C7) |
+| 1.0.0 oficial | `^1.0` | Depois do piloto e da revisão dos nomes; a partir daqui valem as regras de versão acima |
+
+**Antes da 1.0.0 oficial** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): o qa-kit sai em RCs (`1.0.0-rc.N`). Entre RCs, uma quebra é permitida sem passar por depreciação, desde que o mantenedor aprove a lista de quebras; o CHANGELOG marca cada item como quebra, novo ou correção. As regras de versão acima valem a partir da 1.0.0 oficial.
 
 Uma MINOR do qa-kit que acrescenta capacidade (ex.: `qa-kit-http-stubs`) **não** exige release do lastro-qa: o agente só passa a usá-la quando o pack for atualizado.
 
@@ -60,14 +63,14 @@ Uma MINOR do qa-kit que acrescenta capacidade (ex.: `qa-kit-http-stubs`) **não*
 
 | # | Correção | Esboço técnico | Versão |
 |---|---|---|---|
-| C1 | Núcleo sem Spring | `qa-kit-infra-core` com `InfraMode`, SPI e registro; `qa-kit-infra-spring` com as anotações e o `ContextCustomizerFactory`. O customizador só chama o núcleo | 1.x (pacote novo; o antigo vira fachada depreciada) |
-| C2 | TestNG | `qa-kit-infra-testng`: listener que sobe a infra e publica propriedades de sistema; `@RequiresDocker` por `IInvokedMethodListener`. Evidência já tinha listener | 1.x |
-| C3 | Projeto de uat Maven | `qa-kit-bom` publicado como BOM Maven e um `pom.xml` de exemplo no gerador de projeto (RestAssured, JsonUnit, Awaitility, `qa-kit-events-kafka`, TestNG). Sem convenções de camada nem mutação em Maven: os componentes são todos Gradle | 1.x |
-| C4 | Infra aberta | `@UsesInfra(providers = PostgresInfra.class)` ou identificador `String`; o `enum` continua aceito e mapeado | 1.x; remoção do `enum` na 2.0 |
-| C5 | Concorrência dos providers | Trava estática por provider (`static synchronized` ou `ReentrantLock` estático) e cache dos providers carregados; `FalhaDeRede.Registro` com `ConcurrentHashMap` | PATCH |
-| C6 | Sem referências ao lastro-qa | Mensagens, Javadoc, caminho de exceções do lint, catálogo `qa` obrigatório (B2) | PATCH/MINOR |
-| C7 | Nome e idioma da API | Decidir (pendência 3 do ADR). Se mudar, nomes novos ao lado dos antigos | 1.x; remoção na 2.0 |
-| C8 | Testar os convention plugins | Gradle TestKit (`GradleRunner`) com um projeto de exemplo: source sets, ordem do `check`, exclusão de tags, repasse de `qa.infra.*`, `mutacaoAlterada` num repositório git temporário | PATCH |
+| C1 | Núcleo sem Spring | `qa-kit-infra-core` com `InfraMode`, SPI e registro; `qa-kit-infra-spring` com as anotações e o `ContextCustomizerFactory`. O customizador só chama o núcleo | RC (pacote novo; o antigo vira fachada depreciada) |
+| C2 | TestNG | `qa-kit-infra-testng`: listener que sobe a infra e publica propriedades de sistema; `@RequiresDocker` por `IInvokedMethodListener`. Evidência já tinha listener | RC |
+| C3 | Projeto de uat Maven | `qa-kit-bom` publicado como BOM Maven e um `pom.xml` de exemplo no gerador de projeto (RestAssured, JsonUnit, Awaitility, `qa-kit-events-kafka`, TestNG). Sem convenções de camada nem mutação em Maven: os componentes são todos Gradle | RC |
+| C4 | Infra aberta | `@UsesInfra(providers = PostgresInfra.class)` ou identificador `String`; o `enum` continua aceito e mapeado | RC; remoção do `enum` na RC das quebras (etapa 5) |
+| C5 | Concorrência dos providers | Trava estática por provider (`static synchronized` ou `ReentrantLock` estático) e cache dos providers carregados; `FalhaDeRede.Registro` com `ConcurrentHashMap` | RC |
+| C6 | Sem referências ao lastro-qa | Mensagens, Javadoc, caminho de exceções do lint, catálogo `qa` obrigatório (B2) | RC |
+| C7 | Nome e idioma da API | **Português** (decisão do mantenedor, 10/12/2026; [ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)). Nomes novos na lista de quebras da etapa 5 | RC com a lista de quebras aprovada |
+| C8 | Testar os convention plugins | Gradle TestKit (`GradleRunner`) com um projeto de exemplo: source sets, ordem do `check`, exclusão de tags, repasse de `qa.infra.*`, `mutacaoAlterada` num repositório git temporário | RC |
 
 Pendências que não são correção, mas capacidade nova: falha de rede no Kafka (L4), providers MongoDB, Redis e Oracle, `qa-kit-http-stubs`, `qa-kit-contracts` em tempo de teste.
 

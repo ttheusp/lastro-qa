@@ -135,7 +135,7 @@ Aplique estas regras a todo código de teste. Cada regra tem um ID para ser cita
 
 - **T-19 Ligação com a história, sem código extra.** Os testes funcional, de contrato, de integração e E2E têm `@Tag("<CHAVE-DA-HISTÓRIA>")` e começam o `@DisplayName` pelos IDs que cobrem (`"CA-3, CA-9: …"`). Sem CA, use a REGRA ou o RISCO que o teste cobre (`"RISCO-2: …"`). Quando o caso do Zephyr existir, ganham também `@Tag("<CHAVE-DO-CASO>")`. A descrição completa de regras, riscos e técnica fica no plano da história, não em anotações ou comentários.
 - **T-20 Evidência: só com a ferramenta do projeto.** A coleta de evidência pelo framework está **em espera** (ADR-0017).
-  - Se o projeto **já usa** uma ferramenta de evidência ou de relatório (lib interna, extensão, listener), identifique-a e siga o padrão que os testes existentes já usam. A coleta de evidência que o próprio qa-framework 1.x distribuía **não conta**: na migração para a 2.0.0, ele sai (veja o CHANGELOG).
+  - Se o projeto **já usa** uma ferramenta de evidência ou de relatório (lib interna, extensão, listener), identifique-a e siga o padrão que os testes existentes já usam. A coleta de evidência que versões anteriores do próprio qa-framework distribuíam **não conta**: ela saiu (veja o CHANGELOG).
   - Se não usa, **não escreva código de evidência**: nada de gravador, de registro de passos ou de estados no teste. O relatório do JUnit e a descrição (T-01) bastam até a nova biblioteca existir.
 
 ## Eficácia e performance da suíte

@@ -3,6 +3,7 @@
 - **Status:** Aceito em 10/12/2026
 - **Data:** 2026-12-09
 - **Origem:** briefing 6.9, 7.1, 7.2, 8.1 (agnóstico), D3, D4, D7; pedido do mantenedor em 09/12/2026. Revê, quando aceito, partes dos ADRs [0004](0004-distribuicao-e-sincronizacao-gitlab.md) (o QaSync distribui o kit), [0009](0009-kafka-em-testes.md) e [0010](0010-testcontainers-e-embedded.md) (onde o kit mora) e [0014](0014-baseline-de-stack.md) (mutação "do kit").
+- **Revisto em 10/12/2026 pelo [ADR-0024](0024-versionamento-antes-da-1-0.md):** as versões deste ADR passam a ser RCs (`1.0.0-rc.N`) nos dois projetos até a 1.0.0 oficial; as pendências 2 a 4 foram respondidas pelo mantenedor (ver o fim deste ADR).
 - **Documentação técnica do que muda de lugar:** [docs/qa-kit/](../qa-kit/README.md)
 
 ## Contexto
@@ -181,14 +182,14 @@ A fonte da verdade é a dependência no build, não o pack instalado. Com o pack
 
 ### 5. Distribuição e versões
 
-- O qa-kit é publicado como **artefatos Maven** no repositório corporativo (pendência 2), com semver próprio e um BOM. Acaba a distribuição como fonte (`.qa/kit`, *included build*).
-- O lastro-qa 3.0.0 (MAJOR, regra do ADR-0004: remove caminhos) tira do `QaSync` a instalação do kit, do build-logic e do catálogo, além das opções `--sem-kit` e `--perfil`. O gerador de projeto passa a ser do qa-kit.
+- O qa-kit é publicado como **artefatos Maven** no repositório corporativo (pendência 2; até ele existir, só `mavenLocal`, ADR-0024), com semver próprio e um BOM. Acaba a distribuição como fonte (`.qa/kit`, *included build*).
+- A RC seguinte do lastro-qa (1.0.0-rc.2 ou posterior; [ADR-0024](0024-versionamento-antes-da-1-0.md); antes era "3.0.0") tira do `QaSync` a instalação do kit, do build-logic e do catálogo, além das opções `--sem-kit` e `--perfil`. O gerador de projeto passa a ser do qa-kit.
 - A compatibilidade fica num lugar só: o `pack.yaml` do pack `qa-kit` declara as versões do qa-kit que as instruções conhecem. Versão do qa-kit fora da faixa gera aviso no `QaSync check`, não erro.
-- A linha "quebra a API do kit = MAJOR" sai do semver do lastro-qa e vai para o do qa-kit.
+- A linha "quebra a API do kit = MAJOR" sai do semver do lastro-qa e vai para o do qa-kit, valendo a partir da 1.0.0 oficial dos dois projetos.
 
 ### 6. Correções feitas na extração
 
-Estas correções vêm da análise do código. As que mudam a API entram numa MINOR, com a forma antiga depreciada, e a remoção fica para a 2.0 do qa-kit ([docs/qa-kit/06](../qa-kit/06-evoluir-e-dar-suporte.md)):
+Estas correções vêm da análise do código. As que mudam a API entram nas RCs do qa-kit; a forma antiga convive ou sai conforme a lista de quebras aprovada, e a remoção entra numa RC do qa-kit, com a lista de quebras aprovada pelo mantenedor ([ADR-0024](0024-versionamento-antes-da-1-0.md); antes era "a 2.0 do qa-kit") ([docs/qa-kit/06](../qa-kit/06-evoluir-e-dar-suporte.md)):
 
 | # | Correção | Por quê |
 |---|---|---|
@@ -207,10 +208,10 @@ Estas correções vêm da análise do código. As que mudam a API entram numa MI
 |---|---|---|
 | 0 | Aprovar este ADR e as pendências 1 a 3 | Mantenedor |
 | 1 | **Neutralizar o lastro-qa** com o kit ainda no repositório: pack `qa-kit`, núcleo, skills, exemplos e packs de tecnologia neutros, verificação D2 no `QaBuild` | `QaBuild --verificar` passa; bateria A/B (item 8) sem regressão |
-| 2 | **Criar o repositório do qa-kit** com o código atual e o histórico (`git filter-repo` dos caminhos), publicar a 1.0.0 com **a mesma API** da 2.0.0 | A aplicação de referência roda contra o artefato publicado |
-| 3 | lastro-qa 3.0.0: remover `framework/kit`, `framework/build-logic`, `framework/perfis`, `tools/test-lint`, `tools/contracts` e os jobs que mudaram de projeto | Tudo verde; `docs/qa-kit/` movido para o repositório novo |
-| 4 | qa-kit 1.x: C1 a C6 e C8, módulos novos (`http-stubs`, `contracts`, BOM Maven, TestNG) | TCKs nos dois modos e nas duas engines de teste |
-| 5 | qa-kit 2.0: remover o que a 1.x depreciou (C4, C7) | Matriz de compatibilidade atualizada no pack |
+| 2 | **Criar o repositório do qa-kit** com o código atual e o histórico (`git filter-repo` dos caminhos), publicar a **1.0.0-rc.1** (no `mavenLocal`, ADR-0024) com **a mesma API** do kit atual | A aplicação de referência roda contra o artefato publicado |
+| 3 | lastro-qa, RC seguinte (ADR-0024): remover `framework/kit`, `framework/build-logic`, `framework/perfis`, `tools/test-lint`, `tools/contracts` e os jobs que mudaram de projeto | Tudo verde; `docs/qa-kit/` movido para o repositório novo |
+| 4 | qa-kit, RCs seguintes (ADR-0024): C1 a C6 e C8, módulos novos (`http-stubs`, `contracts`, BOM Maven, TestNG) | TCKs nos dois modos e nas duas engines de teste |
+| 5 | qa-kit, RC com a lista de quebras aprovada (ADR-0024): remover o que foi substituído (C4, C7) | Matriz de compatibilidade atualizada no pack |
 
 A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de existir o repositório novo.
 
@@ -258,8 +259,11 @@ A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de ex
    **Resolvido (09/12/2026):** o módulo `qa-kit-maven` saiu da proposta. A C3 ficou só com o BOM Maven e o `pom.xml` de exemplo, e o que o projeto de uat precisa vem da C2 (TestNG). Convenções e mutação em Maven voltam só se um componente Maven aparecer.
 1. **Nome do projeto** e dos módulos. "qa-kit" é provisório. Pergunta ao mantenedor.
 2. **Repositório de artefatos corporativo** (Nexus, Artifactory, GitLab Package Registry) e o grupo Maven. Não sabemos qual a empresa usa. Pergunta ao mantenedor.
+   **Decidido em parte (10/12/2026):** até haver o repositório corporativo, só `mavenLocal`. Grupo Maven provisório `qa.kit`, a revisar com os nomes (ADR-0024).
 3. **Idioma da API pública** do qa-kit (hoje mistura `FalhaDeRede` e `UsesInfra`). Recomendação: inglês nos identificadores e português na documentação, como a regra 1 do briefing permite.
+   **Decidido (10/12/2026):** **português**, por escolha do mantenedor, contra a recomendação. Os nomes novos vão na lista de quebras da etapa 5 (ADR-0024).
 4. **Donos e processo de contribuição** do qa-kit (briefing 8.6). Pergunta ao mantenedor.
+   **10/12/2026:** o mantenedor deixou em aberto.
 5. **`system-map`** fica no lastro-qa. Reavaliar se outro consumidor aparecer (portal de arquitetura, catálogo de serviços).
 6. **Divergência já existente entre o ADR-0010 e o código:** o ADR fala em containers como beans com `@ServiceConnection` e em modo na chave de cache. O código publica propriedades num `PropertySource` e resolve o modo uma vez por JVM. A [documentação](../qa-kit/01-infra.md) descreve o código. O ADR-0010 ganha uma nota quando este for aceito.
 7. **Os templates de CI nunca rodaram num GitLab real** ([docs/referencia/ci.md](../referencia/ci.md)). A divisão dos jobs entre os dois projetos herda esse risco.

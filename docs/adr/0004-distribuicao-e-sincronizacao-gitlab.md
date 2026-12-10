@@ -33,6 +33,8 @@
 
 Toda versão tem entrada no `CHANGELOG.md`. Uma MAJOR também tem uma nota de migração.
 
+> **Nota de 10/12/2026 ([ADR-0024](0024-versionamento-antes-da-1-0.md)):** até a 1.0.0 oficial, as versões são RCs (`1.0.0-rc.N`, tag `v1.0.0-rc.N`). A tabela acima vale como classificação de cada item no CHANGELOG, e uma quebra entra na RC seguinte com nota de migração. As tags `v1.0.0` e `v2.0.0` publicadas antes viraram `arquivo/v1.0.0` e `arquivo/v2.0.0`.
+
 **No componente:** os arquivos `.qa/qa-framework.properties` (manifesto) e `.qa/qa-framework.lock` (versão aplicada + sha256 de cada arquivo gerenciado), mais a CLI em `.qa/bin/QaSync.java`.
 
 ```text

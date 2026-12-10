@@ -1,4 +1,4 @@
-# qa-framework: núcleo de QA (v2.1.0)
+# qa-framework: núcleo de QA (v1.0.0-rc.1)
 
 Este repositório segue o **qa-framework**. Siga estas regras sempre que **planejar, criar, revisar ou refatorar testes**, ou o código coberto por eles. Responda em português do Brasil. Código e identificadores podem ficar em inglês. O detalhe de cada etapa está nas skills `qa-*` (seção 7). Se elas não aparecerem no Copilot do IntelliJ, peça para habilitar *Agent Skills* nas configurações do GitHub Copilot (hoje em Settings > GitHub Copilot > Chat > Agent; confira na documentação do plugin).
 

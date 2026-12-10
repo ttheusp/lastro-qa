@@ -29,9 +29,9 @@ Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserçã
 Precisa de JDK 21 e Git. A CLI `QaSync` é um único arquivo Java, sem dependências.
 
 ```bash
-git clone -c core.longpaths=true --depth 1 --branch v2.1.0 https://github.com/ttheusp/lastro-qa.git lastro-qa
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.1 https://github.com/ttheusp/lastro-qa.git lastro-qa
 cd meu-componente
-java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 2.1.0 \
+java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.1 \
      --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
@@ -81,12 +81,12 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 **Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (`kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
 
-## Situação (versão 2.1.0)
+## Situação (versão 1.0.0-rc.1)
 
 | Agente | Formato gerado | Situação |
 |---|---|---|
 | GitHub Copilot (IntelliJ e VS Code) | `AGENTS.md`, `.github/instructions/`, skills, `.github/agents/`, hooks (preview) | Arquivos conferidos com a documentação oficial. Confirmado num IntelliJ que o plugin lê o `AGENTS.md` e as skills. **O ciclo completo ainda não foi medido no Copilot** |
-| Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | As skills da 1.0.0 foram validadas às cegas, com Opus e com Sonnet, contra o gabarito da aplicação de referência. A `qa-planejar` (2.0.0) aguarda o resultado da validação registrado no [ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md#validação) |
+| Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | As skills da `arquivo/v1.0.0` foram validadas às cegas, com Opus e com Sonnet, contra o gabarito da aplicação de referência. A `qa-planejar` (`arquivo/v2.0.0`) aguarda o resultado da validação registrado no [ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md#validação) |
 | Codex | `AGENTS.md` (com o resumo das regras por caminho), `.agents/skills/`, `.codex/agents/` | Arquivos gerados, sem validação |
 
 **Ainda não testado em ambiente real:** os templates de CI (escritos para o GitLab e testados localmente) e o uso por um time em projetos de verdade. As limitações conhecidas estão no [CHANGELOG](CHANGELOG.md).

@@ -1,4 +1,5 @@
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -309,7 +310,7 @@ class QaSyncTest {
 
     @Test
     void overlayAdicionaPackEEntraNaListaDaSkill() throws Exception {
-        Path interno = overlay("^" + VERSAO.substring(0, VERSAO.lastIndexOf('.')));
+        Path interno = overlay("^" + VERSAO);
 
         assertThat(init("claude", "java-spring,rest-api,kafka,lib-eventos", "--fonte-interna", interno.toString(), "--versao-interna", "1.0.0"))
                 .as(saida).isZero();
@@ -320,7 +321,7 @@ class QaSyncTest {
 
     @Test
     void overlayPodeEspecializarUmPackMasNaoONucleo() throws Exception {
-        Path interno = overlay("^" + VERSAO.substring(0, VERSAO.lastIndexOf('.')));
+        Path interno = overlay("^" + VERSAO);
         Path especializado = interno.resolve("dist/claude/packs/kafka/.claude/skills/qa-automacao/references/pack-kafka-padroes.md");
         Files.createDirectories(especializado.getParent());
         Files.writeString(especializado, "# Kafka com a lib interna\n");
@@ -349,6 +350,93 @@ class QaSyncTest {
         assertThat(QaSync.caretAccepts("^1.2", "1.9.3")).isTrue();
         assertThat(QaSync.caretAccepts("^1.2", "1.1.9")).isFalse();
         assertThat(QaSync.caretAccepts("^1.2", "2.0.0")).isFalse();
+    }
+
+    // ------------------------------------------------------------------ pré-release (ADR-0024)
+
+    @Test
+    void precedenciaDoSemverComPreRelease() {
+        List<String> ordem = List.of("1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta", "1.0.0-beta.2",
+                "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0-rc.2", "1.0.0-rc.10", "1.0.0", "1.0.1", "1.1.0-rc.1", "1.1.0", "2.0.0-rc.1");
+        for (int i = 0; i < ordem.size() - 1; i++) {
+            assertThat(QaSync.compare(ordem.get(i), ordem.get(i + 1))).as(ordem.get(i) + " < " + ordem.get(i + 1)).isNegative();
+            assertThat(QaSync.compare(ordem.get(i + 1), ordem.get(i))).as(ordem.get(i + 1) + " > " + ordem.get(i)).isPositive();
+        }
+        assertThat(QaSync.compare("1.0.0-rc.1", "1.0.0-rc.1")).isZero();
+    }
+
+    @Test
+    void faixaCaretSoAceitaAPreReleaseExataEAsEstaveisDaMesmaMajor() {
+        assertThat(QaSync.caretAccepts("^1.0.0-rc.1", "1.0.0-rc.1")).isTrue();
+        assertThat(QaSync.caretAccepts("^1.0.0-rc.1", "1.0.0")).isTrue();
+        assertThat(QaSync.caretAccepts("^1.0.0-rc.1", "1.4.0")).isTrue();
+        assertThat(QaSync.caretAccepts("^1.0.0-rc.1", "1.0.0-rc.2")).as("entre RCs pode haver quebra").isFalse();
+        assertThat(QaSync.caretAccepts("^1.0.0-rc.2", "1.0.0-rc.1")).isFalse();
+        assertThat(QaSync.caretAccepts("^1.0.0-rc.1", "2.0.0")).isFalse();
+        assertThat(QaSync.caretAccepts("^1.2", "1.2.0-rc.1")).isFalse();
+        assertThat(QaSync.caretAccepts("^1.2", "1.3.0-rc.1")).isFalse();
+    }
+
+    @Test
+    void faixaForaDoFormatoOuComMajorZeroERecusada() {
+        for (String faixa : List.of("~1.2", "^v1", "^1.2.3.4", "1.2", "^0.3", "^0.3.1")) {
+            assertThatThrownBy(() -> QaSync.caretAccepts(faixa, "1.2.0")).as(faixa).isInstanceOf(QaSync.SyncException.class);
+        }
+        assertThatThrownBy(() -> QaSync.caretAccepts("^0.3", "0.4.0")).hasMessageContaining("^0.x não é suportada");
+    }
+
+    @Test
+    void preReleaseComHifenENumeroGrande() {
+        assertThat(QaSync.compare("1.0.0-x-y.1", "1.0.0-x-y.2")).isNegative();
+        assertThat(QaSync.compare("1.0.0-rc.99999999999999999999", "1.0.0-rc.100000000000000000000")).isNegative();
+        assertThat(QaSync.compare("1.0.0-rc.1", "1.0.0-rc-1")).as("numérico < alfanumérico").isNegative();
+    }
+
+    @Test
+    void versaoForaDoFormatoERecusadaComMensagemClara() {
+        for (String invalida : List.of("v1.0.0", "1.0.0+build.1", "1.0", "1.0.0-rc.01", "1.0.0-", "01.0.0", "1.0.0-rc..1")) {
+            assertThatThrownBy(() -> QaSync.compare(invalida, "1.0.0")).as(invalida)
+                    .isInstanceOf(QaSync.SyncException.class).hasMessageContaining("versão inválida");
+        }
+        assertThat(sync("init", "--fonte", FRAMEWORK.toString(), "--versao", "v" + VERSAO, "--alvos", "claude", "--packs", "java-spring")).isEqualTo(1);
+        assertThat(saida).contains("versão inválida").contains("sem 'v' na frente");
+    }
+
+    @Test
+    void versaoComVERecusadaAntesDeClonarAFonteGit(@TempDir Path fonte) throws Exception {
+        String url = fonte.toUri().toString();   // fonte git que não existe: se clonasse, o erro seria do git
+
+        assertThat(sync("init", "--fonte", url, "--versao", "v" + VERSAO, "--alvos", "claude", "--packs", "java-spring")).isEqualTo(1);
+        assertThat(saida).contains("sem 'v' na frente").doesNotContain("clone");
+    }
+
+    @Test
+    void avisoDeVersaoNovaSoOferecePreReleaseAQuemEstaNumaPreRelease(@TempDir Path fonte) throws Exception {
+        Files.writeString(fonte.resolve("VERSAO"), "x\n");
+        List<String[]> comandos = new ArrayList<>(List.of(new String[] {"init", "-q"}, new String[] {"add", "-A"},
+                new String[] {"-c", "user.name=qa", "-c", "user.email=qa@example.com", "commit", "-q", "-m", "tags"}));
+        for (String tag : List.of("v1.0.0-rc.2", "v1.0.0-rc.10", "v1.0.0", "v1.1.0-rc.1", "arquivo/v2.0.0", "v3.0.0-rc.01")) {
+            comandos.add(new String[] {"tag", tag});
+        }
+        for (String[] git : comandos) {
+            List<String> cmd = new ArrayList<>(List.of("git", "-C", fonte.toString()));
+            cmd.addAll(List.of(git));
+            assertThat(new ProcessBuilder(cmd).inheritIO().start().waitFor()).as(String.join(" ", cmd)).isZero();
+        }
+        QaSync sync = new QaSync(repo, new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
+        QaSync.Manifest m = new QaSync.Manifest();
+        m.source = fonte.toUri().toString();
+
+        m.version = "1.0.0-rc.1";
+        assertThat(sync.newerVersion(m)).as("com estável nova, ela vem antes de qualquer RC").contains("1.0.0");
+        m.version = "1.1.0-rc.0";
+        assertThat(sync.newerVersion(m)).as("sem estável nova, RC recebe a RC mais nova").contains("1.1.0-rc.1");
+        m.version = "1.0.0";
+        assertThat(sync.newerVersion(m)).as("estável nunca recebe RC; arquivo/* e rc.01 não entram").isEmpty();
+        m.version = "0.9.0";
+        assertThat(sync.newerVersion(m)).contains("1.0.0");
+        m.version = "v1.0.0";
+        assertThat(sync.newerVersion(m)).as("versão do manifesto inválida: só aviso").isEmpty();
     }
 
     static String read(Path file) {

@@ -8,7 +8,7 @@
 2. Na raiz dele:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.1.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente conta-digital --pacote br.com.exemplo.conta
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.1 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente conta-digital --pacote br.com.exemplo.conta
 ```
 
 | Opção | Regra |
@@ -34,7 +34,7 @@ O primeiro build baixa o Gradle e as dependências. Se a rede da empresa bloquea
 | `build.gradle.kts` | Plugin `qa.spring-service` e as dependências de teste de cada camada, com comentários do que ligar (PostgreSQL, Kafka) | **Time** |
 | `src/main/java/<pacote>/Aplicacao.java`, `src/main/resources/application.yml` | A aplicação Spring Boot vazia | **Time** |
 | `gradlew`, `gradlew.bat`, `gradle/wrapper/` | O wrapper do Gradle | **Time** |
-| `.gitignore` | Build, IDE e a pasta `qa-evidences/` (resto da 1.0.0; a evidência está em espera, [ADR-0017](../adr/0017-evidencia-em-espera.md)) | **Time** |
+| `.gitignore` | Build, IDE e a pasta `qa-evidences/` (resto da `arquivo/v1.0.0`; a evidência está em espera, [ADR-0017](../adr/0017-evidencia-em-espera.md)) | **Time** |
 | `.qa/build-logic/` | Os plugins `qa.java-conventions` e `qa.spring-service` | **Framework** (o `update` atualiza) |
 | `.qa/qa.versions.toml` | As versões das libs de teste: Spring Boot, RestAssured, JsonUnit, WireMock, PIT, kit | **Framework** |
 | `.qa/kit/` | O kit de teste | **Framework** |

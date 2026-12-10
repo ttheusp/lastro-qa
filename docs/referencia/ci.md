@@ -41,7 +41,7 @@ Job oculto, para o componente estender:
 |---|---|
 | `.qa-api-test-disparo` | Stage `deploy`. Dispara o pipeline de `QA_API_TEST_PROJETO` com `strategy: depend` e passa `QA_AMBIENTE=uat` e `QA_COMPONENTE_PIPELINE`. Use com `extends` e `needs` no job de deploy do time |
 
-O job `qa:evidencias` da 1.0.0 saiu: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
+O job `qa:evidencias` da `arquivo/v1.0.0` saiu: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
 ### Variáveis
 
@@ -49,7 +49,7 @@ O job `qa:evidencias` da 1.0.0 saiu: a evidência está em espera ([ADR-0017](..
 |---|---|---|
 | `QA_FRAMEWORK_DIR` | vazio | Pasta com o framework. Vazio = clonar |
 | `QA_FRAMEWORK_REPO` | vazio | URL git do framework. Obrigatória se `QA_FRAMEWORK_DIR` estiver vazio |
-| `QA_FRAMEWORK_REF` | `v2.1.0` | Tag das ferramentas |
+| `QA_FRAMEWORK_REF` | `v1.0.0-rc.1` | Tag das ferramentas |
 | `QA_APP_DIR` | `.` | Pasta da aplicação dentro do repositório |
 | `QA_TEST_SOURCES` | `.` | Onde o lint procura testes (relativo a `QA_APP_DIR`, separado por espaço) |
 | `QA_SYSTEM_MAP_PATHS` | `.qa/system-map` | Fragmento do componente e snapshot do domínio |
@@ -80,7 +80,7 @@ O job `qa:evidencias` da 1.0.0 saiu: a evidência está em espera ([ADR-0017](..
 | `qa:lint-testes` | Sempre | Lint no projeto inteiro | Sim, com ERRO |
 | `qa:api-test` | Disparo de outro pipeline (`pipeline`, `trigger`), *Run pipeline* manual (`web`) ou agendamento (`schedule`) | `./gradlew test -Pambiente=$QA_AMBIENTE` contra o ambiente que já está de pé. Sem Docker. Publica o relatório JUnit e `build/reports/tests/` | Sim |
 
-Variáveis: `QA_FRAMEWORK_DIR`, `QA_FRAMEWORK_REPO`, `QA_FRAMEWORK_REF` (`v2.1.0`), `QA_AMBIENTE` (`uat`), `QA_EXCEPTIONS_FILE`, `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
+Variáveis: `QA_FRAMEWORK_DIR`, `QA_FRAMEWORK_REPO`, `QA_FRAMEWORK_REF` (`v1.0.0-rc.1`), `QA_AMBIENTE` (`uat`), `QA_EXCEPTIONS_FILE`, `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
 
 **Risco:** um push no `-api-test` não roda a suíte (só lint e check). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
 

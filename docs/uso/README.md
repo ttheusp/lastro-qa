@@ -27,9 +27,9 @@ Ordem sugerida. Cada passo aponta o guia e o que conferir antes de seguir.
 
 | # | Passo | Guia | Pronto quando |
 |---|---|---|---|
-| 1 | Hospedar o framework no GitLab da empresa, com a tag `v2.1.0` | [00](00-levar-para-a-empresa.md) | O `git clone --branch v2.1.0` funciona a partir da máquina da empresa |
+| 1 | Hospedar o framework no GitLab da empresa, com a tag `v1.0.0-rc.1` | [00](00-levar-para-a-empresa.md) | O `git clone --branch v1.0.0-rc.1` funciona a partir da máquina da empresa |
 | 2 | Conferir a rede: Maven, distribuição do Gradle e imagens Docker | [00](00-levar-para-a-empresa.md#4-conferir-a-rede-da-empresa) | Um projeto gerado pelo perfil `api` roda `./gradlew check` na máquina da empresa |
-| 3 | Instalar num componente real do time, num MR | [01](01-primeiro-uso.md) e [02](02-componente-existente.md) | O MR "Adota qa-framework 2.1.0" foi aceito (ou, se já estava na 1.0.0, o MR de atualização, [07](07-manter-e-atualizar.md#migrar-da-100-para-a-200)) |
+| 3 | Instalar num componente real do time, num MR | [01](01-primeiro-uso.md) e [02](02-componente-existente.md) | O MR "Adota qa-framework 1.0.0-rc.1" foi aceito (ou, se já estava na `arquivo/v1.0.0`, o MR de atualização, [07](07-manter-e-atualizar.md#vindo-de-antes-da-10)) |
 | 4 | Conferir no IntelliJ que o Copilot segue o framework | [01](01-primeiro-uso.md#3-conferir-na-ide) | A pergunta de sanidade cita o qa-framework, e `/qa-` lista as skills |
 | 5 | Ligar os gates de CI, primeiro sem bloquear | [02](02-componente-existente.md#5-ligar-os-gates-de-ci) | O pipeline do MR roda os jobs `qa:*` |
 | 6 | Escrever o fragmento do mapa do sistema do componente | [02](02-componente-existente.md#4-mapa-do-sistema) | `.qa/system-map/component.yaml` aprovado em MR |
@@ -53,7 +53,7 @@ Trate cada um como teste: anote o que funcionou e o que não funcionou.
   - **A1:** plano;
   - **A2:** casos (os dois no mesmo MR de plano);
   - **A3:** code review da suíte.
-- **Onde ficam os artefatos:** `qa/historias/<CHAVE>.md` (um arquivo por história) e `qa/contexto.md` (o contexto do componente), no repositório do componente. O formato antigo da 1.0.0, `qa/historias/<CHAVE>/plano.md`, continua aceito.
+- **Onde ficam os artefatos:** `qa/historias/<CHAVE>.md` (um arquivo por história) e `qa/contexto.md` (o contexto do componente), no repositório do componente. O formato antigo da `arquivo/v1.0.0`, `qa/historias/<CHAVE>/plano.md`, continua aceito.
 - **O que não editar:** arquivos gerenciados pelo framework (o CI acusa). Convenção do time vai em `.qa/local/regras.md`.
 
 Não precisa decorar regras, técnicas nem checklists. O agente aplica e cita os IDs (`T-14`, `RS-02`...), e o dev aprende lendo as justificativas.

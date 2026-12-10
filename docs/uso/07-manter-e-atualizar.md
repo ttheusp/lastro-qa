@@ -35,25 +35,30 @@ java .qa/bin/QaSync.java update --para 1.1.0
 
 **O que o `update` apaga:** arquivo gerenciado que saiu da versão nova (por exemplo, uma skill removida), se ele estiver igual ao lock. Se alguém o editou, vira conflito.
 
-### Atualizar da 2.0.0 para a 2.1.0
+### Vindo de antes da 1.0
 
-A 2.1.0 é minor: nada sai, e um `update` comum basta ([CHANGELOG](../../CHANGELOG.md), seção 2.1.0).
+Antes da 1.0, o framework publicou as versões 1.0.0 e 2.0.0, e a 2.1.0 ficou pronta sem ser publicada. Elas foram renumeradas ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): a 2.1.0 virou a **1.0.0-rc.1**, e as tags `v1.0.0` e `v2.0.0` viraram `arquivo/v1.0.0` e `arquivo/v2.0.0`. Se o repositório do time está numa delas:
 
-1. `java .qa/bin/QaSync.java diff --para 2.1.0` e depois `update --para 2.1.0`. Chegam a skill `qa-componente-existente` e o `QaInventario.java` em `.qa/bin`. A `kit-readme.md` sai das referências da `qa-automacao`.
-2. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v2.1.0` no `.gitlab-ci.yml`.
-3. **Se o build do projeto usa o kit** (`qa.kit.*` ou `.qa/kit`), acrescente o pack `qa-kit` ao manifesto (`packs=...,qa-kit`) e rode o `update` de novo. Sem ele, as skills escrevem os testes com o suporte que o build tem e seguem os testes existentes.
-4. **Aprovação do plano:** o desenvolvedor passa a aprovar na conversa, e o plano ganha o bloco `aprovacao`. Planos antigos continuam passando no gate só com o `status`. O time que quer manter o MR de plano define `QA_PLANO_NA_BRANCH_DE_DESTINO=sim` no CI ([ci](../referencia/ci.md)).
+1. Copie o `tools/qa-sync/QaSync.java` da 1.0.0-rc.1 para `.qa/bin/`. O `check` do `QaSync` das versões arquivadas quebra com uma versão `1.0.0-rc.1` no manifesto.
+2. `java .qa/bin/QaSync.java diff --para 1.0.0-rc.1` e depois `update --para 1.0.0-rc.1`.
+3. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v1.0.0-rc.1` no `.gitlab-ci.yml`.
+4. Siga os passos abaixo conforme a versão de origem. Quem vem da `arquivo/v1.0.0` faz os dois blocos.
 
-### Migrar da 1.0.0 para a 2.0.0
+#### Vindo da `arquivo/v1.0.0`
 
-A 2.0.0 é major: skills removidas, plano em outro caminho e `kit-evidence` fora da distribuição ([CHANGELOG](../../CHANGELOG.md), seção 2.0.0).
+Saem as skills `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-evidencias` e `qa-relatorio`, e chega a `qa-planejar`. O `.qa/kit/` perde o `kit-evidence` e o `kit-evidence-tck` ([CHANGELOG](../../CHANGELOG.md), seção "Antes da 1.0").
 
-1. `java .qa/bin/QaSync.java diff --para 2.0.0` e depois `update --para 2.0.0`. Somem `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-evidencias` e `qa-relatorio` da pasta de skills, e chega a `qa-planejar`. O `.qa/kit/` perde o `kit-evidence` e o `kit-evidence-tck`.
-2. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v2.0.0` no `.gitlab-ci.yml` e apague qualquer sobrescrita do job `qa:evidencias`, que saiu dos templates de CI.
-3. **Testes com `@QaEvidence`/`EvidenceRecorder`** deixam de compilar. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")`, com os IDs dos CAs no começo do `@DisplayName`, e remova as chamadas ao gravador e o parâmetro `EvidenceRecorder`. Apague `testImplementation(qa.kit.evidence)` do build. Peça ao agente: "migre estes testes de `@QaEvidence` para `@Tag` e `@DisplayName` (T-19), sem mudar o que eles verificam".
-4. **Planos antigos** (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`. Não precisa converter. Histórias novas usam o arquivo único `qa/historias/<CHAVE>.md`.
-5. **Ainda precisa do `kit-evidence`?** Ele está guardado em [framework/em-espera/](../../framework/em-espera/README.md), com o passo a passo para reativar.
+1. Apague qualquer sobrescrita do job `qa:evidencias` no `.gitlab-ci.yml`: ele saiu dos templates de CI.
+2. **Testes com `@QaEvidence`/`EvidenceRecorder`** deixam de compilar. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")`, com os IDs dos CAs no começo do `@DisplayName`, e remova as chamadas ao gravador e o parâmetro `EvidenceRecorder`. Apague `testImplementation(qa.kit.evidence)` do build. Peça ao agente: "migre estes testes de `@QaEvidence` para `@Tag` e `@DisplayName` (T-19), sem mudar o que eles verificam".
+3. **Planos antigos** (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`. Não precisa converter. Histórias novas usam o arquivo único `qa/historias/<CHAVE>.md`.
+4. **Ainda precisa do `kit-evidence`?** Ele está guardado em [framework/em-espera/](../../framework/em-espera/README.md), com o passo a passo para reativar.
 
+#### Vindo da `arquivo/v2.0.0`
+
+Chegam a skill `qa-componente-existente` e o `QaInventario.java` em `.qa/bin`. A `kit-readme.md` sai das referências da `qa-automacao`.
+
+1. **Se o build do projeto usa o kit** (`qa.kit.*` ou `.qa/kit`), acrescente o pack `qa-kit` ao manifesto (`packs=...,qa-kit`) e rode o `update` de novo. Sem ele, as skills escrevem os testes com o suporte que o build tem e seguem os testes existentes.
+2. **Aprovação do plano:** o desenvolvedor passa a aprovar na conversa, e o plano ganha o bloco `aprovacao`. Planos antigos continuam passando no gate só com o `status`. O time que quer manter o MR de plano define `QA_PLANO_NA_BRANCH_DE_DESTINO=sim` no CI ([ci](../referencia/ci.md)).
 
 **Mudar alvos ou packs:** edite `alvos=` ou `packs=` no `.qa/qa-framework.properties` e rode `java .qa/bin/QaSync.java update`. Por exemplo, o time começou a usar Kafka: acrescente `kafka` aos packs.
 
@@ -137,7 +142,9 @@ No repositório do framework:
 4. MR, pipeline verde, merge e a tag `vX.Y.Z`. As tags são protegidas: só mantenedores criam.
 5. Avise os times. O `qa-framework:check` de cada um passa a avisar que há versão nova.
 
-Qual número subir ([ADR-0004](../adr/0004-distribuicao-e-sincronizacao-gitlab.md)):
+**Antes da 1.0.0 oficial**, o primeiro passo é outro: revisar com o mantenedor os nomes provisórios (lastro-qa, qa-kit, grupo Maven, catálogo e pack; tabela em [perfis-e-packs](../referencia/perfis-e-packs.md#nomes-provisórios)) e confirmar que o piloto com um time real terminou ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
+
+Qual número subir ([ADR-0004](../adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, toda versão é uma RC** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): a tabela vale como classificação de cada item do CHANGELOG, e uma quebra entra na RC seguinte com nota de migração ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
 
 | Mudança | Versão |
 |---|---|

@@ -1,4 +1,4 @@
-# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v2.1.0.
+# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v1.0.0-rc.1.
 # Guia: docs/uso/04-projeto-de-teste-do-ambiente-integrado.md
 #
 # Dois lados:
@@ -7,7 +7,7 @@
 #
 #      include:
 #        - project: '<grupo>/qa-framework'
-#          ref: 'v2.1.0'
+#          ref: 'v1.0.0-rc.1'
 #          file: '/framework/ci/qa-api-test.gitlab-ci.yml'
 #      variables:
 #        QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
@@ -38,7 +38,7 @@
 variables:
   QA_FRAMEWORK_DIR: ""
   QA_FRAMEWORK_REPO: ""
-  QA_FRAMEWORK_REF: "v2.1.0"
+  QA_FRAMEWORK_REF: "v1.0.0-rc.1"
   QA_AMBIENTE: "uat"
   QA_EXCEPTIONS_FILE: ".qa/local/excecoes.md"
   QA_JDK_IMAGE: "eclipse-temurin:21-jdk"

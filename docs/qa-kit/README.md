@@ -1,6 +1,6 @@
 # qa-kit: o código de qualidade que não depende de IA
 
-> **Situação.** Esta documentação descreve o código como ele está no lastro-qa **2.0.0**, antes da extração proposta no [ADR-0021](../adr/0021-kit-de-qualidade-separado.md). Os caminhos apontam para este repositório. Na etapa 3 do ADR, esta pasta vai para o repositório do qa-kit (nome provisório).
+> **Situação.** Esta documentação descreve o código como ele está no lastro-qa **1.0.0-rc.1** (antiga 2.1.0; a API do kit é a mesma da `arquivo/v2.0.0`), antes da extração proposta no [ADR-0021](../adr/0021-kit-de-qualidade-separado.md). Os caminhos apontam para este repositório. Na etapa 3 do ADR, esta pasta vai para o repositório do qa-kit (nome provisório).
 >
 > **Para quem:** quem mantém, evolui e dá suporte ao kit. Quem só **usa** o kit encontra o "como usar" em [docs/referencia/kit.md](../referencia/kit.md).
 

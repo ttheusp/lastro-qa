@@ -199,7 +199,7 @@ Cada lote tem três passos, nesta ordem:
 | Gate `qa:plano-aprovado` | Um teste com `@Tag("<CHAVE>")` também passa se um `qa/diagnosticos/*.md` aprovado listar a chave em `historias:` (com o rito do ADR-0022) |
 | Núcleo, seção 7 | Linha da skill nova e coluna "Modelo" |
 | `docs/uso/` | Guia "09. Tratar o passivo de testes de um componente existente" e um link no item 6 do guia 02 |
-| `docs/referencia/skills.md`, `ferramentas.md`, `CHANGELOG.md` | Versão 2.1.0 |
+| `docs/referencia/skills.md`, `ferramentas.md`, `CHANGELOG.md` | Versão 1.0.0-rc.1 |
 
 ## Consequências
 

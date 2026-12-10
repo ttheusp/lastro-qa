@@ -17,7 +17,7 @@ Fora do ciclo de cada história: `/qa-mapa-sistema` ([02, item 4](02-componente-
 
 **Sem `/` no chat?** Peça em linguagem natural, por exemplo "planeje os testes da PROJ-123 com o qa-framework". O núcleo manda o agente ler o `SKILL.md` da skill na pasta de skills do repositório e seguir o mesmo passo.
 
-**Na 1.0.0 eram sete etapas** (`qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-automacao`, `qa-evidencias`, `qa-relatorio`), cada uma com um arquivo em `qa/historias/<CHAVE>/`. As quatro primeiras viraram a `qa-planejar`. A evidência e o relatório estão em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). Planos antigos (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`.
+**Na `arquivo/v1.0.0` eram sete etapas** (`qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-automacao`, `qa-evidencias`, `qa-relatorio`), cada uma com um arquivo em `qa/historias/<CHAVE>/`. As quatro primeiras viraram a `qa-planejar`. A evidência e o relatório estão em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). Planos antigos (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`.
 
 ## 1. Planejar
 

@@ -3,11 +3,11 @@ name: qa-mapa-sistema
 description: Cria ou atualiza o fragmento do mapa do sistema de um componente (.qa/system-map/component.yaml) a partir do código, da configuração, dos contratos e das definições técnicas. Levanta os fatos com evidência (arquivo:linha), declara a semântica (concorrência, idempotência, ordem, retries, timeouts) só quando o código prova e usa unknown no resto, valida com o validador do mapa e transforma cada RISCO e LACUNA em pergunta. Use quando pedirem para criar, atualizar ou revisar o mapa do sistema, quando um MR muda tópicos, endpoints, entidades ou estados, ou antes da análise de risco de um componente sem mapa.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "2.1.0"
+  qa-framework-version: "1.0.0-rc.1"
   etapa: "mapa-do-sistema"
   references: "checklists/riscos-sistemicos.md,schemas/system-map.schema.json"
 ---
-<!-- gerenciado pelo qa-framework v2.1.0 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.1 — não edite; personalize em .qa/local/ -->
 # Mapa do sistema do componente
 
 Você vai propor o `component.yaml` do componente para **revisão humana no MR** (ADR-0007). O mapa registra quem lê e quem escreve cada entidade, por qual meio e com que garantias. Ele alimenta a análise de risco (N-04), então **um mapa errado é pior que nenhum**: dá falsa confiança.

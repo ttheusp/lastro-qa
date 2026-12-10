@@ -89,7 +89,7 @@ Limite padrão 0: só relatório. O job `qa:mutacao` não bloqueia até a calibr
 
 ## Catálogo de versões e perfis
 
-- `qa.versions.toml` é o catálogo `qa`: o BOM do Spring Boot, as libs que o BOM não gerencia (JsonUnit, RestAssured, json-schema-validator, WireMock), o PIT e as coordenadas do kit. Versões na 2.0.0: [perfis-e-packs.md](../referencia/perfis-e-packs.md#catálogo-de-versões).
+- `qa.versions.toml` é o catálogo `qa`: o BOM do Spring Boot, as libs que o BOM não gerencia (JsonUnit, RestAssured, json-schema-validator, WireMock), o PIT e as coordenadas do kit. Versões na 1.0.0-rc.1: [perfis-e-packs.md](../referencia/perfis-e-packs.md#catálogo-de-versões).
 - Perfil **`api`**: esqueleto Spring Boot com `qa.spring-service`, `kit-infra` no integrado e no funcional, PostgreSQL e Kafka comentados.
 - Perfil **`projeto-de-teste`**: projeto `<componente>-api-test` em Java puro, sem build-logic; Spring só para configuração (`@SpringBootTest(webEnvironment = NONE)` numa anotação própria), RestAssured e `kit-kafka`; ambiente por `-Pambiente`.
 

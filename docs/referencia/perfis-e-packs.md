@@ -45,7 +45,7 @@ Guia: [04](../uso/04-projeto-de-teste-do-ambiente-integrado.md).
 
 - Sem a variável `UAT_API_BASE_URL`, o `AmbienteConfiguradoTest` falha de propósito e mostra o nome dela.
 - O esqueleto não é atualizado pelo `update`. Melhoria no perfil de uma versão nova chega só a repositórios novos; os antigos copiam à mão o que quiserem.
-- O `.gitignore` e dois comentários (`qa.environment` no `build.gradle.kts` do `projeto-de-teste` e a "evidência" no build-logic) ainda falam da evidência da 1.0.0, que está em espera.
+- O `.gitignore` e dois comentários (`qa.environment` no `build.gradle.kts` do `projeto-de-teste` e a "evidência" no build-logic) ainda falam da evidência da `arquivo/v1.0.0`, que está em espera.
 
 **Fonte:** `framework/perfis/api/` e `framework/perfis/projeto-de-teste/`; o QaSync copia de `dist/comum/perfis/`.
 
@@ -79,14 +79,14 @@ Propriedades que o build-logic lê:
 
 `.qa/qa.versions.toml`, usado no build como catálogo `qa` (por exemplo, `integrationTestImplementation(qa.kit.infra)`). Gerenciado: não edite. As bibliotecas que o BOM do Spring Boot já gerencia (JUnit, AssertJ, Mockito, Awaitility, Testcontainers, Kafka, Flyway) não repetem a versão ([ADR-0014](../adr/0014-baseline-de-stack.md)).
 
-| Versão | Valor na 2.1.0 | Bibliotecas |
+| Versão | Valor na 1.0.0-rc.1 | Bibliotecas |
 |---|---|---|
 | `spring-boot` | 4.2.0 | `qa.spring.boot.bom`, `qa.spring.boot.gradle.plugin` |
 | `jsonunit` | 6.4.1 | `qa.jsonunit.assertj` |
 | `rest-assured` | 7.0.0 | `qa.rest.assured` |
 | `json-schema-validator` | 3.0.9 | `qa.json.schema.validator` |
 | `wiremock` | 3.13.2 | `qa.wiremock.standalone` |
-| `qa-kit` | 2.1.0 | `qa.kit.infra`, `qa.kit.postgresql`, `qa.kit.kafka` |
+| `qa-kit` | 1.0.0-rc.1 | `qa.kit.infra`, `qa.kit.postgresql`, `qa.kit.kafka` |
 | `pitest`, `pitest-junit5` | 1.30.2, 1.2.3 | Usadas pela `mutacaoAlterada` |
 
 Só vem com `--perfil`. Sem perfil, o time usa o próprio catálogo ou declara as versões no build.
@@ -108,11 +108,11 @@ Conhecimento por tecnologia (camada N2, [ADR-0002](../adr/0002-camadas-e-precede
 | `oracle` | Oracle, sem alternativa embedded | `java-spring` | idem | `padroes.md` |
 | `qa-kit` | **Opcional.** O build do projeto usa o kit (infra por anotação, porta de eventos) | `java-spring` | `qa-automacao`, `qa-revisao-suite`, `qa-refatoracao-testes` | `padroes.md`, `diagnostico.md` |
 
-Todos na `versao: 2.1.0`. Nenhum pack traz regras próprias (`regras: []`).
+Todos na `versao: 1.0.0-rc.1`. Nenhum pack traz regras próprias (`regras: []`).
 
 **Como funciona:** o QaBuild copia cada arquivo de conhecimento para `references/pack-<pack>-<arquivo>.md` das skills listadas. Na instalação, o QaSync preenche no `SKILL.md` a lista das referências de pack que o repositório tem. A skill lê o arquivo do pack só quando a história toca a tecnologia (na `qa-planejar`, seções 3 e 4). O QaSync recusa um manifesto com pack que falta no `requer` (por exemplo, `kafka` sem `rest-api`).
 
-**Kit por pack:** só `postgresql` e `kafka` têm módulo no kit (`kit-postgresql`, `kit-kafka`). Para `mongodb`, `redis` e `oracle`, o pack traz só conhecimento: o enum `Infra` não tem esses valores ([kit](kit.md)). Desde a 2.1.0, os packs de tecnologia descrevem capacidades (infra compartilhada, pulo visível sem Docker, leitor de eventos) e não citam a API do kit; a forma com o kit fica no pack `qa-kit` ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)). O `QaBuild` falha se a API do kit aparecer fora dele.
+**Kit por pack:** só `postgresql` e `kafka` têm módulo no kit (`kit-postgresql`, `kit-kafka`). Para `mongodb`, `redis` e `oracle`, o pack traz só conhecimento: o enum `Infra` não tem esses valores ([kit](kit.md)). Desde a 1.0.0-rc.1, os packs de tecnologia descrevem capacidades (infra compartilhada, pulo visível sem Docker, leitor de eventos) e não citam a API do kit; a forma com o kit fica no pack `qa-kit` ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)). O `QaBuild` falha se a API do kit aparecer fora dele.
 
 **Riscos:**
 
@@ -121,3 +121,16 @@ Todos na `versao: 2.1.0`. Nenhum pack traz regras próprias (`regras: []`).
 - Pack interno (overlay) pode especializar um pack público, mas não pode alterar o núcleo ([ADR-0005](../adr/0005-complemento-interno-overlay.md)).
 
 **Fonte:** `framework/packs/<pack>/pack.yaml` e os `.md` ao lado; formato em `framework/packs/README.md`.
+
+## Nomes provisórios
+
+"lastro-qa", "qa-kit" e o grupo Maven são **provisórios**: o mantenedor revisa antes da 1.0.0 oficial ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md), seção 4). Esta tabela é o lugar único que diz onde cada nome mora, para a troca ser mecânica.
+
+| Nome provisório | Fonte única | Onde mais aparece (trocar junto) |
+|---|---|---|
+| **lastro-qa** (o framework de IA) | Nome do repositório (`github.com/ttheusp/lastro-qa`) | `README.md`, `docs/`, CHANGELOG, a `--fonte` dos exemplos de `QaSync init` e `docs/adr/`. Os identificadores internos usam `qa-framework` e não dependem deste nome |
+| **qa-kit** (o projeto separado) | `qaKitArtifactPrefix` no `gradle.properties` do qa-kit (**a criar na etapa 2** do ADR-0021) | Pack opcional: pasta `framework/packs/qa-kit/`, campos `id` e `biblioteca` e `versoes-conhecidas` do `pack.yaml`, a linha em `framework/packs/README.md`, a constante `KIT_PACK` e as mensagens do `tools/qa-build/QaBuild.java` (regra D2). Valor `qa-kit` da linha "Suporte de teste" que as skills gravam no `qa/contexto.md` dos times (`framework/skills/qa-planejar/assets/contexto-template.md`, `qa-automacao/SKILL.md`, `packs/java-spring/padroes.md`): **ao renomear, as skills precisam aceitar o valor antigo** nos repositórios que já o gravaram. Alias `qa-kit` do catálogo (`framework/perfis/qa.versions.toml`, `reference-app/gradle/libs.versions.toml`). A pasta `docs/qa-kit/` |
+| **`qa.kit`** (grupo Maven do qa-kit; hoje o kit do lastro-qa usa `qa.framework.kit`) | `qaKitGroup` no `gradle.properties` do qa-kit (**a criar na etapa 2**) | O prefixo de pacote `qa.kit.` na lista de símbolos da regra D2 do `QaBuild`, se o pacote mudar junto; as coordenadas no catálogo |
+| **`qa`** (nome do catálogo de versões) | `framework/perfis/qa.versions.toml` enquanto o catálogo estiver aqui; depois, o catálogo publicado pelo qa-kit | Os acessores `qa.kit.*` e `qa.spring.*` nos builds, nos perfis e no `padroes.md` do pack `qa-kit` |
+
+**Como trocar:** `git grep -n -i -E "lastro-qa|qa-kit|qa\.kit|qa\.framework\.kit"` nos dois repositórios, excluindo `docs/adr/` e `docs/pesquisa/` (registro histórico) e `dist/` (gerado). Depois, `java tools/qa-build/QaBuild.java` e o `QaSync update` da reference-app.

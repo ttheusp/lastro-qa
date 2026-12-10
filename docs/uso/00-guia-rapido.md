@@ -165,7 +165,7 @@ A `qa-planejar` cria o arquivo na primeira história e o atualiza ao fim de cada
 | Os testes | `src/test`, `src/integrationTest`, `src/functionalTest` (ou a organização que o projeto já tem) | Time |
 | Os arquivos do framework (núcleo no `AGENTS.md`, skills, regras, kit) | `AGENTS.md` (entre os marcadores), `.github/`, `.qa/` | Framework: não edite, o CI acusa |
 
-**O que não fica mais** (era da 1.0.0):
+**O que não fica mais** (era da `arquivo/v1.0.0`):
 
 - a pasta por história com `analise.md`, `riscos.md`, `plano.md`, `casos.md`, `relatorio.md` e `matriz.md`. Agora é um arquivo só. Os planos antigos continuam válidos;
 - código de evidência nos testes (`@QaEvidence`, `EvidenceRecorder`) e a pasta `build/qa-evidences/`. A evidência está **em espera** e vai voltar como biblioteca própria ([ADR-0017](../adr/0017-evidencia-em-espera.md)). A rastreabilidade agora é `@Tag("PAG-123")` e os IDs dos CAs no `@DisplayName`.

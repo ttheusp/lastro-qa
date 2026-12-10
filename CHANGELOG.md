@@ -1,10 +1,18 @@
 # Changelog
 
-Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)).
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, as versões são RCs** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): entre RCs uma quebra é permitida, e cada item diz o que seria numa versão estável (**quebra**, **novo** ou **correção**). A 1.0.0 oficial sai depois do piloto com um time real e da revisão dos nomes provisórios ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)).
 
-## [2.1.0] - 2026-12-10
+## [1.0.0-rc.1] - 2026-12-10
 
-Três frentes, todas compatíveis com a 2.0.0 (MINOR): o framework fica independente do kit de teste, ganha uma skill para componentes existentes e a aprovação do plano passa a valer na conversa. Nada é removido do time; a remoção do kit fica para a 3.0.0. Atualização: [07](docs/uso/07-manter-e-atualizar.md#atualizar-da-200-para-a-210).
+Primeira RC. O conteúdo é o que seria a 2.1.0: em relação à `arquivo/v2.0.0`, tudo é **novo** e compatível. O framework fica independente do kit de teste, ganha uma skill para componentes existentes e a aprovação do plano passa a valer na conversa. Nada é removido do time; a remoção do kit fica para a RC seguinte. Atualização: [07](docs/uso/07-manter-e-atualizar.md#vindo-de-antes-da-10).
+
+### Versionamento antes da 1.0 ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md))
+
+- **Quebra (só de numeração):** a 2.1.0 virou 1.0.0-rc.1, e as tags `v1.0.0` e `v2.0.0` viraram `arquivo/v1.0.0` e `arquivo/v2.0.0`. Quem estava numa versão arquivada segue o [guia 07](docs/uso/07-manter-e-atualizar.md#vindo-de-antes-da-10).
+- **Novo:** o `QaSync` aceita pré-release (`--versao 1.0.0-rc.1`) com a precedência do semver (`1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0`). Recusa `v1.0.0` e metadado de build antes de clonar, com uma mensagem que diz o formato. O aviso de versão nova do `check` oferece primeiro a estável mais nova, só oferece RC a quem já está numa RC e ignora as tags `arquivo/*`.
+- **Quebra:** na faixa `requer-publico` do overlay, uma pré-release só satisfaz se for exatamente a mínima (`^1.0.0-rc.1` recusa `1.0.0-rc.2`), e `^0.x` é recusada. Uma RC de outra MINOR também deixa de satisfazer (`^1.2` recusa `1.3.0-rc.1`).
+- **Correção:** a T-20 deixa de citar números de versão antigos.
+- **Nomes provisórios:** "lastro-qa", "qa-kit" e o grupo Maven ficam numa tabela só ([perfis-e-packs](docs/referencia/perfis-e-packs.md#nomes-provisórios)), para a revisão antes da 1.0.0 oficial.
 
 ### Componente existente ([ADR-0020](docs/adr/0020-redistribuicao-de-testes-entre-camadas.md))
 
@@ -13,12 +21,12 @@ Três frentes, todas compatíveis com a 2.0.0 (MINOR): o framework fica independ
 - **RV-06** no checklist de revisão: os testes seguem o plano ou o diagnóstico aprovado, e o teste de uat só sai depois de o substituto estar na branch principal.
 - `qa-automacao` e `qa-refatoracao-testes` aceitam um lote de diagnóstico aprovado como plano.
 - **Núcleo:** coluna "Modelo" na tabela das etapas (nível de modelo recomendado por skill).
-- **qa-bench:** gabarito do tipo `sem_ia` e `entradas` por etapa.
+- **qa-bench:** gabarito do tipo `componente-existente`; no cenário, `sem_ia` (ferramenta sem IA rodada na cópia antes do agente) e `entradas` por etapa (arquivos que só entram na cópia antes daquela etapa).
 
 ### Aprovação do plano na conversa ([ADR-0022](docs/adr/0022-aprovacao-local-do-plano.md))
 
 - **N-01:** o desenvolvedor aprova o plano na conversa, e o agente grava o bloco `aprovacao` no plano (`modo`, `por`, `data`, `versao`). O MR só do plano deixa de ser obrigatório; quem preferir mantém o modo `mr`.
-- **Gate do plano** (`qa:plano-aprovado`): lê o plano (ou o diagnóstico aprovado) na branch do próprio MR e exige `status: aprovado` com o bloco `aprovacao`. Com `QA_PLANO_NA_BRANCH_DE_DESTINO=sim`, lê na branch de destino, para o time que mantém o MR de plano.
+- **Gate do plano** (`qa:plano-aprovado`): lê o plano (ou o diagnóstico aprovado) na branch do próprio MR e exige `status: aprovado`; com o bloco `aprovacao`, exige também `por`, `data` e `versao` igual à do plano (plano alterado depois de aprovado falha). Plano da `arquivo/v2.0.0`, sem o bloco, passa só com o `status`. Com `QA_PLANO_NA_BRANCH_DE_DESTINO=sim`, lê na branch de destino, para o time que mantém o MR de plano.
 
 
 ### Framework independente do kit ([ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md), etapa 1)
@@ -28,13 +36,17 @@ Três frentes, todas compatíveis com a 2.0.0 (MINOR): o framework fica independ
 - **`qa-automacao`** passa a anotar, em `qa/contexto.md`, a linha "Suporte de teste", tirada do arquivo de build, e segue o pack desse suporte. O `kit/README.md` saiu das referências dela.
 - **`QaBuild`** falha se a API do kit aparecer fora do pack `qa-kit` (regra D2).
 - **qa-bench:** o campo `packs_adicionais` do cenário instala packs além dos do manifesto da referência. Há três cenários novos, `automacao-PAG-102*.yaml`, com os braços da validação.
-- O kit, o `build-logic`, os perfis e o `--sem-kit` continuam nesta versão. A remoção fica para a 3.0.0 (etapa 3).
+- O kit, o `build-logic`, os perfis e o `--sem-kit` continuam nesta versão. A remoção fica para a RC seguinte (etapa 3).
 
-## [2.0.0] - 2026-12-05
+## Antes da 1.0
+
+Versões publicadas antes da decisão de sair em RCs ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)). Os números abaixo são os originais. As tags `v2.0.0` e `v1.0.0` viraram `arquivo/v2.0.0` e `arquivo/v1.0.0` e saíram da fonte, então os comandos `--para 2.0.0` e `v2.0.0` destas seções não funcionam mais: para atualizar, use o [guia 07](docs/uso/07-manter-e-atualizar.md#vindo-de-antes-da-10). Quem tiver a tag `v1.0.0` antiga num clone local precisa apagá-la (`git tag -d v1.0.0`) antes de buscar a 1.0.0 oficial.
+
+### 2.0.0 (`arquivo/v2.0.0`) - 2026-12-05
 
 Revisão depois do primeiro uso num componente real. O objetivo é gastar menos créditos, gerar menos arquivos no repositório do time e produzir código de teste mais enxuto, **sem perder cobertura**. A versão é major porque há skills removidas, o plano mudou de caminho e o `kit-evidence` saiu da distribuição. Veja "Migração" abaixo.
 
-### Planejamento numa skill ([ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md))
+#### Planejamento numa skill ([ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md))
 
 - **`qa-planejar`** substitui `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes` e `qa-design-casos`. Ela faz as quatro etapas numa conversa e grava **um** arquivo, `qa/historias/<CHAVE>.md`. As checklists são as mesmas: ambiguidade, RS-01 a RS-16, PF-01 a PF-09, impacto × probabilidade, técnicas, camada e Zephyr.
 - **Contexto vivo `qa/contexto.md`:** regras confirmadas, estados, índices, dependências e convenções de teste do projeto. É lido no início de toda tarefa de QA e atualizado só com conhecimento durável.
@@ -42,7 +54,7 @@ Revisão depois do primeiro uso num componente real. O objetivo é gastar menos 
 - **Uma conversa por etapa:** planejar → automatizar (uma camada por conversa) → revisar. Está no núcleo e nas skills.
 - **Núcleo enxuto** (de 11 KB para cerca de 9 KB): o detalhe foi para as skills, que só carregam quando usadas.
 
-### Código de teste enxuto ([ADR-0019](docs/adr/0019-codigo-de-teste-enxuto.md))
+#### Código de teste enxuto ([ADR-0019](docs/adr/0019-codigo-de-teste-enxuto.md))
 
 Regras novas:
 
@@ -61,23 +73,23 @@ Regras revistas:
 
 Revisão da suíte: RV-21 a RV-24. Exemplos reescritos num domínio fictício de cotação de frete.
 
-### Evidência em espera ([ADR-0017](docs/adr/0017-evidencia-em-espera.md))
+#### Evidência em espera ([ADR-0017](docs/adr/0017-evidencia-em-espera.md))
 
 - Saíram da distribuição, guardados em `framework/em-espera/`: a skill `qa-evidencias`, a skill `qa-relatorio`, `kit-evidence`, `kit-evidence-tck`, o princípio `evidencias.md` e o schema. Vão voltar como biblioteca própria.
 - Se o projeto já tem uma ferramenta de evidência ou de relatório, o agente segue o padrão dela. Se não tem, não escreve código de evidência (T-20).
 - O job `qa:evidencias` saiu do template de CI. O gate `qa:plano-aprovado` reconhece `@Tag("<CHAVE>")` e o plano em `qa/historias/<CHAVE>.md`.
 
-### Migração de 1.0.0
+#### Migração de 1.0.0
 
 1. Atualize com o `QaSync` para `v2.0.0`. As skills removidas somem de `.github/skills/` e `.claude/skills/`.
 2. Planos antigos (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`. Planos novos usam o arquivo único.
 3. Testes com `@QaEvidence`/`EvidenceRecorder` deixam de compilar sem o `kit-evidence`. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")` com os IDs dos CAs no `@DisplayName`, e remova as chamadas ao gravador. Se o time ainda precisar do módulo, ele está em `framework/em-espera/` (veja o README de lá).
 
-## [1.0.0] - 2026-12-02
+### 1.0.0 (`arquivo/v1.0.0`) - 2026-12-02
 
 Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026. Os times instalam pela tag `v1.0.0` ([docs/uso](docs/uso/README.md)). Os artefatos das histórias da aplicação de referência (`qa/historias/`) continuam marcados com a versão `0.1.0`, com que foram produzidos.
 
-### Núcleo, regras e conhecimento (Fase 2)
+#### Núcleo, regras e conhecimento (Fase 2)
 
 - Núcleo sempre presente no `AGENTS.md`.
 - Regras de código de teste Java aplicadas por caminho.
@@ -95,7 +107,7 @@ Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026.
 - Exemplos bons e ruins.
 - Packs: `java-spring`, `rest-api`, `kafka`, `postgresql`, `oracle`, `mongodb`, `redis`.
 
-### Skills (Fase 4)
+#### Skills (Fase 4)
 
 - As 10 skills do ciclo:
   - `qa-analise-requisitos`;
@@ -111,7 +123,7 @@ Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026.
 - Todas foram validadas às cegas na aplicação de referência, com Opus e com Sonnet, por um executor separado de quem constrói.
 - Os exemplos dentro das skills vêm de outro domínio, para não contaminar a validação.
 
-### Kit de teste (Fase 4)
+#### Kit de teste (Fase 4)
 
 - `kit-evidence`: modelo canônico de evidência ([ADR-0011](docs/adr/0011-modelo-de-evidencia.md)), integração com JUnit 5 e TestNG, e TCK.
 - `kit-infra`:
@@ -120,7 +132,7 @@ Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026.
   - `kit-postgresql`.
 - `kit-kafka`: porta `EventStreamTestSupport` com TCK ([ADR-0009](docs/adr/0009-kafka-em-testes.md)).
 
-### Ferramentas e CI (Fase 4)
+#### Ferramentas e CI (Fase 4)
 
 - `tools/test-lint`: lint estático das proibições da seção 6.9 do briefing.
 - `tools/evidence`: validação de evidências e matriz de rastreabilidade plano × evidências.
@@ -137,7 +149,7 @@ Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026.
   - seleção de jornadas E2E pelo mapa.
 - Mutação incremental: PIT só nas classes alteradas no MR.
 
-### Distribuição e adaptadores (Fase 5)
+#### Distribuição e adaptadores (Fase 5)
 
 - `tools/qa-build`:
   - gera `dist/` para Copilot, Claude Code e Codex a partir da fonte única ([ADR-0001](docs/adr/0001-fonte-unica-e-adaptadores.md));
@@ -170,11 +182,11 @@ Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026.
   - checagem de pistas no framework;
   - executor headless com Claude Code.
 
-### Documentação de uso
+#### Documentação de uso
 
 - [docs/uso/](docs/uso/README.md): levar o framework para a empresa (o que levar, onde hospedar, rede), primeiro uso, componente existente, componente novo, projeto de teste do ambiente integrado, testes locais, ciclo da história, manter e atualizar, problemas comuns.
 
-### Corrigido
+#### Corrigido
 
 - O `qa:lint-testes` analisava o código do framework instalado em `.qa/` (o kit). Agora ignora esse caminho.
 - No Windows, o `QaSync` com `--fonte` por URL (`https://...`) quebrava antes de clonar, porque tratava a URL como caminho. Agora a URL é reconhecida primeiro, e um teste instala por URL a partir de uma tag.
@@ -184,7 +196,7 @@ Primeira versão para o piloto (Fase 6), aprovada pelo mantenedor em 02/12/2026.
 - Termos do gabarito que estavam nos exemplos do framework (8 pistas). Agora vêm de outro domínio, e a checagem de pistas fica sem erros.
 - O N-04 só apontava `.qa/system-map/`. Agora cobre `system-map/` na raiz e o mapa de cada componente em repositório com vários componentes.
 
-### Limitações conhecidas (para o piloto)
+#### Limitações conhecidas (para o piloto)
 
 - **Nenhum workflow foi executado no Copilot nem no Codex.** O que está provado:
   - os arquivos seguem a documentação oficial de 02/12/2026;

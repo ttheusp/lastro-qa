@@ -216,6 +216,8 @@ public class QaSync {
     }
 
     Plan plan(Manifest m) throws IOException {
+        Version.parse(m.version);   // recusa "v1.0.0" e outros formatos antes de clonar (ADR-0024)
+        if (!m.internalVersion.isBlank()) Version.parse(m.internalVersion);
         Source pub = Source.open(m.source, m.version, repo, out);
         Source internal = m.internalSource.isBlank() ? null : Source.open(m.internalSource, m.internalVersion, repo, out);
         try {
@@ -478,18 +480,80 @@ public class QaSync {
         }
     }
 
+    /**
+     * Faixa ^X.Y[.Z][-pré] (ADR-0024): versão estável da mesma MAJOR, a partir da mínima, pela precedência do semver.
+     * Uma pré-release só satisfaz se for exatamente a mínima: entre RCs pode haver quebra, então quem declara a
+     * faixa (o overlay) confirma cada RC. ^1.0.0-rc.1 aceita 1.0.0-rc.1 e 1.x estável; recusa 1.0.0-rc.2.
+     */
     static boolean caretAccepts(String range, String version) {
         if (!range.startsWith("^")) throw new SyncException("faixa não suportada: " + range + " (use ^MAJOR.MINOR)");
-        int[] min = semver(range.substring(1));
-        int[] v = semver(version);
-        return v[0] == min[0] && (v[1] > min[1] || v[1] == min[1] && v[2] >= min[2]);
+        Version min = Version.parse(range.substring(1), true);
+        if (min.major() == 0) throw new SyncException("faixa não suportada: " + range + " (^0.x não é suportada; use MAJOR >= 1)");
+        Version v = Version.parse(version);
+        if (v.preRelease()) return v.equals(min);
+        return v.major() == min.major() && v.compareTo(min) >= 0;
     }
 
-    static int[] semver(String s) {
-        String[] parts = s.split("\\.");
-        int[] v = new int[3];
-        for (int i = 0; i < 3; i++) v[i] = i < parts.length ? Integer.parseInt(parts[i]) : 0;
-        return v;
+    /** Versão do semver 2.0.0: MAJOR.MINOR.PATCH com pré-release opcional (1.0.0-rc.1). Sem metadado de build (ADR-0024). */
+    record Version(int major, int minor, int patch, List<String> pre) implements Comparable<Version> {
+        static final Pattern FORMAT = Pattern.compile(
+                "(0|[1-9]\\d*)(?:\\.(0|[1-9]\\d*))?(?:\\.(0|[1-9]\\d*))?(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?");
+
+        static Version parse(String s) {
+            return parse(s, false);
+        }
+
+        /** Com partial, aceita X ou X.Y (como na faixa ^1.2); as partes que faltam valem 0. */
+        static Version parse(String s, boolean partial) {
+            String text = s == null ? "" : s.strip();
+            Matcher m = FORMAT.matcher(text);
+            if (!m.matches() || !partial && m.group(3) == null) {
+                throw new SyncException("versão inválida: '" + text + "' (use MAJOR.MINOR.PATCH, com pré-release opcional, ex.: 1.0.0 ou 1.0.0-rc.1; sem 'v' na frente)");
+            }
+            List<String> pre = m.group(4) == null ? List.of() : List.of(m.group(4).split("\\."));
+            for (String id : pre) {
+                if (id.matches("0\\d+")) throw new SyncException("versão inválida: '" + text + "' (identificador numérico com zero à esquerda: " + id + ")");
+            }
+            try {
+                return new Version(Integer.parseInt(m.group(1)), m.group(2) == null ? 0 : Integer.parseInt(m.group(2)),
+                        m.group(3) == null ? 0 : Integer.parseInt(m.group(3)), pre);
+            } catch (NumberFormatException e) {
+                throw new SyncException("versão inválida: '" + text + "' (número grande demais)");
+            }
+        }
+
+        boolean preRelease() {
+            return !pre.isEmpty();
+        }
+
+        @Override
+        public String toString() {
+            return major + "." + minor + "." + patch + (pre.isEmpty() ? "" : "-" + String.join(".", pre));
+        }
+
+        /** Precedência do semver 2.0.0, item 11: 1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0-rc.10 < 1.0.0 < 1.0.1. */
+        @Override
+        public int compareTo(Version o) {
+            int c = Integer.compare(major, o.major);
+            if (c == 0) c = Integer.compare(minor, o.minor);
+            if (c == 0) c = Integer.compare(patch, o.patch);
+            if (c != 0) return c;
+            if (pre.isEmpty() || o.pre.isEmpty()) return Boolean.compare(pre.isEmpty(), o.pre.isEmpty());
+            for (int i = 0; i < Math.min(pre.size(), o.pre.size()); i++) {
+                c = compareIdentifier(pre.get(i), o.pre.get(i));
+                if (c != 0) return c;
+            }
+            return Integer.compare(pre.size(), o.pre.size());
+        }
+
+        /** Numérico com numérico, como número; alfanumérico em ordem ASCII; o numérico é menor. */
+        static int compareIdentifier(String a, String b) {
+            boolean na = a.matches("\\d+");
+            boolean nb = b.matches("\\d+");
+            if (na && nb) return new java.math.BigInteger(a).compareTo(new java.math.BigInteger(b));
+            if (na != nb) return na ? -1 : 1;
+            return a.compareTo(b);
+        }
     }
 
     // ================================================================== aplicação
@@ -698,17 +762,35 @@ public class QaSync {
         return s.matches("^(https?|ssh|git|file)://.*") || s.matches("^[\\w.-]+@[\\w.-]+:.*");
     }
 
-    /** A maior tag vX.Y.Z da fonte, se for mais nova que a do manifesto (só para fonte git). */
+    /**
+     * A versão mais nova da fonte (só para fonte git): a maior estável acima da do manifesto; sem estável nova, e só
+     * para quem já está numa pré-release, a maior pré-release acima dela. Tags fora do padrão vX.Y.Z[-pré]
+     * (arquivo/v1.0.0, v3.0.0-rc.01) não entram (ADR-0024).
+     */
     java.util.Optional<String> newerVersion(Manifest m) {
         if (!looksLikeUrl(m.source)) return java.util.Optional.empty();
         try {
             String tags = git(null, "ls-remote", "--tags", "--refs", m.source);
-            Matcher matcher = Pattern.compile("refs/tags/v(\\d+\\.\\d+\\.\\d+)$", Pattern.MULTILINE).matcher(tags);
-            String best = m.version;
+            Matcher matcher = Pattern.compile("refs/tags/v(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?)$", Pattern.MULTILINE).matcher(tags);
+            Version current = Version.parse(m.version);
+            Version stable = null;
+            Version pre = null;
             while (matcher.find()) {
-                if (compare(matcher.group(1), best) > 0) best = matcher.group(1);
+                Version candidate;
+                try {
+                    candidate = Version.parse(matcher.group(1));
+                } catch (SyncException invalid) {
+                    continue;
+                }
+                if (candidate.compareTo(current) <= 0) continue;
+                if (!candidate.preRelease()) {
+                    if (stable == null || candidate.compareTo(stable) > 0) stable = candidate;
+                } else if (current.preRelease() && (pre == null || candidate.compareTo(pre) > 0)) {
+                    pre = candidate;
+                }
             }
-            return best.equals(m.version) ? java.util.Optional.empty() : java.util.Optional.of(best);
+            Version best = stable != null ? stable : pre;
+            return java.util.Optional.ofNullable(best).map(Version::toString);
         } catch (SyncException | IOException e) {
             out.println("AVISO: não foi possível consultar as versões da fonte (" + e.getMessage() + ")");
             return java.util.Optional.empty();
@@ -716,10 +798,7 @@ public class QaSync {
     }
 
     static int compare(String a, String b) {
-        int[] x = semver(a);
-        int[] y = semver(b);
-        for (int i = 0; i < 3; i++) if (x[i] != y[i]) return Integer.compare(x[i], y[i]);
-        return 0;
+        return Version.parse(a).compareTo(Version.parse(b));
     }
 
     static String git(Path dir, String... args) throws IOException {

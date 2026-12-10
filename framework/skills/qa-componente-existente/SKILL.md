@@ -3,7 +3,7 @@ name: qa-componente-existente
 description: Diagnostica um escopo de um componente existente e o seu projeto de uat (<componente>-api-test). Levanta os comportamentos a partir do código e dos testes, mede a cobertura atual por camada, aplica os checklists de risco, decide a camada de cada teste de uat (descer, dividir, manter, E2E, remover duplicado, a confirmar), propõe os cenários que faltam e as perguntas para confirmar comportamentos e riscos, define o destino dos casos do Zephyr e os lotes de execução. Grava qa/diagnosticos/<componente>.md (ou <componente>-<escopo>.md) para aprovação do desenvolvedor. Use quando pedirem para tratar o passivo de testes, tirar testes do ambiente integrado, entender e cobrir um componente legado ou redistribuir a pirâmide. Não escreve nem apaga código de teste.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "2.1.0"
+  qa-framework-version: "1.0.0-rc.1"
   etapa: "componente-existente"
   modelo: padrao
   references: "principios/escolha-de-camada.md,principios/tecnicas-de-design.md,principios/zephyr-gherkin.md,principios/rastreabilidade.md,checklists/riscos-sistemicos.md,checklists/performance.md,checklists/revisao-suite.md"
@@ -51,7 +51,7 @@ Você vai produzir **um arquivo**: `qa/diagnosticos/<componente>.md` (com mais d
 6. **Zephyr:** pelo MCP, os casos ligados aos testes do escopo. Sem o MCP, a exportação (chave, título, Tipo, Status, `Classe#metodo`). Sem nenhum dos dois, registre como lacuna.
 7. **Histórico de execução** do `-api-test`, se houver: duração e falhas intermitentes. Sem ele, "não sei".
 8. **Suporte de teste de cada projeto**, lido no build e nos testes existentes: framework (JUnit 5 ou TestNG), a biblioteca de suporte que o projeto já usa e como sobe a infra.
-9. **Replanejamento:** se o arquivo já existe, **atualize-o**. Com as respostas das perguntas, troque cada "a confirmar (P-n)" pelo resultado e leve a regra confirmada para `qa/contexto.md`. Se ele estava `aprovado`, faça `versao` + 1 e volte o `status` para `em-aprovacao`. Lote já executado não muda: registre a divergência.
+9. **Replanejamento:** se o arquivo já existe, **atualize-o**. Com as respostas das perguntas, troque cada "a confirmar (P-n)" pelo resultado e leve a regra confirmada para `qa/contexto.md`, **criando-o** se ainda não existir (item 4 da seção 10). Se ele estava `aprovado`, faça `versao` + 1 e volte o `status` para `em-aprovacao`. Lote já executado não muda: registre a divergência.
 
 ## 1. Comportamentos
 
@@ -186,7 +186,7 @@ Conte os testes por camada **hoje** e **depois de todos os lotes**: unitário, i
    - os lotes, em ordem;
    - as perguntas que bloqueiam algum lote.
 3. **Peça a aprovação** (ADR-0022). Só uma aprovação explícita do desenvolvedor conta ("aprovo", "aprovado"). Ao recebê-la, grave `status: aprovado` e o bloco `aprovacao` (`modo: local`, `por` com o `git config user.name`, `data`, `versao`). **Nunca marque como aprovado por inferência.**
-4. Atualize `qa/contexto.md` só com conhecimento **confirmado**: pela história, pelo desenvolvedor na seção 4 (com nome e data) ou por uma resposta de `P-n`.
+4. Atualize `qa/contexto.md` só com conhecimento **confirmado** (se ele não existir e houver algo confirmado, **crie-o** com a estrutura de `assets/contexto-template.md` da skill `qa-planejar`): pela história, pelo desenvolvedor na seção 4 (com nome e data) ou por uma resposta de `P-n`.
 5. Próximo passo: cada lote, **numa conversa nova**, com a `qa-refatoracao-testes` ou a `qa-automacao` (nível padrão). As perguntas respondidas voltam para esta skill (nível econômico basta para atualizar o arquivo).
 6. Termine com o bloco **Suposições / Lacunas / Perguntas**.
 

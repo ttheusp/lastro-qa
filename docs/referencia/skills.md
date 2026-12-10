@@ -1,6 +1,6 @@
 # Skills
 
-As skills da 2.1.0. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
+As skills da 1.0.0-rc.1. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
 
 | Skill | Etapa | Entrada | Saída | Aprovação humana |
 |---|---|---|---|---|
@@ -26,7 +26,7 @@ O que a skill carrega pesa no contexto e, no Copilot, em créditos. O `SKILL.md`
 | `qa-refatoracao-testes` | 6.937 bytes | 41.465 bytes |
 | `qa-mapa-sistema` | 12.030 bytes | 44.809 bytes |
 
-Medido em `dist/claude/base/.claude/skills/` da 2.0.0. Os packs acrescentam `references/pack-<pack>-*.md`. O bloco do núcleo no `AGENTS.md` (`dist/comum/nucleo/AGENTS.bloco.md`) tem 8.877 bytes e vai em toda conversa.
+Medido em `dist/claude/base/.claude/skills/` da `arquivo/v2.0.0`. Os packs acrescentam `references/pack-<pack>-*.md`. O bloco do núcleo no `AGENTS.md` (`dist/comum/nucleo/AGENTS.bloco.md`) tem 8.877 bytes e vai em toda conversa.
 
 ## qa-planejar
 
@@ -136,6 +136,6 @@ Com relatório do PIT, lista os mutantes sobreviventes e a asserção que os mat
 
 **Fonte:** `framework/skills/qa-componente-existente/`. Ferramenta: [QaInventario](ferramentas.md).
 
-## Skills que saíram na 2.0.0
+## Skills que saíram na `arquivo/v2.0.0`
 
-`qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes` e `qa-design-casos` viraram a `qa-planejar`. `qa-evidencias` e `qa-relatorio` estão em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). Migração: [07](../uso/07-manter-e-atualizar.md#migrar-da-100-para-a-200).
+`qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes` e `qa-design-casos` viraram a `qa-planejar`. `qa-evidencias` e `qa-relatorio` estão em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). Migração: [07](../uso/07-manter-e-atualizar.md#vindo-de-antes-da-10).

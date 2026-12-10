@@ -1,6 +1,6 @@
 id: redis
 descricao: Componentes que usam Redis como cache, lock ou armazenamento de curta duração.
-versao: 2.1.0
+versao: 1.0.0-rc.1
 requer: [java-spring]
 conhecimento: [padroes.md, divergencias-embedded.md]
 regras: []

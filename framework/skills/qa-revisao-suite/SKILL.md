@@ -3,7 +3,7 @@ name: qa-revisao-suite
 description: Revisa uma suíte de testes (um MR, um módulo ou uma pasta) como um QA experiente faria no code review. Aplica o checklist de revisão (cobertura de requisitos, qualidade do código de teste com as regras T-01 a T-27, eficácia por mutação, performance da suíte e flakiness), classifica cada achado por severidade com arquivo e linha e propõe a correção. Use quando pedirem para revisar testes, fazer code review de uma suíte ou avaliar a qualidade ou a confiança dos testes. A aprovação final é sempre humana.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "2.1.0"
+  qa-framework-version: "1.0.0-rc.1"
   etapa: "8-revisao-da-suite"
   references: "checklists/revisao-suite.md,checklists/riscos-sistemicos.md,principios/escolha-de-camada.md,exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md"
 ---
