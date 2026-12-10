@@ -5,15 +5,14 @@
 **Ruim:** verifica 2 campos do evento publicado. Um `amount` serializado como número (`150.0`) em vez de string (`"150.00"`), ou um `createdAt` sem fuso, passam despercebidos e quebram os consumidores.
 
 ```java
-var evento = events.awaitOne("payments.created.v1", e -> e.key().equals(id), Duration.ofSeconds(5));
+var evento = eventos.esperarUm("payments.created.v1", e -> e.key().equals(id), Duration.ofSeconds(5));
 assertThat(evento.payload()).contains("\"status\":\"PENDING_SETTLEMENT\"");
 ```
 
 **Bom:** o payload real (serializado pelo `JsonMapper` da aplicação) é validado contra o **schema estrito** **e** comparado **inteiro** com o exemplo.
 
 ```java
-@IntegrationTest
-@UsesInfra({POSTGRESQL, KAFKA})
+@TesteIntegrado
 @Tag("PAG-101")
 class PaymentCreatedEventContractTest {
 
@@ -24,7 +23,7 @@ class PaymentCreatedEventContractTest {
         Instant inicioDoTeste = Instant.now();
         var id = api.create(umPedidoDePagamento().comValor("150.00").build()).id();
 
-        var evento = events.awaitOne("payments.created.v1", e -> e.key().equals(id), Duration.ofSeconds(10));
+        var evento = eventos.esperarUm("payments.created.v1", e -> e.key().equals(id), Duration.ofSeconds(10));
 
         assertThat(SCHEMA.validate(evento.payload())).isEmpty();       // estrutura, tipos, formatos, null × ausente, enums
         assertThat(evento.headers()).containsKeys("eventId", "eventType", "eventVersion");

@@ -6,13 +6,13 @@
 src/
 ├── main/java/...
 ├── test/java/...              # unitário (sem Spring)
-├── integrationTest/java/...   # integrado: componente + infra (@IntegrationTest)
+├── integrationTest/java/...   # integrado: componente + infra real
 ├── functionalTest/java/...    # funcional e contrato do produtor: caixa-preta pela API e pelos eventos
 └── testFixtures/java/...      # builders, factories e fixtures compartilhados (plugin java-test-fixtures)
 contracts/                     # OpenAPI e JSON Schemas que o componente produz (+ consumidos/)
 ```
 
-- Os source sets `integrationTest`, `functionalTest` e `testFixtures` vêm de um *convention plugin* (`build-logic`).
+- Os source sets `integrationTest`, `functionalTest` e `testFixtures` vêm do build do projeto (um *convention plugin* do `build-logic`, ou o plugin `jvm-test-suite` do Gradle).
 - O `check` roda `test` → `integrationTest` → `functionalTest`. Cada tarefa roda sozinha (`./gradlew functionalTest`), e o CI pode separá-las em jobs.
 - **Pacote do teste = pacote da classe testada.**
   - Builders em `...testsupport.builders`.
@@ -48,7 +48,24 @@ O projeto separado, que roda em uat depois do deploy do componente, segue o nome
 
 ## Integrado e funcional local
 
-- **`@IntegrationTest` + `@UsesInfra(...)`** (kit, ADR-0010). Não use `@SpringBootTest` direto, nem containers declarados na classe de teste.
+- **Infra compartilhada, nunca por classe.** Siga o suporte que o projeto já usa (`qa/contexto.md`, linha "Suporte de teste"; com o `qa-kit`, o pack `qa-kit`). Sem suporte próprio, o padrão público (Spring Boot 4, Testcontainers 2) é **uma classe de declaração com os containers em campos estáticos**, importada com `@ImportTestcontainers` por uma anotação da camada:
+
+  ```java
+  interface InfraDeTeste {   // campos estáticos: os containers sobem uma vez por JVM, mesmo com mais de um contexto
+      @ServiceConnection PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:<versão da produção>");   // org.testcontainers.postgresql
+      @ServiceConnection KafkaContainer KAFKA = new KafkaContainer("apache/kafka:<versão>");                        // org.testcontainers.kafka
+  }
+
+  @Target(TYPE) @Retention(RUNTIME)
+  @SpringBootTest @ImportTestcontainers(InfraDeTeste.class) @ActiveProfiles("test")
+  @Testcontainers(disabledWithoutDocker = true)   // sem Docker na máquina: pulado com aviso, nunca verde falso
+  public @interface TesteIntegrado { }
+  ```
+
+  - Todas as classes da camada usam a **mesma** anotação, para o contexto também ser reaproveitado (T-22). Containers como `@Bean` numa `@TestConfiguration` vivem **por contexto**: cada contexto diferente sobe outro conjunto.
+  - **Funcional:** a mesma ideia, com `@SpringBootTest(webEnvironment = RANDOM_PORT)` e a mesma `InfraDeTeste`, numa anotação própria da camada.
+  - **Não** declare containers na classe de teste (`@Container`, estático ou não, `@Bean` ou `@DynamicPropertySource` próprios), nem `@SpringBootTest` direto: use a anotação da camada.
+- **Sem Docker e sem embedded no projeto:** o teste é pulado na máquina e roda no CI. No CI, pulado é defeito do pipeline: desative a condição na tarefa de teste quando `CI=true` (`systemProperty("junit.jupiter.conditions.deactivate", "org.testcontainers.junit.jupiter.TestcontainersExtension")`), e a falta de Docker vira erro. Não construa um mecanismo de troca entre containers e embedded só para a história: registre a lacuna no resumo (T-23).
 - **Cache de contexto (RV-31):**
   - evite `@MockitoBean`/`@MockBean` variando entre classes;
   - prefira WireMock para as dependências HTTP;
@@ -64,8 +81,8 @@ O projeto separado, que roda em uat depois do deploy do componente, segue o nome
 
 ## Mutação (PIT)
 
-- Use o plugin `info.solidsoft.pitest` com `junit5PluginVersion`.
-- No MR, os `targetClasses` vêm das classes alteradas (tarefa do kit). Localmente, rode no pacote que você mudou.
+- Use o PIT que o projeto já configura (plugin `info.solidsoft.pitest` com `junit5PluginVersion`, ou uma tarefa do projeto).
+- `targetClasses`: no MR, as classes alteradas; localmente, o pacote que você mudou. Sem PIT no projeto, diga no resumo que a eficácia não foi medida por mutação.
 - Exclua do PIT: classes de configuração, DTOs sem lógica e o código gerado.
 
 ## Anti-padrões específicos de Spring

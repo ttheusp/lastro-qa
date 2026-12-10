@@ -7,7 +7,7 @@ paths:
   - "**/*-bff-test/**/*.java"
   - "**/e2e-tests/**/*.java"
 ---
-<!-- gerenciado pelo qa-framework v2.0.0 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v2.1.0 — não edite; personalize em .qa/local/ -->
 
 # Código de teste Java
 
@@ -50,7 +50,7 @@ Aplique estas regras a todo código de teste. Cada regra tem um ID para ser cita
 - **T-05 Toda execução verifica algo que pode falhar.** São proibidos: teste sem asserção, `assertTrue(true)`, `assertNotNull` como única verificação do resultado principal, `try/catch` que engole a falha.
 - **T-06 Resposta grande é comparada inteira, e nenhum campo fica sem verificação.**
   - Compare o documento ou o objeto **inteiro** numa asserção só: `assertThatJson(corpo).isEqualTo(esperado)` (JsonUnit) ou `usingRecursiveComparison()` (AssertJ).
-  - **Campo dinâmico é verificado dentro da própria comparação**, com um placeholder de matcher nomeado: `"${json-unit.matches:agora}"`. O matcher é registrado **uma vez**, num ponto comum da camada, e confere o formato do contrato **e** o valor (ex.: instante UTC entre o início do teste e agora). O ponto comum é a classe base; sem classe base (ex.: integrado só com `@IntegrationTest`), uma classe de suporte com o `assertThatJson` já configurado ou uma constante de configuração. No AssertJ, o equivalente é uma `RecursiveComparisonConfiguration` compartilhada com `withEqualsForFields`.
+  - **Campo dinâmico é verificado dentro da própria comparação**, com um placeholder de matcher nomeado: `"${json-unit.matches:agora}"`. O matcher é registrado **uma vez**, num ponto comum da camada, e confere o formato do contrato **e** o valor (ex.: instante UTC entre o início do teste e agora). O ponto comum é a classe base; sem classe base (ex.: integrado só com uma anotação de configuração comum), uma classe de suporte com o `assertThatJson` já configurado ou uma constante de configuração. No AssertJ, o equivalente é uma `RecursiveComparisonConfiguration` compartilhada com `withEqualsForFields`.
 
     | Campo dinâmico | Matcher |
     |---|---|
@@ -121,7 +121,7 @@ Aplique estas regras a todo código de teste. Cada regra tem um ID para ser cita
   ```
 
 - **T-15 Relógio controlado.** Regra que depende de data usa `Clock` injetado no unitário. Nos integrados, datas relativas ao "agora" do teste.
-- **T-16 "Não aconteceu" tem janela.** Para provar que algo **não** ocorreu, use `EventStreamTestSupport.assertNone(..., janela)` com a janela justificada no código.
+- **T-16 "Não aconteceu" tem janela.** Para provar que algo **não** ocorreu, espere uma **janela explícita**, justificada em comentário no código, e verifique que nada chegou nela (com Awaitility: `during(janela)`; com o leitor de eventos do projeto, o método equivalente). Antes, confirme que o processamento aconteceu (o evento foi consumido), senão o teste passa só porque ainda não deu tempo.
 
 ## Parametrização
 
@@ -132,10 +132,10 @@ Aplique estas regras a todo código de teste. Cada regra tem um ID para ser cita
 
 - **T-19 Ligação com a história, sem código extra.** Os testes funcional, de contrato, de integração e E2E têm `@Tag("<CHAVE-DA-HISTÓRIA>")` e começam o `@DisplayName` pelos IDs que cobrem (`"CA-3, CA-9: …"`). Sem CA, use a REGRA ou o RISCO que o teste cobre (`"RISCO-2: …"`). Quando o caso do Zephyr existir, ganham também `@Tag("<CHAVE-DO-CASO>")`. A descrição completa de regras, riscos e técnica fica no plano da história, não em anotações ou comentários.
 - **T-20 Evidência: só com a ferramenta do projeto.** A coleta de evidência pelo framework está **em espera** (ADR-0017).
-  - Se o projeto **já usa** uma ferramenta de evidência ou de relatório (lib interna, extensão, listener), identifique-a e siga o padrão que os testes existentes já usam. O `kit-evidence` (`@QaEvidence`, `EvidenceRecorder`) do próprio qa-framework 1.x **não conta**: na migração para a 2.0.0, ele sai (veja o CHANGELOG).
+  - Se o projeto **já usa** uma ferramenta de evidência ou de relatório (lib interna, extensão, listener), identifique-a e siga o padrão que os testes existentes já usam. A coleta de evidência que o próprio qa-framework 1.x distribuía **não conta**: na migração para a 2.0.0, ele sai (veja o CHANGELOG).
   - Se não usa, **não escreva código de evidência**: nada de gravador, de registro de passos ou de estados no teste. O relatório do JUnit e a descrição (T-01) bastam até a nova biblioteca existir.
 
 ## Eficácia e performance da suíte
 
 - **T-21 Mutação.** Num MR, os mutantes sobreviventes no código alterado são analisados: mate o mutante com uma asserção ou justifique a equivalência.
-- **T-22 Suíte rápida.** O unitário não sobe Spring. O integrado reutiliza o contexto (não varie `@MockBean` nem propriedades sem necessidade). A infra é reutilizada por JVM. Teste local acima de ~5 s é sinalizado.
+- **T-22 Suíte rápida.** O unitário não sobe Spring. O integrado reutiliza o contexto (não varie `@MockBean` nem propriedades sem necessidade). A infra (containers ou embedded) sobe uma vez por JVM, declarada num lugar comum (campos estáticos ou o suporte do projeto), nunca por classe. Teste local acima de ~5 s é sinalizado.

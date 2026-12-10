@@ -35,6 +35,15 @@ java .qa/bin/QaSync.java update --para 1.1.0
 
 **O que o `update` apaga:** arquivo gerenciado que saiu da versão nova (por exemplo, uma skill removida), se ele estiver igual ao lock. Se alguém o editou, vira conflito.
 
+### Atualizar da 2.0.0 para a 2.1.0
+
+A 2.1.0 é minor: nada sai, e um `update` comum basta ([CHANGELOG](../../CHANGELOG.md), seção 2.1.0).
+
+1. `java .qa/bin/QaSync.java diff --para 2.1.0` e depois `update --para 2.1.0`. Chegam a skill `qa-componente-existente` e o `QaInventario.java` em `.qa/bin`. A `kit-readme.md` sai das referências da `qa-automacao`.
+2. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v2.1.0` no `.gitlab-ci.yml`.
+3. **Se o build do projeto usa o kit** (`qa.kit.*` ou `.qa/kit`), acrescente o pack `qa-kit` ao manifesto (`packs=...,qa-kit`) e rode o `update` de novo. Sem ele, as skills escrevem os testes com o suporte que o build tem e seguem os testes existentes.
+4. **Aprovação do plano:** o desenvolvedor passa a aprovar na conversa, e o plano ganha o bloco `aprovacao`. Planos antigos continuam passando no gate só com o `status`. O time que quer manter o MR de plano define `QA_PLANO_NA_BRANCH_DE_DESTINO=sim` no CI ([ci](../referencia/ci.md)).
+
 ### Migrar da 1.0.0 para a 2.0.0
 
 A 2.0.0 é major: skills removidas, plano em outro caminho e `kit-evidence` fora da distribuição ([CHANGELOG](../../CHANGELOG.md), seção 2.0.0).

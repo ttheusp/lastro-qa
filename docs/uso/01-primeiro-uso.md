@@ -42,7 +42,7 @@ Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O kit tem in
 Baixe o framework uma vez, numa pasta ao lado dos seus repositórios:
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v2.0.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v2.1.0 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 Na raiz do repositório do time, numa branch nova:
@@ -52,10 +52,10 @@ git switch -c adota-qa-framework
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.1.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
-Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v2.0.0` com as credenciais do Git que você já usa.
+Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v2.1.0` com as credenciais do Git que você já usa.
 
 Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--pacote` ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)).
 
@@ -80,10 +80,10 @@ Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--
 Comite **tudo** o que o `init` criou, inclusive `.qa/kit/` e o lock, num MR próprio:
 
 ```powershell
-git add -A; git commit -m "Adota qa-framework 2.0.0"
+git add -A; git commit -m "Adota qa-framework 2.1.0"
 ```
 
-Título sugerido: **"Adota qa-framework 2.0.0"**. O time revisa o que entrou antes de passar a usar.
+Título sugerido: **"Adota qa-framework 2.1.0"**. O time revisa o que entrou antes de passar a usar.
 
 ## 3. Conferir na IDE
 

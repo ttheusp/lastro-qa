@@ -1,4 +1,4 @@
-# Template de CI do projeto E2E do domínio (ADR-0012), qa-framework v2.0.0 (Fase 4).
+# Template de CI do projeto E2E do domínio (ADR-0012), qa-framework v2.1.0 (Fase 4).
 #
 # Dois lados:
 #
@@ -7,7 +7,7 @@
 #
 #      include:
 #        - project: '<grupo>/qa-framework'
-#          ref: 'v2.0.0'
+#          ref: 'v2.1.0'
 #          file: '/framework/ci/qa-e2e.gitlab-ci.yml'
 #
 # 2) No componente, depois do job de deploy em uat, use os dois jobs ocultos abaixo: o primeiro calcula, pelo mapa do

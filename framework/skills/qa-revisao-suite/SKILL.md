@@ -3,7 +3,7 @@ name: qa-revisao-suite
 description: Revisa uma suíte de testes (um MR, um módulo ou uma pasta) como um QA experiente faria no code review. Aplica o checklist de revisão (cobertura de requisitos, qualidade do código de teste com as regras T-01 a T-27, eficácia por mutação, performance da suíte e flakiness), classifica cada achado por severidade com arquivo e linha e propõe a correção. Use quando pedirem para revisar testes, fazer code review de uma suíte ou avaliar a qualidade ou a confiança dos testes. A aprovação final é sempre humana.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "2.0.0"
+  qa-framework-version: "2.1.0"
   etapa: "8-revisao-da-suite"
   references: "checklists/revisao-suite.md,checklists/riscos-sistemicos.md,principios/escolha-de-camada.md,exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md"
 ---
@@ -14,7 +14,7 @@ Você vai produzir um **relatório de revisão** para o revisor humano. Você **
 ## 1. Escopo e entradas
 
 - **O que revisar:** o diff do MR (com o MCP do GitLab, se houver, ou `git diff`), um módulo ou uma pasta.
-- **Contexto, se existir:** `qa/historias/<CHAVE>.md` (ou, no formato antigo, `qa/historias/<CHAVE>/plano.md`) para a cobertura de requisitos, o mapa do sistema e o código de produção testado.
+- **Contexto, se existir:** `qa/contexto.md` (convenções e a linha "Suporte de teste": julgue o teste pelo suporte que o projeto usa; se a linha faltar, leia o arquivo de build), `qa/historias/<CHAVE>.md` (ou, no formato antigo, `qa/historias/<CHAVE>/plano.md`; num lote de componente existente, `qa/diagnosticos/<componente>.md`) para a cobertura de requisitos e o RV-06, o mapa do sistema e o código de produção testado.
 - **Projeto em TestNG** ou com outra organização: aplique as mesmas regras pela tabela de equivalência de `codigo-de-teste-java`. **Não** sugira migrar como correção de um achado. A migração, se fizer sentido, é uma sugestão separada.
 
 ## 2. Ler cada teste com o código que ele testa

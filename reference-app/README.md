@@ -54,12 +54,13 @@ reference-app/
 ├── system-map/           # mapa do domínio + diagramas gerados
 ├── testes-ruins/         # testes com problemas de propósito (para os workflows de revisão)
 ├── e2e-pagamentos/       # E2E do domínio (ADR-0012): jornadas do mapa, fora do check (ver o README dele)
+├── payment-initiation-service-api-test/  # testes do payment-initiation-service em uat (Maven + TestNG), fora do check
 ├── docker/               # Dockerfile genérico e init do PostgreSQL
 ├── scripts/smoke_test.py
 └── docker-compose.yml
 ```
 
-O E2E do domínio está em `e2e-pagamentos/` ([README](e2e-pagamentos/README.md)). Os projetos de integração entre sistemas (`<componente>-api-test`) não existem: dependem de um ambiente uat, que a aplicação de referência não tem.
+O E2E do domínio está em `e2e-pagamentos/` ([README](e2e-pagamentos/README.md)). O `payment-initiation-service-api-test/` é um projeto de integração entre sistemas no formato mais comum nos times (Maven + TestNG, testes escritos antes do framework). Ele não roda aqui: depende de um ambiente uat, que a aplicação de referência não tem. Serve de entrada para o diagnóstico de componente existente (ADR-0020).
 
 ## Ferramentas do framework usadas aqui
 

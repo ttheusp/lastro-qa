@@ -18,7 +18,7 @@ O projeto separado testa o componente **deployado**, com os colaboradores reais:
 No repositório vazio `<componente>-api-test`:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka --perfil projeto-de-teste --componente conta-digital --pacote br.com.exemplo.conta.apitest
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.1.0 --alvos copilot --packs java-spring,rest-api,kafka --perfil projeto-de-teste --componente conta-digital --pacote br.com.exemplo.conta.apitest
 ```
 
 Use em `--componente` o nome do **componente testado**: o projeto vira `conta-digital-api-test`. Os packs são os do componente: eles trazem os padrões de API e de eventos que os testes usam.
@@ -115,12 +115,12 @@ O que o exemplo mostra:
 ```yaml
 include:
   - project: '<grupo>/qa-framework'
-    ref: 'v2.0.0'
+    ref: 'v2.1.0'
     file: '/framework/ci/qa-api-test.gitlab-ci.yml'
 
 variables:
   QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
-  QA_FRAMEWORK_REF: 'v2.0.0'
+  QA_FRAMEWORK_REF: 'v2.1.0'
 ```
 
 E cadastre em *Settings > CI/CD > Variables* do projeto as variáveis do `application-uat.yml` (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS`...), **mascaradas** quando forem sensíveis.

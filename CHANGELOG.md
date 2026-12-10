@@ -2,6 +2,34 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)).
 
+## [2.1.0] - 2026-12-10
+
+Três frentes, todas compatíveis com a 2.0.0 (MINOR): o framework fica independente do kit de teste, ganha uma skill para componentes existentes e a aprovação do plano passa a valer na conversa. Nada é removido do time; a remoção do kit fica para a 3.0.0. Atualização: [07](docs/uso/07-manter-e-atualizar.md#atualizar-da-200-para-a-210).
+
+### Componente existente ([ADR-0020](docs/adr/0020-redistribuicao-de-testes-entre-camadas.md))
+
+- **Skill nova `qa-componente-existente`:** diagnostica um escopo de um componente existente e do seu projeto de uat (`<componente>-api-test`), mede a cobertura por camada, decide a camada de cada teste de uat (descer, dividir, manter, E2E, remover duplicado, a confirmar) e grava o diagnóstico em `qa/diagnosticos/` para aprovação, em lotes.
+- **`QaInventario`** em `.qa/bin`: inventário dos testes por camada que a skill usa. O `QaSync` passa a instalar todo `.java` de `comum/bin`.
+- **RV-06** no checklist de revisão: os testes seguem o plano ou o diagnóstico aprovado, e o teste de uat só sai depois de o substituto estar na branch principal.
+- `qa-automacao` e `qa-refatoracao-testes` aceitam um lote de diagnóstico aprovado como plano.
+- **Núcleo:** coluna "Modelo" na tabela das etapas (nível de modelo recomendado por skill).
+- **qa-bench:** gabarito do tipo `sem_ia` e `entradas` por etapa.
+
+### Aprovação do plano na conversa ([ADR-0022](docs/adr/0022-aprovacao-local-do-plano.md))
+
+- **N-01:** o desenvolvedor aprova o plano na conversa, e o agente grava o bloco `aprovacao` no plano (`modo`, `por`, `data`, `versao`). O MR só do plano deixa de ser obrigatório; quem preferir mantém o modo `mr`.
+- **Gate do plano** (`qa:plano-aprovado`): lê o plano (ou o diagnóstico aprovado) na branch do próprio MR e exige `status: aprovado` com o bloco `aprovacao`. Com `QA_PLANO_NA_BRANCH_DE_DESTINO=sim`, lê na branch de destino, para o time que mantém o MR de plano.
+
+
+### Framework independente do kit ([ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md), etapa 1)
+
+- **Núcleo, skills, exemplos e packs de tecnologia descrevem capacidades**, não a API do kit: infra compartilhada por JVM numa configuração comum, pulo visível sem Docker, leitor de eventos do projeto, prova de ausência com janela. As regras têm a mesma força.
+- **Pack opcional `qa-kit`** (`padroes.md`, `diagnostico.md`): a forma de cada capacidade com o kit (`@UsesInfra`, `EventStreamTestSupport`, `FalhaDeRede`, `mutacaoAlterada`) e o diagnóstico das falhas dele. Instale-o só se o build do projeto usa o kit.
+- **`qa-automacao`** passa a anotar, em `qa/contexto.md`, a linha "Suporte de teste", tirada do arquivo de build, e segue o pack desse suporte. O `kit/README.md` saiu das referências dela.
+- **`QaBuild`** falha se a API do kit aparecer fora do pack `qa-kit` (regra D2).
+- **qa-bench:** o campo `packs_adicionais` do cenário instala packs além dos do manifesto da referência. Há três cenários novos, `automacao-PAG-102*.yaml`, com os braços da validação.
+- O kit, o `build-logic`, os perfis e o `--sem-kit` continuam nesta versão. A remoção fica para a 3.0.0 (etapa 3).
+
 ## [2.0.0] - 2026-12-05
 
 Revisão depois do primeiro uso num componente real. O objetivo é gastar menos créditos, gerar menos arquivos no repositório do time e produzir código de teste mais enxuto, **sem perder cobertura**. A versão é major porque há skills removidas, o plano mudou de caminho e o `kit-evidence` saiu da distribuição. Veja "Migração" abaixo.

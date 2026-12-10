@@ -11,8 +11,7 @@ O cenário é o exemplo da seção 4 do briefing: o cliente cancela pela API e a
 **Bom:**
 
 ```java
-@IntegrationTest
-@UsesInfra({POSTGRESQL, KAFKA})
+@TesteIntegrado
 @Tag("PAG-104")
 class CancelamentoVersusLiquidacaoTest {
 
@@ -23,7 +22,7 @@ class CancelamentoVersusLiquidacaoTest {
 
         // quando
         api.cancel(pagamento.id());
-        events.publish("settlement.result.v1", pagamento.id(), liquidado(pagamento.id()), headers(novoEventId()));
+        eventos.publicar("settlement.result.v1", pagamento.id(), liquidado(pagamento.id()), headers(novoEventId()));
 
         // então: o evento foi consumido e o estado não regrediu
         await().atMost(Duration.ofSeconds(10))
@@ -71,17 +70,18 @@ void deveAplicarLiquidacaoUmaUnicaVezQuandoEventoDuplicado() {
     var pagamento = fixtures.pagamentoPendente();
     var eventId = novoEventId();
 
-    events.publish("settlement.result.v1", pagamento.id(), liquidado(pagamento.id()), headers(eventId));
-    events.publish("settlement.result.v1", pagamento.id(), liquidado(pagamento.id()), headers(eventId));   // reentrega
+    eventos.publicar("settlement.result.v1", pagamento.id(), liquidado(pagamento.id()), headers(eventId));
+    eventos.publicar("settlement.result.v1", pagamento.id(), liquidado(pagamento.id()), headers(eventId));   // reentrega
 
-    events.awaitOne("payments.status-changed.v1", e -> e.key().equals(pagamento.id()), Duration.ofSeconds(10));
-    events.assertNone("payments.status-changed.v1",
-                      e -> e.key().equals(pagamento.id()) && !e.isFirstFor(pagamento.id()),
-                      Duration.ofSeconds(2));   // nenhuma segunda publicação
+    var doPagamento = doPagamento(pagamento.id());
+    eventos.esperarUm("payments.status-changed.v1", doPagamento, Duration.ofSeconds(10));
+    // janela: 2x o p99 do consumidor local; a reentrega não pode gerar uma segunda publicação
+    await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(3))
+           .untilAsserted(() -> assertThat(eventos.recebidos("payments.status-changed.v1", doPagamento)).hasSize(1));
 }
 ```
 
-`isFirstFor` é um helper de exemplo. A API final da porta sai na Fase 3.
+Esperar **dois** eventos e conferir que só veio um não prova nada: a duplicata pode chegar depois da espera. A janela com `during` é que prova a ausência (T-16).
 
 ## Fora de ordem (RS-05)
 
@@ -90,8 +90,8 @@ void deveAplicarLiquidacaoUmaUnicaVezQuandoEventoDuplicado() {
 void naoDeveRegredirQuandoEventoAntigoChegaDepoisDoNovo() {
     var pagamento = fixtures.pagamentoPendente();
 
-    events.publish("settlement.result.v1", pagamento.id(), liquidado(pagamento.id(), seq(2)), headers(novoEventId()));
-    events.publish("settlement.result.v1", pagamento.id(), emProcessamento(pagamento.id(), seq(1)), headers(novoEventId()));
+    eventos.publicar("settlement.result.v1", pagamento.id(), liquidado(pagamento.id(), seq(2)), headers(novoEventId()));
+    eventos.publicar("settlement.result.v1", pagamento.id(), emProcessamento(pagamento.id(), seq(1)), headers(novoEventId()));
 
     await().untilAsserted(() -> assertThat(statusDe(pagamento)).isEqualTo(SETTLED));
     // e continua SETTLED depois do processamento do evento antigo

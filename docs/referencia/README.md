@@ -2,7 +2,7 @@
 
 Tudo o que o framework oferece, peça por peça: como funciona, os riscos e o arquivo-fonte. Para **usar** o framework, comece pelo [guia rápido](../uso/00-guia-rapido.md) e pelos [guias de uso](../uso/README.md). Esta referência é para quem precisa saber o que acontece por dentro: o mantenedor, o QA que revisa o framework e o dev que quer entender um gate que falhou.
 
-Versão descrita: **2.0.0**. Em caso de dúvida, vale o código-fonte citado em cada página.
+Versão descrita: **2.1.0**. Em caso de dúvida, vale o código-fonte citado em cada página.
 
 | Página | O que cobre |
 |---|---|
@@ -29,6 +29,8 @@ Versão descrita: **2.0.0**. Em caso de dúvida, vale o código-fonte citado em 
 | `qa/historias/<CHAVE>.md`, `qa/contexto.md` | Gravados pela `qa-planejar` | [Skills](skills.md#qa-planejar) |
 | `.qa/system-map/component.yaml` | Gravado pela `qa-mapa-sistema` | [docs/03](../03-mapa-do-sistema.md) |
 | `include` no `.gitlab-ci.yml` | `framework/ci/` | [CI](ci.md) |
+
+**Para manter e evoluir o código** (kit, build-logic, lint, contratos): o que cada peça resolve, como funciona por dentro, dívidas e suporte estão em [docs/qa-kit/](../qa-kit/README.md). O [ADR-0021](../adr/0021-kit-de-qualidade-separado.md) propõe levar esse código para um projeto separado.
 
 Tudo o que vai para o time passa pelo `dist/`, gerado pelo [QaBuild](ferramentas.md#qabuild). As decisões estão nos [ADRs](../adr/README.md).
 

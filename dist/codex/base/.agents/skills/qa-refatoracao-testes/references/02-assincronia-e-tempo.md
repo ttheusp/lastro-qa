@@ -5,7 +5,7 @@
 **Ruim:** lento quando o sistema é rápido e flaky quando ele é lento.
 
 ```java
-events.publish("settlement.result.v1", paymentId, liquidado(paymentId));
+eventos.publicar("settlement.result.v1", paymentId, liquidado(paymentId));
 Thread.sleep(5000);
 assertThat(repository.findById(paymentId).orElseThrow().getStatus()).isEqualTo(SETTLED);
 ```
@@ -13,7 +13,7 @@ assertThat(repository.findById(paymentId).orElseThrow().getStatus()).isEqualTo(S
 **Bom:** espera **até** a condição, com um limite explícito.
 
 ```java
-events.publish("settlement.result.v1", paymentId, liquidado(paymentId), headers(eventId));
+eventos.publicar("settlement.result.v1", paymentId, liquidado(paymentId), headers(eventId));
 
 await().atMost(Duration.ofSeconds(10))
        .untilAsserted(() -> assertThat(repository.findById(paymentId))
@@ -29,14 +29,18 @@ Thread.sleep(3000);
 assertThat(consumer.received()).isEmpty();
 ```
 
-**Bom:** usa uma janela explícita e justificada.
+**Bom:** confirma antes que o processamento aconteceu e usa uma janela explícita e justificada.
 
 ```java
+await().atMost(Duration.ofSeconds(10))
+       .untilAsserted(() -> assertThat(consumerOffsets.processados("settlement.result.v1")).contains(paymentId));   // o evento foi consumido
+
 // janela: 2x o tempo de processamento p99 do consumidor no ambiente local (~1 s)
-events.assertNone("payments.status-changed.v1",
-                  e -> e.key().equals(paymentId),
-                  Duration.ofSeconds(2));
+await().during(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(3))
+       .untilAsserted(() -> assertThat(eventos.recebidos("payments.status-changed.v1", doPagamento(paymentId))).isEmpty());
 ```
+
+`eventos`, `doPagamento` e `consumerOffsets` estão explicados no README dos exemplos.
 
 ## Relógio (T-15)
 

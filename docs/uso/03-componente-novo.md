@@ -8,7 +8,7 @@
 2. Na raiz dele:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente conta-digital --pacote br.com.exemplo.conta
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 2.1.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente conta-digital --pacote br.com.exemplo.conta
 ```
 
 | Opção | Regra |

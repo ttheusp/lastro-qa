@@ -7,13 +7,14 @@ As ferramentas de linha de comando do framework. Todas são Java 21, sem servido
 | [QaSync](#qasync) | Instala, atualiza e confere o framework num repositório | Máquina do dev e job `qa-framework:check` | `tools/qa-sync/QaSync.java` |
 | [QaBuild](#qabuild) | Gera o `dist/` a partir de `framework/` e `adapters/` | Mantenedor e CI do framework | `tools/qa-build/QaBuild.java` |
 | [test-lint](#test-lint) | Proibições do código de teste que uma ferramenta enxerga (QL) | Job `qa:lint-testes` e máquina do dev | `tools/test-lint/` |
+| [QaInventario](#qainventario) | Inventário dos testes de um componente e do seu projeto de uat, e triagem do passivo, sem IA | Máquina do dev, antes da `qa-componente-existente` | `tools/qa-inventario/QaInventario.java` |
 | [`tools/evidence` (gate-plano)](#toolsevidence-gate-plano) | Teste de história só com plano aprovado | Job `qa:plano-aprovado` | `tools/evidence/` |
 | [contracts](#contracts) | Exemplos dos JSON Schemas e compatibilidade com a última tag | Jobs `qa:contratos` e `qa:compat-contratos` | `tools/contracts/` |
 | [system-map](#system-map) | Valida, desenha e extrai o mapa do sistema | Job `qa:mapa-sistema` e skill `qa-mapa-sistema` | `tools/system-map/` |
 | [QaGuard](#qaguard) | Hook que bloqueia espera fixa no teste antes de o agente gravar | Agente (extra `hooks`) | `framework/extras/hooks/QaGuard.java` |
 | [qa-bench](#qa-bench) | Bateria de validação das skills contra o gabarito | Mantenedor | `tools/qa-bench/` |
 
-**Como rodar as que ficam em `tools/` (todas menos QaSync, QaBuild e QaGuard):** pelo Gradle do próprio framework, com caminhos **absolutos**. O `run` executa na raiz do repositório do framework (`workingDir = rootDir.parentFile` em cada `build.gradle.kts`), então caminho relativo aponta para o lugar errado.
+**Como rodar as que ficam em `tools/` (todas menos QaSync, QaBuild, QaInventario e QaGuard):** pelo Gradle do próprio framework, com caminhos **absolutos**. O `run` executa na raiz do repositório do framework (`workingDir = rootDir.parentFile` em cada `build.gradle.kts`), então caminho relativo aponta para o lugar errado.
 
 ```powershell
 # Na raiz do repositório do framework
@@ -27,7 +28,7 @@ O CI faz o mesmo: clona o framework na tag de `QA_FRAMEWORK_REF` e chama `$QA_FR
 **Comando** (na raiz do repositório do time; a cópia instalada fica em `.qa/bin/QaSync.java`):
 
 ```text
-java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 2.0.0 [--alvos copilot,claude,codex] [--packs java-spring,...]
+java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 2.1.0 [--alvos copilot,claude,codex] [--packs java-spring,...]
                                 [--fonte-interna <url | pasta> --versao-interna X.Y.Z] [--extras agentes,hooks]
                                 [--sem-kit] [--forcar] [--copilot-instrucoes agents-md|copilot-instructions]
                                 [--perfil api|projeto-de-teste --componente nome-em-kebab --pacote br.com.x]
@@ -129,6 +130,42 @@ java tools/qa-build/QaBuild.java --verificar  # falha se dist/ estiver desatuali
 
 **Fonte:** `tools/test-lint/src/main/java/qa/framework/tools/testlint/TestLint.java` (regras, no Javadoc da classe) e `TestLintCli.java`.
 
+## QaInventario
+
+**Comando** (na raiz do componente; nos times, a ferramenta fica em `.qa/bin/`):
+
+```text
+java .qa/bin/QaInventario.java <componente> [--uat <projeto-de-uat>] [--saida qa/diagnosticos/inventario.md]
+java .qa/bin/QaInventario.java triagem <pasta>... [--saida triagem.md]
+```
+
+**O que faz** ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)): a leitura mecânica que a `qa-componente-existente` usaria créditos para fazer. Sem IA e sem dependências.
+
+| Modo | Saída |
+|---|---|
+| Inventário | Projetos (build Maven ou Gradle, JUnit 5, JUnit 4 ou TestNG), testes por camada, cada teste de uat (o que dispara, `groups` ou `@Tag`, se está desligado, asserções, sinais, descrição), os testes do componente por classe e os pontos de entrada do componente com os testes que os citam |
+| Triagem | Uma linha por componente das pastas: testes por camada, testes de uat, proporção em uat, uat desligados e uat com espera fixa. Uma pasta `<nome>-api-test` ou `<nome>-bff-test` se junta ao componente `<nome>` |
+
+Sem `--uat`, procura uma pasta irmã `<componente>-api-test` ou `<componente>-bff-test`.
+
+**Como funciona:**
+
+- Lê os `.java` sob `src/<source set>/java/` (fora de `build/`, `target/`, `.gradle/` e `.qa/`) e tira os comentários antes de procurar, preservando strings e text blocks.
+- **Camada:** tudo no projeto de uat é `uat`. No componente, pelo source set (`integrationTest`, `functionalTest`, `contractTest`); em `src/test`, com Spring, Testcontainers ou chamada HTTP, vira `integrado?` ou `funcional?`; sem isso, `unitário`. `testFixtures` fica de fora.
+- **Testes:** `@Test`, `@ParameterizedTest`, `@RepeatedTest`, `@TestFactory`, `@TestTemplate` e o `@Test` de classe do TestNG (métodos públicos).
+- **O que o teste dispara:** chamadas `get/post/put/patch/delete("/caminho")` (e por constante `static final String`; concatenação aparece como `/caminho…`) e literais de tópico em linhas de Kafka, envio ou espera. Os métodos auxiliares que o teste chama, até dois níveis e achados pelo nome, contam para o teste.
+- **Sinais:** espera fixa, dependência entre testes, ordem, ID literal (UUID, ID numérico atribuído, número no caminho), sem asserção, só status, asserção que sempre passa, parametrizado e retry.
+- **Pontos de entrada:** `@*Mapping` (com o prefixo do `@RequestMapping` da classe) e `@KafkaListener(topics = …)`. Um ponto sem teste que cite o caminho ou o tópico aparece como **nenhum**.
+
+**Riscos:**
+
+- Detecção por padrão de texto, sem compilar. O que ela não reconhece fica com `?` ou "não detectado", e a skill confere no código.
+- **Falso "nenhum":** um teste unitário que chama a classe direto, ou uma URL montada fora do padrão (`String.format`, builder de URI), não cita o caminho. A saída avisa para conferir antes de tratar como lacuna.
+- Métodos auxiliares com o mesmo nome em classes diferentes se misturam na expansão.
+- Tópico vindo de propriedade (`${...}`) é comparado só pelo último segmento da chave.
+
+**Fonte:** `tools/qa-inventario/QaInventario.java`; testes em `tools/qa-inventario/src/test/java/QaInventarioTest.java`.
+
 ## `tools/evidence` (gate-plano)
 
 **Comando:**
@@ -137,21 +174,24 @@ java tools/qa-build/QaBuild.java --verificar  # falha se dist/ estiver desatuali
 :evidence:run --args="gate-plano --historias <pasta qa/historias> [--ref origin/main] caminho..."
 ```
 
-**O que faz:** garante a N-01 no CI. Um teste ligado à história `X` só entra se o plano de `X` existir com `status: aprovado`. Com `--ref`, o plano é lido na branch de destino do MR, ou seja, o MR de plano já foi aceito ([ADR-0015](../adr/0015-artefatos-de-qa-e-aprovacao-do-plano.md), revisto no [ADR-0018](../adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md)).
+**O que faz:** garante a N-01 no CI. Um teste ligado à história `X` só entra se o plano de `X` existir com `status: aprovado` e com a aprovação registrada ([ADR-0022](../adr/0022-aprovacao-local-do-plano.md)). Sem `--ref` (o padrão do job), o plano é lido na branch do próprio MR, onde ele vai junto com os testes. Com `--ref`, é lido na branch de destino, para o time que mantém o MR de plano ([ADR-0015](../adr/0015-artefatos-de-qa-e-aprovacao-do-plano.md)).
 
 **Como funciona:**
 
 - Lê os `.java` dos caminhos (sob `/src/`, fora de `src/main/` e de `build/`).
 - Liga o teste à história por `@Tag("X")` (T-19) ou, nos testes antigos, `@QaEvidence(historia = "X")`. **Só conta tag que é uma chave inteira**, no formato `[A-Z][A-Z0-9]+-<número>` (`PAG-101`). `defeito-PAG-9`, `quarentena` e a chave de caso do Zephyr (`PAG-T12`) não contam.
-- Procura o plano em `qa/historias/X.md` e depois em `qa/historias/X/plano.md` (formato da 1.0.0). Com `--ref`, lê pelo `git show <ref>:./<caminho>`.
-- Lê o `status:` do frontmatter (entre os `---` do começo do arquivo). Só `aprovado` passa.
+- Procura o plano em `qa/historias/X.md`, depois em `qa/historias/X/plano.md` (formato da 1.0.0) e, por fim, num diagnóstico de componente existente (`qa/diagnosticos/*.md`, pasta irmã de `qa/historias`, exceto `inventario.md`) que liste `X` em `historias:` ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). Com `--ref`, lê pelo `git show <ref>:./<caminho>`.
+- Lê o frontmatter (entre os `---` do começo do arquivo). Só `status: aprovado` passa e, se o arquivo tiver o bloco `aprovacao`:
+  - `aprovacao.modo` vazio falha (a aprovação não foi registrada);
+  - `modo: local` exige `aprovacao.por` e `aprovacao.data`, e `aprovacao.versao` igual a `versao`. Plano que mudou depois de aprovado falha com "aprove de novo".
+  - Plano sem o bloco `aprovacao` (formato da 2.0.0) passa só com o `status`.
 - No CI, o job passa só os `.java` **adicionados ou alterados** no MR (`git diff --diff-filter=AM` contra `CI_MERGE_REQUEST_DIFF_BASE_SHA`).
 
 **Riscos:**
 
 - **Falso positivo:** qualquer `@Tag` no formato de chave conta como história. Uma tag `ABC-123` que não é história (por exemplo, a chave de um defeito ou de outro sistema) exige um plano que não existe. Use o prefixo `defeito-` para defeitos.
 - **Falso negativo:** tag montada por constante (`@Tag(Historias.PAG_101)`) não casa com a expressão e passa sem conferir. Teste removido ou só renomeado (filtro `AM`) também não é conferido.
-- A mensagem de erro ainda cita só o caminho antigo (`não existe qa/historias/X/plano.md`) e a última linha fala em "histórias citadas em `@QaEvidence`", embora o gate aceite os dois formatos e a `@Tag`.
+- **O gate não sabe quem aprovou de fato:** ele confere que a aprovação foi registrada no arquivo, não que a pessoa disse "aprovo". A garantia é a regra do núcleo (N-01) e a revisão do MR, onde o plano aparece junto com o código.
 - O job depende do histórico do MR no clone: com `GIT_DEPTH` raso demais, o `git diff` contra a base pode falhar.
 
 **Em espera:** os comandos `check` (valida `evidence.json` com as regras EV) e `matrix` (matriz plano × evidências) continuam no código, mas não são usados por nenhum template nem skill ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). O schema padrão do `check` é `framework/em-espera/schemas/evidence.schema.json`.
@@ -199,7 +239,7 @@ Regras do `compat` ([ADR-0008](../adr/0008-testes-de-contrato.md), item 5):
 
 - `ultima-tag` é a tag mais próxima no histórico do commit, não a última criada no projeto. Com tags de outra natureza (por exemplo, de release do serviço e de contrato no mesmo repositório), a comparação pode usar uma referência inesperada.
 - Sem histórico completo no clone, não há tag: o job do CI usa `GIT_DEPTH: "0"` por isso.
-- `oneOf`/`anyOf`/`allOf` não são comparados ramo a ramo (CC-08 pede revisão manual).
+- `oneOf`/`anyOf`/`allOf` com o mesmo número de ramos são comparados pela posição (reordenar os ramos gera achados falsos). Com número diferente, só o CC-08, para revisão manual.
 
 **Fonte:** `tools/contracts/src/main/java/qa/framework/tools/contracts/ContractCheckCli.java`, `ContractCompat.java` (regras no Javadoc) e `ContractCompatCli.java`.
 
@@ -284,9 +324,9 @@ Ferramenta do mantenedor, não vai para os times.
 | `gerar` | Regrava cada Markdown do gabarito a partir do YAML (padrão `benchmark/gabarito`) |
 | `verificar` | Schema, consistência e Markdown em dia com o YAML |
 | `pistas` | Procura no `framework/` trechos do gabarito (respostas vazadas). ERRO barra; o domínio da aplicação de referência aparece como AVISO |
-| `executar` | Roda a bateria de um cenário (`benchmark/cenarios/planejamento-PAG-101.yaml`, `-102`, `-105`) com o Claude Code em modo headless, `N` vezes, em cópias isoladas |
+| `executar` | Roda a bateria de um cenário (`benchmark/cenarios/*.yaml`) com o Claude Code em modo headless, `N` vezes, em cópias isoladas |
 
-**Como funciona:** o `executar` roda a checagem de pistas antes e **recusa** se houver ERRO (salvo `--aceitar-pistas`, só para teste). O executável vem de `--claude` ou de `QA_BATERIA_CLAUDE_EXE`; o token, de `CLAUDE_CODE_OAUTH_TOKEN`. `--preparar-so` só cria e confere as cópias, sem gastar cota. O modelo padrão está no código (`QaBenchCli.java`).
+**Como funciona:** o `executar` roda a checagem de pistas antes e **recusa** se houver ERRO (salvo `--aceitar-pistas`, só para teste). O executável vem de `--claude` ou de `QA_BATERIA_CLAUDE_EXE`; o token, de `CLAUDE_CODE_OAUTH_TOKEN`. `--preparar-so` só cria e confere as cópias, sem gastar cota. No cenário, `sem_ia` lista ferramentas de arquivo único que rodam na cópia antes do agente (ex.: o QaInventario) e entram no commit base; `entradas` numa etapa copia arquivos do repositório para a cópia só antes dela (ex.: as respostas simuladas do desenvolvedor, que a etapa anterior não pode ver). O modelo padrão está no código (`QaBenchCli.java`).
 
 **Riscos:** cada execução gasta cota do Claude Code. Resultado com `--aceitar-pistas` pode estar contaminado (fica registrado no manifesto da execução).
 

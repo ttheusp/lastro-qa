@@ -3,6 +3,9 @@
 //   java tools/qa-build/QaBuild.java              # gera dist/ a partir de framework/ e adapters/
 //   java tools/qa-build/QaBuild.java --verificar  # CI do framework: falha se dist/ estiver desatualizado
 //
+// As duas formas falham se a API do qa-kit aparecer fora do pack qa-kit (regra D2 do ADR-0021): o núcleo, as
+// skills, o conhecimento e os outros packs descrevem capacidades, não a API de uma biblioteca opcional.
+//
 // framework/ é a única pasta editada por humanos. dist/ é gerado, versionado e copiado pelo QaSync para os
 // repositórios dos times. Estrutura gerada:
 //
@@ -12,6 +15,7 @@
 //   dist/comum/packs/<pack>.properties         dependências do pack (requer=)
 //   dist/comum/kit/...                         kit como fonte (vai para .qa/kit)
 //   dist/comum/bin/QaSync.java                 a própria CLI (vai para .qa/bin)
+//   dist/comum/bin/QaInventario.java           inventário de testes sem IA (vai para .qa/bin, ADR-0020)
 //   dist/<alvo>/adaptador.properties           o que o sync precisa saber do alvo (pasta de skills etc.)
 //   dist/<alvo>/base/<caminho no repo>         regras do núcleo e skills
 //   dist/<alvo>/packs/<pack>/<caminho no repo> regras do pack e referências do pack dentro das skills
@@ -39,6 +43,13 @@ public class QaBuild {
 
     static final String BEGIN_PACKS = "<!-- qa-framework:referencias-de-packs -->";
     static final List<String> BINARY = List.of(".jar", ".png", ".jpg");
+    /** ADR-0021, D2: símbolos da API do qa-kit que só o pack qa-kit pode citar. */
+    static final Pattern KIT_API = Pattern.compile("@UsesInfra\\b|@IntegrationTest\\b|@FunctionalTest\\b|@RequiresDocker\\b"
+            + "|\\bFalhaDeRede\\b|\\b\\w*EventStreamTestSupport\\b|\\bawaitOne\\b|\\bawaitAll\\b|\\bassertNone\\b|\\bInfraMode\\b"
+            + "|qa\\.kit\\.|qa\\.framework\\.kit|\\bmutacaoAlterada\\b|qa\\.infra\\.mode|@QaEvidence\\b|\\bEvidenceRecorder\\b");
+    /** Pastas de framework/ onde vale a D2. O kit, o build-logic, os perfis e o CI saem do repositório na etapa 3. */
+    static final List<String> NEUTRAL_DIRS = List.of("nucleo", "skills", "conhecimento", "packs");
+    static final String KIT_PACK = "packs/qa-kit/";
 
     final Path repo;
     final Path framework;
@@ -86,11 +97,35 @@ public class QaBuild {
     // ------------------------------------------------------------------ renderização
 
     void render() throws IOException {
+        List<String> kitApi = kitApiOutsidePack(framework);
+        if (!kitApi.isEmpty()) {
+            throw new IllegalStateException("A API do qa-kit só pode aparecer em framework/" + KIT_PACK
+                    + " (ADR-0021, D2). Descreva a capacidade, não a anotação:\n  " + String.join("\n  ", kitApi));
+        }
         out.put("VERSAO", version + "\n");
         renderCommon();
         for (String target : targets()) {
             renderTarget(target, yamlFlat(read(repo.resolve("adapters").resolve(target).resolve("mapping.yaml"))));
         }
+    }
+
+    /** "caminho:linha: símbolo" de cada citação da API do qa-kit fora do pack qa-kit (D2). */
+    static List<String> kitApiOutsidePack(Path framework) throws IOException {
+        List<String> found = new ArrayList<>();
+        for (String dir : NEUTRAL_DIRS) {
+            Path base = framework.resolve(dir);
+            if (!Files.isDirectory(base)) continue;
+            for (Path file : walkAll(base)) {
+                String rel = framework.relativize(file).toString().replace('\\', '/');
+                if (rel.startsWith(KIT_PACK) || BINARY.stream().anyMatch(rel::endsWith)) continue;
+                String[] lines = read(file).split("\n", -1);
+                for (int i = 0; i < lines.length; i++) {
+                    Matcher m = KIT_API.matcher(lines[i]);
+                    while (m.find()) found.add(rel + ":" + (i + 1) + ": " + m.group());
+                }
+            }
+        }
+        return found;
     }
 
     List<String> targets() throws IOException {
@@ -138,6 +173,10 @@ public class QaBuild {
         Path sync = repo.resolve("tools/qa-sync/QaSync.java");
         if (Files.exists(sync)) {
             out.put("comum/bin/QaSync.java", read(sync));
+        }
+        Path inventario = repo.resolve("tools/qa-inventario/QaInventario.java");
+        if (Files.exists(inventario)) {
+            out.put("comum/bin/QaInventario.java", read(inventario)); // ADR-0020: vai para .qa/bin com a CLI
         }
     }
 

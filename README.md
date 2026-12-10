@@ -29,9 +29,9 @@ Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserçã
 Precisa de JDK 21 e Git. A CLI `QaSync` é um único arquivo Java, sem dependências.
 
 ```bash
-git clone -c core.longpaths=true --depth 1 --branch v2.0.0 https://github.com/ttheusp/lastro-qa.git lastro-qa
+git clone -c core.longpaths=true --depth 1 --branch v2.1.0 https://github.com/ttheusp/lastro-qa.git lastro-qa
 cd meu-componente
-java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 2.0.0 \
+java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 2.1.0 \
      --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
@@ -81,7 +81,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 **Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (`kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
 
-## Situação (versão 2.0.0)
+## Situação (versão 2.1.0)
 
 | Agente | Formato gerado | Situação |
 |---|---|---|

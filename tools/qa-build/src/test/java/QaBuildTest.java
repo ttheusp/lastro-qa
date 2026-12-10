@@ -63,6 +63,28 @@ class QaBuildTest {
     }
 
     @Test
+    void apiDoKitSoApareceNoPackQaKit(@TempDir Path tmp) throws Exception {
+        Path fw = tmp.resolve("framework");
+        Files.createDirectories(fw.resolve("nucleo"));
+        Files.createDirectories(fw.resolve("packs/qa-kit"));
+        Files.createDirectories(fw.resolve("packs/kafka"));
+        Files.createDirectories(fw.resolve("kit"));
+        Files.writeString(fw.resolve("nucleo/nucleo.md"), "linha neutra\nUse @UsesInfra(POSTGRESQL) e events.awaitOne(...)\nnew KafkaEventStreamTestSupport(bootstrap)\n");
+        Files.writeString(fw.resolve("packs/kafka/padroes.md"), "@IntegrationTestBase não é a API; CotacaoIntegrationTest também não\n");
+        Files.writeString(fw.resolve("packs/qa-kit/padroes.md"), "@UsesInfra é permitido aqui\n");
+        Files.writeString(fw.resolve("kit/README.md"), "@UsesInfra fica no kit\n");
+
+        assertThat(QaBuild.kitApiOutsidePack(fw))
+                .containsExactly("nucleo/nucleo.md:2: @UsesInfra", "nucleo/nucleo.md:2: awaitOne",
+                        "nucleo/nucleo.md:3: KafkaEventStreamTestSupport");
+    }
+
+    @Test
+    void frameworkVersionadoNaoCitaAApiDoKitForaDoPack() throws Exception {
+        assertThat(QaBuild.kitApiOutsidePack(REPO.resolve("framework"))).isEmpty();
+    }
+
+    @Test
     void kitVaiSemSaidasDeBuild() throws Exception {
         QaBuild build = new QaBuild(REPO);
         build.render();

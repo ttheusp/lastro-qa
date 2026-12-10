@@ -10,7 +10,7 @@
     "versao": { "const": 1 },
     "tipo": {
       "description": "Família do gabarito; define as colunas do Markdown gerado e os campos obrigatórios dos itens.",
-      "enum": ["analise", "revisao-suite", "bugs"]
+      "enum": ["analise", "revisao-suite", "bugs", "componente-existente"]
     },
     "gera": {
       "description": "Nome do Markdown gerado, na mesma pasta.",
@@ -59,10 +59,14 @@
     {
       "if": { "properties": { "tipo": { "const": "revisao-suite" } } },
       "then": { "properties": { "itens": { "items": { "$ref": "#/$defs/itemRevisao" } } } }
+    },
+    {
+      "if": { "properties": { "tipo": { "const": "componente-existente" } } },
+      "then": { "properties": { "itens": { "items": { "$ref": "#/$defs/itemComponente" } } } }
     }
   ],
   "$defs": {
-    "id": { "type": "string", "pattern": "^([A-F][0-9]{1,2}|TR-[A-Z]{3,4}-[0-9]{2}|BUG-[0-9]{2}|REAL-[0-9]{2}|RD-[0-9]{2})$" },
+    "id": { "type": "string", "pattern": "^([A-F][0-9]{1,2}|TR-[A-Z]{3,4}-[0-9]{2}|BUG-[0-9]{2}|REAL-[0-9]{2}|RD-[0-9]{2}|CE-[0-9]{2})$" },
     "item": {
       "type": "object",
       "additionalProperties": false,
@@ -74,7 +78,8 @@
           "enum": [
             "ambiguidade", "lacuna", "risco", "risco-sistemico", "rnf", "ca-faltando", "performance",
             "teste-ruim", "ausencia", "camada",
-            "bug-plantado", "defeito-real", "risco-de-desenho"
+            "bug-plantado", "defeito-real", "risco-de-desenho",
+            "decisao", "zephyr", "resposta-dev"
           ]
         },
         "severidade": { "enum": ["critico", "importante", "desejavel"] },
@@ -135,6 +140,21 @@
           "uniqueItems": true,
           "items": { "type": "string" }
         },
+        "decisao_aceita": {
+          "description": "Só em tipo componente-existente: decisões aceitas para o teste de uat (qa-componente-existente, seção 5).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^(manter|manter\\+corrigir|dividir|e2e|a-confirmar|remover:duplicado|descer:(unitario|integrado|funcional|contrato))$" }
+        },
+        "zephyr": {
+          "description": "Só em tipo componente-existente: o destino esperado do caso no Zephyr.",
+          "type": "string"
+        },
+        "prova": {
+          "description": "Só em tipo componente-existente: onde está a evidência que sustenta a decisão (arquivo, teste, configuração).",
+          "type": "string"
+        },
         "componente": { "type": "string" },
         "onde": { "type": "string" },
         "regra_risco": { "type": "string" },
@@ -148,6 +168,14 @@
       "properties": {
         "categoria": { "enum": ["ambiguidade", "lacuna", "risco", "risco-sistemico", "rnf", "ca-faltando", "performance"] }
       }
+    },
+    "itemComponente": {
+      "required": ["cenario", "etapa", "severidade", "juiz"],
+      "properties": {
+        "categoria": { "enum": ["decisao", "lacuna", "risco-sistemico", "zephyr", "resposta-dev"] }
+      },
+      "if": { "properties": { "categoria": { "const": "decisao" } } },
+      "then": { "required": ["teste", "decisao_aceita", "zephyr"] }
     },
     "itemRevisao": {
       "required": ["cenario", "etapa", "severidade", "juiz", "classe", "teste"],

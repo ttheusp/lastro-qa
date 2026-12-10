@@ -22,7 +22,7 @@ Três etapas, **cada uma numa conversa nova**. Use `PAG-123` como exemplo; troqu
 
 ```mermaid
 flowchart LR
-  P["1. Planejar<br/>/qa-planejar"] --> MR["MR de plano<br/>aprovação humana"]
+  P["1. Planejar<br/>/qa-planejar"] --> MR["Aprovação do plano<br/>na conversa"]
   MR --> A["2. Automatizar<br/>/qa-automacao<br/>uma camada por conversa"]
   A --> R["3. Revisar<br/>/qa-revisao-suite"]
   R --> CR["Code review<br/>humano"]
@@ -60,7 +60,7 @@ Respostas do refinamento: P-1: sim, o valor igual ao limite é aceito. P-3: o pr
 
 A skill troca os "a confirmar (P-n)" pelos resultados e leva a regra confirmada para o `qa/contexto.md`.
 
-**Aprovação:** abra o MR de plano (`QA: plano PAG-123`) com o arquivo da história e o `qa/contexto.md`. Alguém que não é o autor aprova, você muda o `status` para `aprovado` e faz o merge. Passo a passo no [06](06-ciclo-da-historia.md#o-mr-de-plano-a1-e-a2).
+**Aprovação:** leia o arquivo da história e responda "aprovo" na conversa. O agente grava `status: aprovado`, quem aprovou, a data e a versão. O plano vai no mesmo MR dos testes. Passo a passo no [06](06-ciclo-da-historia.md#a-aprovação-do-plano-a1-e-a2).
 
 ### 2. Automatizar, uma camada por conversa
 
@@ -190,7 +190,7 @@ Planeje os testes da PAG-123 seguindo .github/skills/qa-planejar/SKILL.md.
 Não. Sem Docker, os testes integrados e funcionais usam a infra embarcada (PostgreSQL e Kafka). No CI, sempre Testcontainers ([05](05-testes-locais.md)).
 
 **O agente pode escrever teste antes da aprovação do plano?**
-Não (N-01). Se ele tentar, responda "siga o qa-framework: N-01". O CI também barra: o `qa:plano-aprovado` recusa teste com `@Tag("PAG-123")` sem o plano aprovado na branch de destino.
+Não (N-01). Se ele tentar, responda "siga o qa-framework: N-01". O CI também barra: o `qa:plano-aprovado` recusa teste com `@Tag("PAG-123")` sem o plano aprovado (com quem aprovou, a data e a versão) na branch do MR.
 
 **E se a história for pequena?**
 Planeje do mesmo jeito. O arquivo sai curto e a aprovação é rápida.

@@ -16,7 +16,9 @@ import java.util.List;
  *                                                                   matriz de rastreabilidade plano × evidências
  * gate-plano --historias qa/historias [--ref origin/main] caminho...
  *                                                                   testes com @Tag("X") ou @QaEvidence(historia = X) exigem
- *                                                                   qa/historias/X.md (ou X/plano.md) aprovado (ADR-0015, ADR-0018)
+ *                                                                   qa/historias/X.md (ou X/plano.md), ou um qa/diagnosticos/*.md
+ *                                                                   que liste X, aprovado (ADR-0018, ADR-0020, ADR-0022).
+ *                                                                   Sem --ref, lê o checkout atual (a branch do MR)
  * </pre>
  * Os caminhos podem ser diretórios (busca recursiva por evidence.json), como build/qa-evidences.
  */
@@ -94,13 +96,15 @@ public final class EvidenceCli {
         int blocked = 0;
         for (var r : results) {
             if (r.approved()) {
-                System.out.println("ok      " + r.story() + ": plano aprovado " + where);
+                System.out.println("ok      " + r.story() + ": plano aprovado (qa/" + r.plan() + ") " + where);
             } else {
                 blocked++;
-                String why = r.status() == null ? "não existe qa/historias/" + r.story() + ".md (nem " + r.story() + "/plano.md)"
-                        : "o plano está com status '" + r.status() + "', não 'aprovado'";
+                String why = r.status() == null
+                        ? "não existe qa/historias/" + r.story() + ".md (nem " + r.story() + "/plano.md), nem um qa/diagnosticos/*.md que a liste em historias:"
+                        : r.problem() != null ? "qa/" + r.plan() + ": " + r.problem()
+                        : "qa/" + r.plan() + " está com status '" + r.status() + "', não 'aprovado'";
                 System.out.println("[ERRO] PLANO " + r.story() + ": " + why + " " + where + ". Testes: " + String.join(", ", r.tests())
-                        + ". Aprove o plano no MR de plano antes do código de teste (N-01, ADR-0015).");
+                        + ". Peça ao agente para apresentar o plano e aprove-o na conversa antes do código de teste (N-01, ADR-0022).");
             }
         }
         System.out.printf("%n%d história(s) citadas nos testes (@Tag ou @QaEvidence): %d sem plano aprovado%n", results.size(), blocked);

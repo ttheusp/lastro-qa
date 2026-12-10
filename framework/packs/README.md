@@ -15,7 +15,7 @@ packs/<id>/
 ```yaml
 id: kafka                      # igual ao nome da pasta
 descricao: Testes com Apache Kafka (eventos JSON).
-versao: 2.0.0                  # acompanha a versão do framework
+versao: 2.1.0                  # acompanha a versão do framework
 requer: [java-spring]          # packs dos quais este depende
 conhecimento: [padroes.md, divergencias-embedded.md]
 regras: [regras/testes-kafka.md]
@@ -31,5 +31,6 @@ skills: [qa-planejar, qa-automacao, qa-revisao-suite]   # skills que recebem o c
 | [mongodb](mongodb/) | Usa MongoDB |
 | [redis](redis/) | Usa Redis |
 | [oracle](oracle/) | Usa Oracle |
+| [qa-kit](qa-kit/) | **Opcional.** Projeto cujo build usa o qa-kit (infra por anotação, porta de eventos). Sem ele, o framework segue os padrões públicos dos outros packs (ADR-0021) |
 
 **Suposição a revisar:** as convenções de serialização (decimais, datas, `null`) estão em `rest-api/padroes.md` e valem também para os eventos (pack `kafka`).

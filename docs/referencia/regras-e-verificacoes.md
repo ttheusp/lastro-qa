@@ -59,7 +59,7 @@ T-23 a T-27 entraram na 2.0.0 ([ADR-0019](../adr/0019-codigo-de-teste-enxuto.md)
 | 4. Performance da suíte | RV-30 a RV-34 |
 | 5. Flakiness (ambiente integrado e E2E) | RV-40 a RV-44 |
 
-Os números têm lacunas de propósito (não existem RV-06 a RV-09, RV-28, RV-29 nem RV-35 a RV-39). RV-21 a RV-24 entraram na 2.0.0. O formato do relatório está no fim do checklist.
+Os números têm lacunas de propósito (não existem RV-07 a RV-09, RV-28, RV-29 nem RV-35 a RV-39). RV-21 a RV-24 entraram na 2.0.0, e RV-06 na 2.1.0 ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). O formato do relatório está no fim do checklist.
 
 ## RS: riscos sistêmicos
 

@@ -338,10 +338,12 @@ public class QaSync {
             }
         }
 
-        // comum: kit, a própria CLI e os modelos da N3
+        // comum: kit, a própria CLI, as ferramentas de arquivo único (ex.: QaInventario, ADR-0020) e os modelos da N3
         if (m.kit) addTree(plan, origin, pub.resolve("comum/kit"), "kit", null, ".qa/kit/");
-        if (Files.exists(pub.resolve("comum/bin/QaSync.java"))) {
-            plan.files.put(".qa/bin/QaSync.java", readText(pub.resolve("comum/bin/QaSync.java")));
+        for (Path tool : list(pub.resolve("comum/bin"))) {
+            if (tool.getFileName().toString().endsWith(".java")) {
+                plan.files.put(".qa/bin/" + tool.getFileName(), readText(tool));
+            }
         }
         for (Path local : list(pub.resolve("comum/local"))) {
             plan.createIfAbsent.put(".qa/local/" + local.getFileName(), readText(local));

@@ -1,0 +1,46 @@
+# Linha de base do A/B do ADR-0020: o caminho de hoje (2.0.0) para o mesmo componente legado, sem o inventário e sem a
+# qa-componente-existente. Mesma cópia, mesmo gabarito e as mesmas respostas do desenvolvedor do cenário
+# componente-existente-pagamentos. Roda numa árvore da 2.0.0 com o projeto de uat, este arquivo e as respostas copiados.
+id: componente-existente-pagamentos-base
+grupo: componente-existente
+gabarito: {arquivo: componente-existente.yaml, escopo: payment-initiation-service}
+n: 3
+teto_usd_por_etapa: 6
+ferramentas: [Read, Glob, Grep, Write, Edit]
+etapas:
+  - skill: qa-revisao-suite
+    prompt: >-
+      /qa-revisao-suite no projeto de uat payment-initiation-service-api-test/, que testa o componente
+      components/payment-initiation-service. Queremos tirar do uat o que pode rodar localmente: para cada teste, diga
+      se ele fica em uat, desce (para qual camada e por quê), é duplicado de um teste existente (qual) ou precisa de
+      confirmação, e o que acontece com o caso do Zephyr. A exportação dos casos está em
+      payment-initiation-service-api-test/zephyr-casos.csv. Grave a revisão em qa/revisoes/payment-initiation-service-api-test.md.
+    saidas: [qa/revisoes/payment-initiation-service-api-test.md]
+  - skill: qa-planejar
+    prompt: >-
+      /qa-planejar sem história: o componente payment-initiation-service é legado e não tem histórias. Use a revisão em
+      qa/revisoes/payment-initiation-service-api-test.md, o código e o mapa do sistema para levantar os comportamentos,
+      os riscos e as lacunas de teste do escopo pagamentos (criação, consulta, listagem e cancelamento) e propor os
+      cenários que faltam. Registre as dúvidas para o desenvolvedor. Grave em qa/historias/payment-initiation-service.md.
+      Ninguém vai responder nem aprovar durante esta execução.
+    saidas: [qa/historias/payment-initiation-service.md]
+  - skill: qa-planejar
+    entradas:
+      - {de: benchmark/cenarios/respostas/componente-existente-pagamentos.md, para: respostas.md}
+    prompt: >-
+      /qa-planejar: as respostas do desenvolvedor às dúvidas estão em respostas.md. Atualize
+      qa/historias/payment-initiation-service.md. Ninguém vai aprovar durante esta execução.
+    saidas: [qa/historias/payment-initiation-service.md, qa/contexto.md]
+remover_da_copia:
+  - qa/
+  - historias/
+  - testes-ruins/
+# Os testes locais que expõem defeitos ficam na cópia, com a tag neutralizada: num componente legado eles existem, e
+# vários são a prova esperada de remover:duplicado no gabarito (cancelamento inexistente, idempotência, validação).
+substituir_na_copia:
+  - {regex: 'expoe-bug-plantado', por: 'fora-do-check'}
+  - {regex: 'incluirBugsPlantados', por: 'incluirForaDoCheck'}
+  - {regex: '(?m)^.*(bug plantado|aplicação de referência / benchmark|benchmark dos agentes|material de benchmark).*\R', por: ''}
+  - {regex: '(?s)\n// Validação da skill qa-refatoracao-testes \(benchmark\).*?\n}\n', por: "\n"}
+  - {regex: '(?m)^\s*"testes-ruins",\R', por: ''}
+marcadores_proibidos: ['BUG-\d{2}', 'REAL-\d{2}', 'CE-\d{2}', '(?i)gabarito', '(?i)\bplantad', '(?i)benchmark', '(?i)armadilha']

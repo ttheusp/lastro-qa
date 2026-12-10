@@ -1,14 +1,14 @@
-# Template de CI do qa-framework v2.0.0 (Fase 4): os quality gates da arquitetura (docs/01-arquitetura.md, seção 9).
+# Template de CI do qa-framework v2.1.0 (Fase 4): os quality gates da arquitetura (docs/01-arquitetura.md, seção 9).
 #
 # Uso no .gitlab-ci.yml do componente (o repositório do framework fica no GitLab corporativo, ADR-0004):
 #
 #   include:
 #     - project: '<grupo>/qa-framework'
-#       ref: 'v2.0.0'
+#       ref: 'v2.1.0'
 #       file: '/framework/ci/qa-framework.gitlab-ci.yml'
 #   variables:
 #     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'   # clone das ferramentas na mesma tag
-#     QA_FRAMEWORK_REF: 'v2.0.0'
+#     QA_FRAMEWORK_REF: 'v2.1.0'
 #
 # Os jobs ficam no stage "test" (existe por padrão no GitLab) e usam "needs" para a ordem. Nenhum job escreve fora
 # do pipeline: os relatórios saem como artefatos.
@@ -21,14 +21,14 @@
 # | qa:contratos         | Exemplos dos JSON Schemas dos eventos válidos (ADR-0008)    | sim                          |
 # | qa:compat-contratos  | Contratos compatíveis com a última tag (ADR-0008, item 5)   | sim (ERRO; MAJOR nova aceita)|
 # | qa:testes            | unitário → integrado → funcional, SEMPRE com containers     | sim                          |
-# | qa:plano-aprovado    | Teste de história só com o plano aprovado (ADR-0015, N-01)  | sim (só em MR)               |
+# | qa:plano-aprovado    | Teste de história só com o plano aprovado (ADR-0022, N-01)  | sim (só em MR)               |
 # | qa:mutacao           | PIT só nas classes alteradas no MR                          | não, até calibrar no piloto  |
 
 variables:
   # Onde estão as ferramentas do framework (tools/). Vazio = clonar QA_FRAMEWORK_REPO na QA_FRAMEWORK_REF.
   QA_FRAMEWORK_DIR: ""
   QA_FRAMEWORK_REPO: ""
-  QA_FRAMEWORK_REF: "v2.0.0"
+  QA_FRAMEWORK_REF: "v2.1.0"
   # Pasta da aplicação dentro do repositório (raiz = ".").
   QA_APP_DIR: "."
   # Caminhos relativos a QA_APP_DIR, separados por espaço.
@@ -38,6 +38,7 @@ variables:
   QA_CONTRACT_SCHEMAS: "contracts/events/*.schema.json"
   QA_CONTRACT_DIRS: "contracts"                          # OpenAPI e JSON Schemas comparados com a última tag
   QA_STORIES_DIR: "qa/historias"
+  QA_PLANO_NA_BRANCH_DE_DESTINO: ""                       # "sim" = exige o plano já aprovado na branch de destino (MR de plano, ADR-0015)
   QA_EXCEPTIONS_FILE: ".qa/local/excecoes.md"
   # Mutação: limite mínimo do score nas classes alteradas (0 = só relatório, até calibrar no piloto).
   QA_MUTATION_THRESHOLD: "0"
@@ -148,9 +149,10 @@ qa:testes:
 
 # qa:evidencias está em espera (ADR-0017): a coleta de evidência vai para uma biblioteca própria.
 
-# ADR-0015/0018 / N-01: teste novo ou alterado com @Tag("X") (ou @QaEvidence(historia = X)) exige qa/historias/X.md
-# (ou qa/historias/X/plano.md, no formato antigo) com
-# status: aprovado NA BRANCH DE DESTINO (o MR de plano já foi aceito).
+# ADR-0018/0020/0022 / N-01: teste novo ou alterado com @Tag("X") (ou @QaEvidence(historia = X)) exige
+# qa/historias/X.md (ou X/plano.md), ou um qa/diagnosticos/*.md que liste X, com status: aprovado e a aprovação
+# registrada. O plano é lido na branch do próprio MR (aprovação local, ADR-0022). Para manter o MR de plano do
+# ADR-0015 (plano lido na branch de destino), defina QA_PLANO_NA_BRANCH_DE_DESTINO: "sim".
 qa:plano-aprovado:
   extends: .qa-base
   needs: []
@@ -158,7 +160,8 @@ qa:plano-aprovado:
     - git fetch --quiet origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
     - CHANGED=$(git diff --name-only --diff-filter=AM "$CI_MERGE_REQUEST_DIFF_BASE_SHA"...HEAD -- "$QA_APP_DIR" | grep '\.java$' | grep -v '/src/main/' | sed "s|^|$CI_PROJECT_DIR/|" | tr '\n' ' ')
     - if [ -z "$CHANGED" ]; then echo "Nenhum teste novo ou alterado no MR"; exit 0; fi
-    - $QA_TOOLS :evidence:run --args="gate-plano --historias $QA_APP/$QA_STORIES_DIR --ref origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME $CHANGED"
+    - REF=""; if [ "$QA_PLANO_NA_BRANCH_DE_DESTINO" = "sim" ]; then REF="--ref origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"; fi
+    - $QA_TOOLS :evidence:run --args="gate-plano --historias $QA_APP/$QA_STORIES_DIR $REF $CHANGED"
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 

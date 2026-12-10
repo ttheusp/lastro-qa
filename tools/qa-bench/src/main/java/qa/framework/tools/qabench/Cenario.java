@@ -20,9 +20,22 @@ public record Cenario(
         List<Etapa> etapas,
         List<String> removerDaCopia,
         List<Substituicao> substituirNaCopia,
-        List<Pattern> marcadoresProibidos) {
+        List<Pattern> marcadoresProibidos,
+        List<String> packsAdicionais,
+        List<String> semIa) {
 
-    public record Etapa(String skill, String prompt, List<String> saidas) { }
+    /**
+     * Uma etapa. {@code entradas} são arquivos do repositório copiados para a cópia só antes desta etapa (ex.: as
+     * respostas simuladas do desenvolvedor, que a etapa anterior não pode ver).
+     */
+    public record Etapa(String skill, String prompt, List<String> saidas, List<Entrada> entradas) {
+        public Etapa(String skill, String prompt, List<String> saidas) {
+            this(skill, prompt, saidas, List.of());
+        }
+    }
+
+    /** Arquivo {@code de} (relativo ao repositório) copiado para {@code para} (relativo à cópia). */
+    public record Entrada(String de, String para) { }
 
     public record Substituicao(Pattern regex, String por) { }
 
@@ -31,7 +44,12 @@ public record Cenario(
             JsonNode root = YAMLMapper.builder().build().readTree(Files.readString(file));
             var etapas = new ArrayList<Etapa>();
             for (JsonNode e : root.path("etapas")) {
-                etapas.add(new Etapa(e.path("skill").asString(), e.path("prompt").asString().strip(), texts(e.path("saidas"))));
+                var entradas = new ArrayList<Entrada>();
+                for (JsonNode en : e.path("entradas")) {
+                    entradas.add(new Entrada(en.path("de").asString(), en.path("para").asString()));
+                }
+                etapas.add(new Etapa(e.path("skill").asString(), e.path("prompt").asString().strip(), texts(e.path("saidas")),
+                        entradas));
             }
             var subs = new ArrayList<Substituicao>();
             for (JsonNode s : root.path("substituir_na_copia")) {
@@ -45,7 +63,8 @@ public record Cenario(
                 throw new IllegalArgumentException(file + ": o cenário não tem etapas");
             }
             return new Cenario(root.path("id").asString(), root.path("n").asInt(3), root.path("teto_usd_por_etapa").asDouble(3.0),
-                    texts(root.path("ferramentas")), etapas, texts(root.path("remover_da_copia")), subs, marcadores);
+                    texts(root.path("ferramentas")), etapas, texts(root.path("remover_da_copia")), subs, marcadores,
+                    texts(root.path("packs_adicionais")), texts(root.path("sem_ia")));
         } catch (IOException e) {
             throw new UncheckedIOException("Falha ao ler o cenário " + file, e);
         }

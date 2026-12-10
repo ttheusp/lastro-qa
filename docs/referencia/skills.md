@@ -1,6 +1,6 @@
 # Skills
 
-As cinco skills da 2.0.0. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
+As skills da 2.1.0. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
 
 | Skill | Etapa | Entrada | Saída | Aprovação humana |
 |---|---|---|---|---|
@@ -127,6 +127,14 @@ Com relatório do PIT, lista os mutantes sobreviventes e a asserção que os mat
 **Riscos:** semântica declarada sem prova dá falsa segurança à `qa-planejar`; o validador acusa `unknown` (MAPA-007), mas não um valor errado.
 
 **Fonte:** `framework/skills/qa-mapa-sistema/`. Formato do mapa: [docs/03](../03-mapa-do-sistema.md).
+
+## qa-componente-existente
+
+**Quando usar:** num componente que já existe, com testes e um projeto de uat (`<componente>-api-test`), para decidir onde cada teste deve morar antes de escrever teste novo ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)).
+
+**O que faz:** parte do inventário de testes por camada (`QaInventario`, em `.qa/bin`), levanta os comportamentos a partir do código e dos testes, aplica os checklists de risco e decide a camada de cada teste de uat (descer, dividir, manter, E2E, remover duplicado, a confirmar). Propõe os cenários que faltam e as perguntas, e grava tudo em `qa/diagnosticos/<componente>.md` para aprovação na conversa (N-01). Depois, cada lote aprovado vai para a `qa-refatoracao-testes` e a `qa-automacao`.
+
+**Fonte:** `framework/skills/qa-componente-existente/`. Ferramenta: [QaInventario](ferramentas.md).
 
 ## Skills que saíram na 2.0.0
 

@@ -19,8 +19,9 @@ class GabaritoRealTest {
     private static final List<Gabarito> GABARITOS = Gabarito.readAll(PASTA);
 
     @Test
-    void os_tres_gabaritos_sao_lidos() {
-        assertThat(GABARITOS).extracting(Gabarito::tipo).containsExactlyInAnyOrder("analise", "bugs", "revisao-suite");
+    void os_quatro_gabaritos_sao_lidos() {
+        assertThat(GABARITOS).extracting(Gabarito::tipo)
+                .containsExactlyInAnyOrder("analise", "bugs", "revisao-suite", "componente-existente");
     }
 
     @Test

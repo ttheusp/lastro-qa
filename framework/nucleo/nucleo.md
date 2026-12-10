@@ -6,7 +6,7 @@ escopo:
   caminhos: []
 alvos: [copilot, claude, codex]
 ---
-# qa-framework: núcleo de QA (v2.0.0)
+# qa-framework: núcleo de QA (v2.1.0)
 
 Este repositório segue o **qa-framework**. Siga estas regras sempre que **planejar, criar, revisar ou refatorar testes**, ou o código coberto por eles. Responda em português do Brasil. Código e identificadores podem ficar em inglês. O detalhe de cada etapa está nas skills `qa-*` (seção 7). Se elas não aparecerem no Copilot do IntelliJ, peça para habilitar *Agent Skills* nas configurações do GitHub Copilot (hoje em Settings > GitHub Copilot > Chat > Agent; confira na documentação do plugin).
 
@@ -14,7 +14,7 @@ Este repositório segue o **qa-framework**. Siga estas regras sempre que **plane
 
 Itens `[INEGOCIÁVEL]` não são relaxados por pack, regra do repositório ou pedido na conversa. A única saída é uma exceção registrada em `.qa/local/excecoes.md`: sem ela, recuse, explique e diga como registrar; com ela, cite o ID.
 
-- **N-01 [INEGOCIÁVEL]** Antes de escrever código de teste novo, apresente **o plano e os cenários** (camada, técnica, rastreabilidade) e **espere aprovação explícita**. Se disserem que já está aprovado, peça a referência (MR, chave do Zephyr ou documento).
+- **N-01 [INEGOCIÁVEL]** Antes de escrever código de teste novo, apresente **o plano e os cenários** (camada, técnica, rastreabilidade) e **espere a aprovação explícita do desenvolvedor na conversa** ("aprovo"), nunca por inferência. Registre-a no arquivo do plano (`status: aprovado` e o bloco `aprovacao`). Se disserem que já está aprovado, aceite um plano com `status: aprovado` e `aprovacao` preenchida.
 - **N-02 [INEGOCIÁVEL]** Toda **Regra** e todo **Critério de aceite** está coberto por um cenário ou **justificado por escrito**.
 - **N-03 [INEGOCIÁVEL]** Cenário crítico para o negócio **tem teste E2E**.
 - **N-04 [INEGOCIÁVEL]** Em toda análise de história ou de mudança de comportamento, aplique o **checklist de riscos sistêmicos** (seção 5) e consulte o mapa do sistema: `.qa/system-map/` do componente, `system-map/` na raiz ou o de cada componente (busque `**/system-map/**` antes de concluir que não há mapa). Sem mapa, diga isso e liste o que precisaria saber.
@@ -35,7 +35,7 @@ Inegociáveis primeiro. Fora deles, vence o mais específico: **regras do reposi
 | Camada | Onde | O que cobre |
 |---|---|---|
 | Unitário | Local | Uma classe ou função, sem Spring. Mock só nas fronteiras |
-| Integrado | Local | Componente + infra (banco, Kafka, Redis) + HTTP simulado (`@IntegrationTest` + `@UsesInfra`): persistência, mapeamentos, eventos, concorrência |
+| Integrado | Local | Componente + infra (banco, Kafka, Redis) + HTTP simulado, com a infra compartilhada pela suíte: persistência, mapeamentos, eventos, concorrência |
 | Funcional | Local e uat | Componente como caixa-preta, pela API e pelos eventos. **Vai além dos critérios de aceite** |
 | Contrato | Local (produtor) e uat | Contrato inteiro, inclusive a serialização (datas, nulo × ausente, enums, decimais, nomes) |
 | Integração entre sistemas | uat | O componente com os colaboradores reais, em `<componente>-api-test` |
@@ -74,13 +74,16 @@ Para cada mudança, responda e registre:
 
 **Uma conversa nova por etapa.** Cada etapa lê só o arquivo que a anterior produziu, e não o histórico da conversa anterior. Isso economiza créditos sem perder qualidade.
 
-| Etapa | Skill | Lê | Produz |
-|---|---|---|---|
-| 1. Planejar: análise, riscos, cenários, casos | `qa-planejar` | História, `qa/contexto.md`, mapa, código | `qa/historias/<CHAVE>.md` **→ aprovação humana no MR de plano (N-01)** |
-| 2. Automatizar, uma camada por vez | `qa-automacao` | O plano aprovado | Testes |
-| 3. Revisar a suíte | `qa-revisao-suite` | O MR | Achados **→ aprovação humana (N-09)** |
-| Refatorar testes existentes | `qa-refatoracao-testes` | Os testes | Testes melhores **→ aprovação humana** |
-| Mapa do sistema | `qa-mapa-sistema` | Código e configuração | `.qa/system-map/component.yaml` |
+| Etapa | Skill | Lê | Produz | Modelo |
+|---|---|---|---|---|
+| 1. Planejar: análise, riscos, cenários, casos | `qa-planejar` | História, `qa/contexto.md`, mapa, código | `qa/historias/<CHAVE>.md` **→ aprovação do desenvolvedor na conversa (N-01)** | Padrão |
+| 2. Automatizar, uma camada por vez | `qa-automacao` | O plano aprovado | Testes | Padrão |
+| 3. Revisar a suíte | `qa-revisao-suite` | O MR | Achados **→ aprovação humana (N-09)** | Padrão |
+| Refatorar testes existentes | `qa-refatoracao-testes` | Os testes | Testes melhores **→ aprovação humana** | Padrão |
+| Componente existente: diagnóstico de um escopo | `qa-componente-existente` | Inventário (`qa-inventario`), mapa, código e testes do componente e do `-api-test` | `qa/diagnosticos/<componente>.md` **→ aprovação do desenvolvedor na conversa (N-01)**; depois, lotes com `qa-refatoracao-testes` e `qa-automacao` | Padrão (atualizar com respostas: econômico) |
+| Mapa do sistema | `qa-mapa-sistema` | Código e configuração | `.qa/system-map/component.yaml` | Padrão |
+
+**Modelo** é o nível recomendado: **econômico** (classe Haiku, modelos *mini*), **padrão** (classe Sonnet) ou **avançado** (classe Opus, não necessário em nenhuma etapa). O usuário escolhe no seletor de modelo; as skills não fixam o modelo.
 
 Sem a skill disponível no chat, leia o `SKILL.md` dela e as referências na pasta de skills do repositório (`.github/skills/<skill>/` ou `.claude/skills/<skill>/`) e siga o mesmo passo. A rastreabilidade atravessa tudo: `REGRA-n` / `CA-n` → `RISCO-n` → técnica → caso do Zephyr → teste (`@Tag` da história e IDs no `@DisplayName`).
 
@@ -96,7 +99,7 @@ Perguntas: o que precisa ser respondido, e por quem (PO, dev, QA, outro time).
 
 ## 9. Onde está o quê
 
-- Contexto do componente: `qa/contexto.md`. Planos: `qa/historias/<CHAVE>.md`.
+- Contexto do componente: `qa/contexto.md`. Planos: `qa/historias/<CHAVE>.md`. Diagnósticos de componente existente: `qa/diagnosticos/`.
 - Regras e exceções do repositório: `.qa/local/regras.md`, `.qa/local/excecoes.md`.
 - Mapa do sistema: `.qa/system-map/`. Contratos produzidos: `contracts/`.
 - Versão do framework: `.qa/qa-framework.properties`. Arquivos com o cabeçalho "gerenciado pelo qa-framework" **não devem ser editados**.

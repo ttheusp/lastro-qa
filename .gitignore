@@ -1,5 +1,6 @@
 # Build e IDE
 build/
+target/
 .gradle/
 out/
 *.iml

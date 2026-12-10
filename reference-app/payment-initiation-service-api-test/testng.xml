@@ -1,0 +1,8 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="payment-initiation-service-uat" verbose="1">
+    <test name="pagamentos">
+        <packages>
+            <package name="com.example.payments.uat.pagamentos"/>
+        </packages>
+    </test>
+</suite>

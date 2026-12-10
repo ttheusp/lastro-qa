@@ -69,7 +69,7 @@ Cinco skills. Os nomes seguem a especificação Agent Skills: minúsculas, sem a
 
 | # | Skill | Entrada | Saída | Aprovação humana |
 |---|---|---|---|---|
-| 1 | `qa-planejar` | História (via MCP ou colada), `qa/contexto.md`, mapa do sistema, código | `qa/historias/<CHAVE>.md`: itens, ambiguidades e perguntas, riscos (checklists RS e PF, impacto × probabilidade), cenários por camada com técnica, rastreabilidade e casos Gherkin para o Zephyr. Atualiza `qa/contexto.md` | **Sim: plano e casos, no MR de plano** |
+| 1 | `qa-planejar` | História (via MCP ou colada), `qa/contexto.md`, mapa do sistema, código | `qa/historias/<CHAVE>.md`: itens, ambiguidades e perguntas, riscos (checklists RS e PF, impacto × probabilidade), cenários por camada com técnica, rastreabilidade e casos Gherkin para o Zephyr. Atualiza `qa/contexto.md` | **Sim: plano e casos, aprovados pelo desenvolvedor na conversa e registrados no arquivo (ADR-0022)** |
 | 2 | `qa-automacao` | O plano aprovado | Código por camada, uma camada por vez | — |
 | 3 | `qa-revisao-suite` | Diff ou suíte | Checklist de revisão (RV), cobertura de requisitos, mutação, performance da suíte, flakiness | **Sim: code review humano** |
 | — | `qa-refatoracao-testes` | Testes existentes | Testes refatorados sem perder eficácia | **Sim** |

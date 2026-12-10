@@ -2,13 +2,14 @@
 historia: <CHAVE>
 componente: <componente>
 status: em-aprovacao            # rascunho | em-aprovacao | aprovado | substituido
-autores: []                     # quem gerou ou ajustou (dev, QA, agente); o aprovador não pode estar aqui
+autores: []                     # quem gerou ou ajustou (dev, QA, agente)
 versao: 1                       # incrementa a cada mudança de escopo depois de aprovado
-aprovacao:
-  mr: ""                        # link do MR de plano
-  aprovadores: []               # preenchido no merge
-  data: ""
-framework: 2.0.0
+aprovacao:                      # preenchida só depois de uma aprovação explícita (ADR-0022)
+  modo: ""                      # local (na conversa com o agente) | mr (MR de plano, se o time preferir)
+  por: ""                       # quem aprovou (git config user.name)
+  data: ""                      # AAAA-MM-DDThh:mm
+  versao:                       # a versão aprovada; se ficar diferente de versao, o plano precisa ser aprovado de novo
+framework: 2.1.0
 ---
 # <CHAVE> – <título da história>
 

@@ -8,8 +8,8 @@ Do refinamento à revisão da suíte, com as skills `qa-*` no chat do Copilot. O
 
 | # | Quando | Conversa | Comando | Grava | Quem decide |
 |---|---|---|---|---|---|
-| 1 | Refinamento | Nova | `/qa-planejar PROJ-123` | `qa/historias/PROJ-123.md` (`status: em-aprovacao`) e `qa/contexto.md` | O time responde às perguntas; **A1 e A2** no MR de plano |
-| — | | | **Merge do MR de plano** | `status: aprovado` | |
+| 1 | Refinamento | Nova | `/qa-planejar PROJ-123` | `qa/historias/PROJ-123.md` (`status: em-aprovacao`) e `qa/contexto.md` | O time responde às perguntas; **A1 e A2**: o desenvolvedor aprova o plano na conversa |
+| — | | | **"Aprovo"** na conversa | `status: aprovado` e o bloco `aprovacao` | |
 | 2 | Desenvolvimento | Nova, **uma por camada** | `/qa-automacao PROJ-123` | Código de teste; Status `automatizado` nos casos; `qa/contexto.md` | — |
 | 3 | MR de código | Nova | `/qa-revisao-suite` | Relatório de revisão (no chat) | **A3**: code review humano |
 
@@ -48,22 +48,23 @@ No chat, o agente mostra **só o resumo**: os números, as 5 perguntas mais crí
 - **Granularidade:** nas camadas integrada, funcional, de contrato, de integração entre sistemas e E2E, há **um cenário por fluxo**, com todas as verificações na coluna Verifica. Concorrência, duplicidade, ordem de eventos e falha de dependência são outro fluxo, e cada um tem o seu cenário. A camada de unidade continua granular (T-27). Toda camada pertinente ao componente tem cenário, ou a ausência é justificada.
 - **Casos do Zephyr:** um caso por fluxo, só dos cenários funcionais, de contrato, de integração entre sistemas e E2E. Que os integrados não sejam cadastrados e o valor do campo Stack são **suposições a confirmar** com o time e o CoE (a skill marca isso no arquivo).
 
-**O agente para e pede aprovação** (N-01). Revise o arquivo, peça ajustes na mesma conversa e só então abra o MR de plano.
+**O agente para e pede aprovação** (N-01). Revise o arquivo e peça ajustes na mesma conversa.
 
-## O MR de plano (A1 e A2)
+## A aprovação do plano (A1 e A2)
 
-O plano é aprovado **antes do código de teste**, num MR que só tem os arquivos da história:
+O plano é aprovado **antes do código de teste**, **na conversa com o agente** ([ADR-0022](../adr/0022-aprovacao-local-do-plano.md)):
 
-1. Numa branch nova, comite `qa/historias/PROJ-123.md` e o `qa/contexto.md`, se ele mudou.
-2. Abra o MR com o título **`QA: plano PROJ-123`**.
-3. Peça ao agente o **resumo para o Jira** (perguntas abertas, riscos altos, cenários por camada, link do MR). Ele mostra o texto e só publica com o seu "sim" (N-08). Sem MCP, cole você.
-4. **Quem aprova:** o QA do time. Na transição, um dev que **não** é o autor (de preferência o tech lead), com o QA da vertical revisando por amostragem. Use a aprovação de MR do GitLab.
-5. Com as aprovações, mude o `status` do plano para `aprovado` (peça ao agente ou edite a linha) e faça o **merge**. O merge é o registro da aprovação: quem, quando e o quê.
-6. **Zephyr:** depois do merge, cadastre os casos da seção 5. Com o MCP do Zephyr, o agente mostra o que vai criar e espera o "sim". Sem ele, cadastre à mão. Anote as chaves no arquivo da história.
+1. Leia `qa/historias/PROJ-123.md` inteiro, não só o resumo do chat.
+2. Responda **"aprovo"** (ou "aprovado"). "Ok" ou "pode seguir" no meio de outra frase não contam, e o agente pergunta de novo.
+3. O agente grava no arquivo `status: aprovado` e o bloco `aprovacao`: `modo: local`, quem aprovou (`git config user.name`), a data e a versão aprovada.
+4. **Zephyr:** cadastre os casos da seção 5. Com o MCP do Zephyr, o agente mostra o que vai criar e espera o "sim" (N-08). Sem ele, cadastre à mão. Anote as chaves no arquivo da história.
+5. O plano vai **no mesmo MR dos testes**. O revisor vê o plano e o código juntos, e o checklist da `qa-revisao-suite` confere se os testes seguem o plano.
 
-**Por que um MR separado:** o gate `qa:plano-aprovado` recusa um MR com teste marcado com `@Tag("PROJ-123")` se a branch de destino não tiver `qa/historias/PROJ-123.md` (ou o formato antigo `qa/historias/PROJ-123/plano.md`) com `status: aprovado`. Plano e código no mesmo MR não passam.
+**O gate:** o `qa:plano-aprovado` recusa um MR com teste marcado com `@Tag("PROJ-123")` se o plano, na branch do MR, não estiver `aprovado` com quem aprovou, a data e a mesma versão do arquivo.
 
-**Mudou o escopo depois?** Atualize o plano no MR do código. A revisão vê a diferença.
+**Mudou o escopo depois?** Peça ao agente para atualizar o plano: a `versao` sobe, o `status` volta para `em-aprovacao` e você aprova de novo. O diff do arquivo no MR mostra o que mudou.
+
+**Quer uma segunda pessoa antes do código?** É decisão do time, não do framework: abra um MR só com o plano (`QA: plano PROJ-123`), registre `modo: mr` e ligue `QA_PLANO_NA_BRANCH_DE_DESTINO: "sim"` no CI, para o gate ler o plano na branch de destino.
 
 **Sugestão de processo** (decisão da empresa, não do framework): "plano de testes aprovado" na DoR e "casos do Zephyr como `automatizado` ou `manual`" na DoD.
 
@@ -75,7 +76,7 @@ Numa conversa nova, **uma camada por vez**. Se a história for grande, uma camad
 /qa-automacao PROJ-123 — só a camada funcional
 ```
 
-- O agente lê `qa/historias/PROJ-123.md`. Se o `status` não for `aprovado`, **ele para** e pede o link do MR de plano.
+- O agente lê `qa/historias/PROJ-123.md`. Se o `status` não for `aprovado`, **ele para** e pede que você aprove o plano antes (na conversa do planejamento).
 - Lê o `qa/contexto.md` (seção "Convenções de teste do projeto") e reutiliza o suporte que já existe: classe base, factories, fábrica de esperados, classe de dependências.
 - Implementa **exatamente** os cenários aprovados, cada um na camada decidida, com:
   - `@Tag("PROJ-123")` e os IDs dos CAs no começo do `@DisplayName` (T-19). Nada mais de rastreabilidade no código;

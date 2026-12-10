@@ -32,7 +32,7 @@ Todos os jobs ficam no stage `test` com `needs: []`: rodam em paralelo, sem espe
 | `qa:contratos` | Sempre | `examples` em `QA_CONTRACT_SCHEMAS` ([contracts](ferramentas.md#contracts)). Sem schema, termina com 0 | Sim |
 | `qa:compat-contratos` | Sempre | `compat --ref ultima-tag` em `QA_CONTRACT_DIRS`. `GIT_DEPTH: "0"` e `git fetch --tags` para ter a última tag. Sem contrato ou sem tag, termina com 0 | Sim, com ERRO |
 | `qa:testes` | Sempre | `./gradlew check` com Docker-in-Docker (`docker:27-dind`) e `CI=true`, que obriga o kit a usar Testcontainers. Publica o relatório JUnit e `build/reports/tests/` | Sim |
-| `qa:plano-aprovado` | Só em MR | [gate-plano](ferramentas.md#toolsevidence-gate-plano) nos `.java` de teste adicionados ou alterados no MR, lendo o plano em `origin/<branch de destino>` | Sim |
+| `qa:plano-aprovado` | Só em MR | [gate-plano](ferramentas.md#toolsevidence-gate-plano) nos `.java` de teste adicionados ou alterados no MR. Lê o plano (`qa/historias/` ou um diagnóstico aprovado em `qa/diagnosticos/`) **na branch do próprio MR** e exige `status: aprovado` com `aprovacao.por`, `aprovacao.data` e `aprovacao.versao` igual a `versao` (ADR-0022). Com `QA_PLANO_NA_BRANCH_DE_DESTINO: "sim"`, lê em `origin/<branch de destino>`, para o time que mantém o MR de plano | Sim |
 | `qa:mutacao` | Só em MR | `./gradlew mutacaoAlterada` (PIT só nas classes alteradas) com `-Pqa.mutacao.base=$CI_MERGE_REQUEST_DIFF_BASE_SHA` e `-Pqa.mutacao.limite=$QA_MUTATION_THRESHOLD`. Artefato: `build/reports/pitest/` | Não (`allow_failure: true`) até calibrar no piloto |
 
 Job oculto, para o componente estender:
@@ -49,7 +49,7 @@ O job `qa:evidencias` da 1.0.0 saiu: a evidência está em espera ([ADR-0017](..
 |---|---|---|
 | `QA_FRAMEWORK_DIR` | vazio | Pasta com o framework. Vazio = clonar |
 | `QA_FRAMEWORK_REPO` | vazio | URL git do framework. Obrigatória se `QA_FRAMEWORK_DIR` estiver vazio |
-| `QA_FRAMEWORK_REF` | `v2.0.0` | Tag das ferramentas |
+| `QA_FRAMEWORK_REF` | `v2.1.0` | Tag das ferramentas |
 | `QA_APP_DIR` | `.` | Pasta da aplicação dentro do repositório |
 | `QA_TEST_SOURCES` | `.` | Onde o lint procura testes (relativo a `QA_APP_DIR`, separado por espaço) |
 | `QA_SYSTEM_MAP_PATHS` | `.qa/system-map` | Fragmento do componente e snapshot do domínio |
@@ -57,6 +57,7 @@ O job `qa:evidencias` da 1.0.0 saiu: a evidência está em espera ([ADR-0017](..
 | `QA_CONTRACT_SCHEMAS` | `contracts/events/*.schema.json` | Schemas de evento para o `qa:contratos` |
 | `QA_CONTRACT_DIRS` | `contracts` | OpenAPI e schemas comparados com a última tag |
 | `QA_STORIES_DIR` | `qa/historias` | Planos das histórias, para o gate |
+| `QA_PLANO_NA_BRANCH_DE_DESTINO` | vazio | `sim` = o gate lê o plano na branch de destino (time que mantém o MR de plano). Vazio = na branch do MR (ADR-0022) |
 | `QA_EXCEPTIONS_FILE` | `.qa/local/excecoes.md` | Exceções registradas, para o lint |
 | `QA_MUTATION_THRESHOLD` | `0` | Score mínimo de mutação (0 = só relatório) |
 | `QA_JDK_IMAGE` | `eclipse-temurin:21-jdk` | Imagem dos jobs (JDK 21 e, de preferência, `git`) |
@@ -79,7 +80,7 @@ O job `qa:evidencias` da 1.0.0 saiu: a evidência está em espera ([ADR-0017](..
 | `qa:lint-testes` | Sempre | Lint no projeto inteiro | Sim, com ERRO |
 | `qa:api-test` | Disparo de outro pipeline (`pipeline`, `trigger`), *Run pipeline* manual (`web`) ou agendamento (`schedule`) | `./gradlew test -Pambiente=$QA_AMBIENTE` contra o ambiente que já está de pé. Sem Docker. Publica o relatório JUnit e `build/reports/tests/` | Sim |
 
-Variáveis: `QA_FRAMEWORK_DIR`, `QA_FRAMEWORK_REPO`, `QA_FRAMEWORK_REF` (`v2.0.0`), `QA_AMBIENTE` (`uat`), `QA_EXCEPTIONS_FILE`, `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
+Variáveis: `QA_FRAMEWORK_DIR`, `QA_FRAMEWORK_REPO`, `QA_FRAMEWORK_REF` (`v2.1.0`), `QA_AMBIENTE` (`uat`), `QA_EXCEPTIONS_FILE`, `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
 
 **Risco:** um push no `-api-test` não roda a suíte (só lint e check). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
 

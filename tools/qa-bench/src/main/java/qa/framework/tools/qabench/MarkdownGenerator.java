@@ -21,7 +21,10 @@ public final class MarkdownGenerator {
             Map.entry("performance", "Performance"),
             Map.entry("teste-ruim", "Teste ruim"),
             Map.entry("ausencia", "Ausência"),
-            Map.entry("camada", "Camada"));
+            Map.entry("camada", "Camada"),
+            Map.entry("decisao", "Decisão"),
+            Map.entry("zephyr", "Zephyr"),
+            Map.entry("resposta-dev", "Resposta do dev"));
 
     private static final Map<String, String> SEVERIDADE = Map.of(
             "critico", "**crítico**",
@@ -45,6 +48,7 @@ public final class MarkdownGenerator {
                 case "analise" -> analise(md, itens);
                 case "revisao-suite" -> revisao(md, itens);
                 case "bugs" -> bugs(md, secao.path("formato").asString("bugs"), itens);
+                case "componente-existente" -> componente(md, itens);
                 default -> throw new IllegalArgumentException("tipo desconhecido: " + g.tipo());
             }
         }
@@ -66,6 +70,20 @@ public final class MarkdownGenerator {
             String teste = i.path("teste").asString();
             row(md, i.path("id").asString(), teste.startsWith("(") ? teste : "`" + teste + "`",
                     SEVERIDADE.get(i.path("severidade").asString()), i.path("item").asString(), join(i.path("regras")));
+        }
+        criterios(md, itens);
+    }
+
+    private void componente(StringBuilder md, List<JsonNode> itens) {
+        md.append("| ID | Tipo | Teste ou tema | Severidade | Esperado | Decisão aceita | Zephyr |\n|---|---|---|---|---|---|---|\n");
+        for (JsonNode i : itens) {
+            String teste = i.path("teste").asString();
+            var decisoes = new java.util.ArrayList<String>();
+            i.path("decisao_aceita").forEach(d -> decisoes.add("`" + d.asString() + "`"));
+            row(md, i.path("id").asString(), CATEGORIA.get(i.path("categoria").asString()),
+                    teste.isBlank() || teste.startsWith("(") ? teste : "`" + teste + "`",
+                    SEVERIDADE.get(i.path("severidade").asString()), i.path("item").asString(), String.join(" ou ", decisoes),
+                    i.path("zephyr").asString());
         }
         criterios(md, itens);
     }

@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 public final class GabaritoCheck {
 
     /** Referências com este formato apontam para itens do gabarito e precisam existir. */
-    private static final Pattern ITEM_ID = Pattern.compile("^([A-F][0-9]{1,2}|TR-[A-Z]{3,4}-[0-9]{2}|BUG-[0-9]{2}|REAL-[0-9]{2}|RD-[0-9]{2})$");
+    private static final Pattern ITEM_ID = Pattern.compile("^([A-F][0-9]{1,2}|TR-[A-Z]{3,4}-[0-9]{2}|BUG-[0-9]{2}|REAL-[0-9]{2}|RD-[0-9]{2}|CE-[0-9]{2})$");
 
     private final Schema schema;
 

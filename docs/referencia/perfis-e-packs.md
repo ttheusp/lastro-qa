@@ -79,14 +79,14 @@ Propriedades que o build-logic lê:
 
 `.qa/qa.versions.toml`, usado no build como catálogo `qa` (por exemplo, `integrationTestImplementation(qa.kit.infra)`). Gerenciado: não edite. As bibliotecas que o BOM do Spring Boot já gerencia (JUnit, AssertJ, Mockito, Awaitility, Testcontainers, Kafka, Flyway) não repetem a versão ([ADR-0014](../adr/0014-baseline-de-stack.md)).
 
-| Versão | Valor na 2.0.0 | Bibliotecas |
+| Versão | Valor na 2.1.0 | Bibliotecas |
 |---|---|---|
 | `spring-boot` | 4.2.0 | `qa.spring.boot.bom`, `qa.spring.boot.gradle.plugin` |
 | `jsonunit` | 6.4.1 | `qa.jsonunit.assertj` |
 | `rest-assured` | 7.0.0 | `qa.rest.assured` |
 | `json-schema-validator` | 3.0.9 | `qa.json.schema.validator` |
 | `wiremock` | 3.13.2 | `qa.wiremock.standalone` |
-| `qa-kit` | 2.0.0 | `qa.kit.infra`, `qa.kit.postgresql`, `qa.kit.kafka` |
+| `qa-kit` | 2.1.0 | `qa.kit.infra`, `qa.kit.postgresql`, `qa.kit.kafka` |
 | `pitest`, `pitest-junit5` | 1.30.2, 1.2.3 | Usadas pela `mutacaoAlterada` |
 
 Só vem com `--perfil`. Sem perfil, o time usa o próprio catálogo ou declara as versões no build.
@@ -106,12 +106,13 @@ Conhecimento por tecnologia (camada N2, [ADR-0002](../adr/0002-camadas-e-precede
 | `mongodb` | MongoDB (Spring Data MongoDB) | `java-spring` | idem | `padroes.md`, `divergencias-embedded.md` |
 | `redis` | Redis como cache, lock ou armazenamento curto | `java-spring` | idem | `padroes.md`, `divergencias-embedded.md` |
 | `oracle` | Oracle, sem alternativa embedded | `java-spring` | idem | `padroes.md` |
+| `qa-kit` | **Opcional.** O build do projeto usa o kit (infra por anotação, porta de eventos) | `java-spring` | `qa-automacao`, `qa-revisao-suite`, `qa-refatoracao-testes` | `padroes.md`, `diagnostico.md` |
 
-Todos na `versao: 2.0.0`. Nenhum pack traz regras próprias (`regras: []`).
+Todos na `versao: 2.1.0`. Nenhum pack traz regras próprias (`regras: []`).
 
 **Como funciona:** o QaBuild copia cada arquivo de conhecimento para `references/pack-<pack>-<arquivo>.md` das skills listadas. Na instalação, o QaSync preenche no `SKILL.md` a lista das referências de pack que o repositório tem. A skill lê o arquivo do pack só quando a história toca a tecnologia (na `qa-planejar`, seções 3 e 4). O QaSync recusa um manifesto com pack que falta no `requer` (por exemplo, `kafka` sem `rest-api`).
 
-**Kit por pack:** só `postgresql` e `kafka` têm módulo no kit (`kit-postgresql`, `kit-kafka`). Para `mongodb`, `redis` e `oracle`, o pack traz só conhecimento: o enum `Infra` não tem esses valores ([kit](kit.md)). O `mongodb/padroes.md` cita `@UsesInfra(MONGODB)`, que hoje não compila; até existir um provider, o teste sobe essa infra sem o kit.
+**Kit por pack:** só `postgresql` e `kafka` têm módulo no kit (`kit-postgresql`, `kit-kafka`). Para `mongodb`, `redis` e `oracle`, o pack traz só conhecimento: o enum `Infra` não tem esses valores ([kit](kit.md)). Desde a 2.1.0, os packs de tecnologia descrevem capacidades (infra compartilhada, pulo visível sem Docker, leitor de eventos) e não citam a API do kit; a forma com o kit fica no pack `qa-kit` ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)). O `QaBuild` falha se a API do kit aparecer fora dele.
 
 **Riscos:**
 

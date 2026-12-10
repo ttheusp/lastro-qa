@@ -3,11 +3,11 @@ name: qa-planejar
 description: Planeja os testes de uma história do Jira de ponta a ponta, num único arquivo. Numera Regras, Critérios de aceite e Definições técnicas, aponta ambiguidades, lacunas e requisitos não funcionais esquecidos, faz a análise sistêmica e de risco (mapa do sistema + checklists RS e PF, impacto × probabilidade), deriva os cenários com técnicas explícitas, escolhe a camada de cada um, escreve os casos em Gherkin para o Zephyr e grava tudo em qa/historias/<CHAVE>.md para aprovação humana. Use quando pedirem para analisar ou refinar uma história, levantar riscos, montar o plano ou a estratégia de testes, ou escrever os casos de teste. Não escreve código de teste.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "2.0.0"
+  qa-framework-version: "2.1.0"
   etapa: "1-4-planejamento"
   references: "principios/rastreabilidade.md,principios/garantias-de-confianca.md,principios/tecnicas-de-design.md,principios/escolha-de-camada.md,principios/zephyr-gherkin.md,checklists/riscos-sistemicos.md,checklists/performance.md"
 ---
-<!-- gerenciado pelo qa-framework v2.0.0 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v2.1.0 — não edite; personalize em .qa/local/ -->
 # Planejar os testes de uma história
 
 Você vai produzir **um arquivo**: `qa/historias/<CHAVE>.md`, a partir de `assets/historia-template.md`. Ele tem a análise, os riscos, os cenários por camada e os casos do Zephyr, nessa ordem. **Não escreva código de teste** (N-01): o plano precisa ser aprovado antes.
@@ -36,7 +36,7 @@ Você vai produzir **um arquivo**: `qa/historias/<CHAVE>.md`, a partir de `asset
 2. **`qa/contexto.md`**, se existir: regras já confirmadas em outras histórias, convenções de teste do projeto, riscos recorrentes e decisões. Não pergunte de novo o que ele já responde. Se não existir, diga isso: você vai criá-lo na seção 6.
 3. **O mapa do sistema:** `.qa/system-map/` do componente, `system-map/` na raiz ou, com vários componentes, o de cada um (busque `**/system-map/**` antes de concluir que não há mapa). Se houver `mapa-gerado.md`, os **Achados** dele são ponto de partida. Registre no arquivo se o mapa foi encontrado. Sem mapa, RS-01, RS-04 e RS-05 viram perguntas ao time (`references/riscos-sistemicos.md`, "Quando o mapa não existe").
 4. **O código** que a história toca, quando existir (com vários componentes, busque `**/src/main/**`). Ele confirma ou desmente o mapa: `@Version`, `UNIQUE`, `UPDATE … WHERE status = …`, timeouts de clients HTTP, deduplicação de eventos, transação × publicação, índices nas migrações.
-5. **Replanejamento:** se `qa/historias/<CHAVE>.md` já existe, **atualize-o**. Se ele estava `aprovado`, incremente `versao` e volte o `status` para `em-aprovacao`. Com as **respostas** das perguntas: troque cada "a confirmar (P-n)" pelo resultado respondido, divida os casos marcados "vira mais de um" e leve a regra confirmada para `qa/contexto.md`. Pergunta sem resposta continua como suposição explícita.
+5. **Replanejamento:** se `qa/historias/<CHAVE>.md` já existe, **atualize-o**. Se ele estava `aprovado`, incremente `versao` e volte o `status` para `em-aprovacao`, sem apagar a `aprovacao` anterior (ela continua mostrando qual versão foi aprovada). Com as **respostas** das perguntas: troque cada "a confirmar (P-n)" pelo resultado respondido, divida os casos marcados "vira mais de um" e leve a regra confirmada para `qa/contexto.md`. Pergunta sem resposta continua como suposição explícita.
 
 ## 1. Itens da história
 
@@ -140,9 +140,15 @@ No chat, **só o resumo**:
 - o que foi **verificado no código** × o que só está **declarado no mapa**;
 - as **suposições** que o aprovador precisa confirmar.
 
-Explique o rito (ADR-0015): abrir um **MR de plano** com `qa/historias/<CHAVE>.md`; aprova alguém que **não** é o autor; o merge registra a aprovação e muda o `status` para `aprovado`. Depois do merge, os casos vão para o Zephyr: com o MCP do Zephyr, mostre exatamente o que vai criar e espere o "sim" (N-08); sem o MCP, a seção 5 está pronta para copiar. A automação (`qa-automacao`) começa **numa conversa nova**, lendo só este arquivo.
+**A aprovação é na conversa** (ADR-0022). O desenvolvedor lê o arquivo e responde aqui:
 
-Termine com `Aprova este plano? (sim / ajustes)` e o bloco **Suposições / Lacunas / Perguntas**.
+1. **Só conta uma aprovação explícita do plano:** "aprovo", "aprovado" ou equivalente, referindo-se ao plano. "Ok", "segue" ou "pode fazer" no meio de outra frase não contam: pergunte de novo. Nunca marque `aprovado` por inferência.
+2. Com a aprovação, grave no frontmatter `status: aprovado` e a `aprovacao`: `modo: local`, `por` (o `git config user.name`; se não conseguir ler, pergunte o nome), `data` (`AAAA-MM-DDThh:mm`) e `versao` (a versão aprovada).
+3. Pedidos de ajuste: aplique, mostre o que mudou e peça a aprovação de novo.
+
+O plano vai **no mesmo MR dos testes**, ou num MR de plano anterior, se o time preferir (`modo: mr`). O job `qa:plano-aprovado` confere `status`, `por`, `data` e `versao`. Depois da aprovação, os casos vão para o Zephyr: com o MCP do Zephyr, mostre exatamente o que vai criar e espere o "sim" (N-08); sem o MCP, a seção 5 está pronta para copiar. A automação (`qa-automacao`) começa **numa conversa nova**, lendo só este arquivo.
+
+Termine com `Aprova este plano? (aprovo / ajustes)` e o bloco **Suposições / Lacunas / Perguntas**.
 
 ## Antes de entregar, confira
 

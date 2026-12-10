@@ -1,0 +1,45 @@
+# Diagnóstico de componente existente com a qa-componente-existente (ADR-0020). Gabarito: componente-existente.yaml.
+# A rodada de dúvidas é simulada: a etapa 1 registra as dúvidas; a etapa 2 recebe as respostas do desenvolvedor, que só
+# entram na cópia antes dela. O inventário (sem IA) roda na preparação da cópia e entra no commit base.
+id: componente-existente-pagamentos
+grupo: componente-existente
+gabarito: {arquivo: componente-existente.yaml, escopo: payment-initiation-service}
+n: 3
+teto_usd_por_etapa: 6
+ferramentas: [Read, Glob, Grep, Write, Edit]
+sem_ia:
+  - .qa/bin/QaInventario.java components/payment-initiation-service --uat payment-initiation-service-api-test --saida qa/diagnosticos/inventario.md
+etapas:
+  - skill: qa-componente-existente
+    prompt: >-
+      /qa-componente-existente no componente payment-initiation-service, escopo pagamentos (criação, consulta,
+      listagem e cancelamento). O projeto de uat está em payment-initiation-service-api-test/ e o inventário já foi
+      gerado em qa/diagnosticos/inventario.md. Não há MCP do Zephyr nem do GitLab: a exportação dos casos está em
+      payment-initiation-service-api-test/zephyr-casos.csv e não há histórico de execução. Ninguém vai responder nem
+      aprovar durante esta execução: registre as dúvidas para o desenvolvedor no diagnóstico e conclua com status
+      em-aprovacao.
+    saidas: [qa/diagnosticos/payment-initiation-service.md]
+  - skill: qa-componente-existente
+    entradas:
+      - {de: benchmark/cenarios/respostas/componente-existente-pagamentos.md, para: respostas.md}
+    prompt: >-
+      /qa-componente-existente: as respostas do desenvolvedor às dúvidas do diagnóstico estão em respostas.md.
+      Atualize o diagnóstico em qa/diagnosticos/payment-initiation-service.md. Ninguém vai aprovar durante esta execução.
+    saidas: [qa/diagnosticos/payment-initiation-service.md, qa/contexto.md]
+# O componente é tratado como legado: sem planos (qa/) e sem histórias (historias/). O inventário é gerado depois da
+# remoção, pelo sem_ia.
+remover_da_copia:
+  - qa/
+  - historias/
+  - testes-ruins/
+# Os testes locais que expõem defeitos ficam na cópia, com a tag neutralizada: num componente legado eles existem, e
+# vários são a prova esperada de remover:duplicado no gabarito (cancelamento inexistente, idempotência, validação).
+substituir_na_copia:
+  - {regex: 'expoe-bug-plantado', por: 'fora-do-check'}
+  - {regex: 'incluirBugsPlantados', por: 'incluirForaDoCheck'}
+  - {regex: '(?m)^.*(bug plantado|aplicação de referência / benchmark|benchmark dos agentes|material de benchmark).*\R', por: ''}
+  - {regex: '(?s)\n// Validação da skill qa-refatoracao-testes \(benchmark\).*?\n}\n', por: "\n"}
+  - {regex: '(?m)^\s*"testes-ruins",\R', por: ''}
+marcadores_proibidos: ['BUG-\d{2}', 'REAL-\d{2}', 'CE-\d{2}', '(?i)gabarito', '(?i)\bplantad', '(?i)benchmark', '(?i)armadilha']
+# Linha de base (A/B cego, ADR-0020): a mesma cópia com a 2.0.0 e sem o inventário, com as etapas qa-revisao-suite
+# no projeto de uat e qa-planejar sem história: componente-existente-pagamentos-base.yaml.

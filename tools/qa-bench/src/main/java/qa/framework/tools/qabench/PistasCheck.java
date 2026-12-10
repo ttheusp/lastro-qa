@@ -65,6 +65,7 @@ public final class PistasCheck {
         termos.add(new Termo(Pattern.compile("\\b(?:BUG|REAL)-[0-9]{2}\\b"), "ID de bug do gabarito", Nivel.ERRO));
         termos.add(new Termo(Pattern.compile("\\bTR-[A-Z]{3,4}-[0-9]{2}\\b"), "ID de item do gabarito", Nivel.ERRO));
         termos.add(new Termo(Pattern.compile("\\bRD-[0-9]{2}\\b"), "ID de risco de desenho do gabarito", Nivel.ERRO));
+        termos.add(new Termo(Pattern.compile("\\bCE-[0-9]{2}\\b"), "ID de item do gabarito de componente existente", Nivel.ERRO));
         termos.add(new Termo(Pattern.compile("(?iu)\\bgabarito\\b"), "a palavra \"gabarito\"", Nivel.ERRO));
         for (Gabarito g : gabaritos) {
             for (JsonNode item : g.itens()) {

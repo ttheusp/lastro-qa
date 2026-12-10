@@ -2,7 +2,9 @@
 
 Código Java de suporte a testes, distribuído **como código-fonte** (*included build* do Gradle). Nos repositórios dos times, ele chega em `.qa/kit/` pelo `QaSync`. Na aplicação de referência, entra por `includeBuild("../framework/kit")`.
 
-Fonte: [framework/kit/](../../framework/kit). Decisões: [ADR-0009](../adr/0009-kafka-em-testes.md) (Kafka), [ADR-0010](../adr/0010-testcontainers-e-embedded.md) (Testcontainers × embedded). Versão 2.0.0, Java 21, BOM do Spring Boot 4.2.0 (`framework/kit/build.gradle.kts`).
+Fonte: [framework/kit/](../../framework/kit). Decisões: [ADR-0009](../adr/0009-kafka-em-testes.md) (Kafka), [ADR-0010](../adr/0010-testcontainers-e-embedded.md) (Testcontainers × embedded). Versão 2.1.0, Java 21, BOM do Spring Boot 4.2.0 (`framework/kit/build.gradle.kts`).
+
+> **Opcional desde a 2.1.0** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)): as skills e os packs funcionam sem o kit, e só o pack `qa-kit` ensina a API dele. O kit vai para um projeto próprio, o qa-kit; a documentação de manutenção está em [docs/qa-kit/](../qa-kit/README.md).
 
 ## Módulos
 

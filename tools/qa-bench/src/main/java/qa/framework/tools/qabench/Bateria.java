@@ -98,6 +98,11 @@ public final class Bateria {
             ArrayNode etapas = manifesto.putArray("etapas");
             boolean limite = false;
             for (int e = 0; e < cenario.etapas().size() && !limite; e++) {
+                for (Cenario.Entrada en : cenario.etapas().get(e).entradas()) {
+                    Path destino = copia.resolve(en.para());
+                    Files.createDirectories(destino.getParent());
+                    Files.copy(repo.resolve(en.de()), destino, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
                 ObjectNode r = rodarEtapa(exe, token, copia, dir, e + 1, cenario.etapas().get(e));
                 etapas.add(r);
                 limite = "rejected".equals(r.path("limite_de_uso").path("status").asString(""));
@@ -134,6 +139,14 @@ public final class Bateria {
         instalarFramework(copia);
         manifesto.set("removidos", json.valueToTree(CopiaIsolada.remover(copia, cenario.removerDaCopia())));
         manifesto.set("neutralizados", json.valueToTree(CopiaIsolada.substituir(copia, cenario.substituirNaCopia())));
+        manifesto.set("sem_ia", json.valueToTree(cenario.semIa()));
+        for (String comando : cenario.semIa()) {
+            // Ferramenta sem IA que o fluxo roda antes do agente (ex.: o inventário, ADR-0020): programa Java de arquivo
+            // único, com o caminho relativo à cópia. Entra no commit base, como entrada da etapa.
+            if (java(copia, comando.strip().split("\\s+")) == null) {
+                throw new IllegalStateException("Comando sem IA falhou na cópia: " + comando);
+            }
+        }
     }
 
     static final String MANIFESTO_QA = ".qa/qa-framework.properties";
@@ -152,7 +165,8 @@ public final class Bateria {
      * Instala na cópia o framework do commit avaliado, como um time instalaria (ADR-0004): tira o que o QaSync
      * gerencia na cópia (pelo lock da referência) e roda QaSync init a partir do dist/ deste repositório, com
      * alvos, packs, kit e instruções do manifesto da referência. Depois, devolve ao manifesto da cópia a fonte
-     * original, para ele não apontar para este repositório.
+     * original, para ele não apontar para este repositório. Os packs_adicionais do cenário (ex.: o braço com o pack
+     * qa-kit, ADR-0021) entram junto com os do manifesto.
      */
     private void instalarFramework(Path copia) throws IOException, InterruptedException {
         var props = new Properties();
@@ -174,7 +188,7 @@ public final class Bateria {
         String versao = Files.readString(repo.resolve("dist/VERSAO")).strip();
         var args = new ArrayList<>(List.of(repo.resolve("tools/qa-sync/QaSync.java").toString(), "init",
                 "--fonte", repo.toString(), "--versao", versao,
-                "--alvos", props.getProperty("alvos", "copilot,claude"), "--packs", props.getProperty("packs", ""),
+                "--alvos", props.getProperty("alvos", "copilot,claude"), "--packs", packs(props.getProperty("packs", "")),
                 "--copilot-instrucoes", props.getProperty("copilot.instrucoes", "agents-md"), "--repo", copia.toString()));
         if ("nao".equals(props.getProperty("kit", "sim").strip())) {
             args.add("--sem-kit");
@@ -187,6 +201,14 @@ public final class Bateria {
         String manifesto = Files.readString(copia.resolve(MANIFESTO_QA))
                 .replaceAll("(?m)^fonte\\.publico=.*$", java.util.regex.Matcher.quoteReplacement("fonte.publico=" + fonteOriginal));
         Files.writeString(copia.resolve(MANIFESTO_QA), manifesto);
+    }
+
+    private String packs(String doManifesto) {
+        var packs = new ArrayList<String>();
+        for (String p : (doManifesto + "," + String.join(",", cenario.packsAdicionais())).split(",")) {
+            if (!p.isBlank() && !packs.contains(p.strip())) packs.add(p.strip());
+        }
+        return String.join(",", packs);
     }
 
     /** Roda um programa Java de arquivo único. Devolve a saída, ou null (e imprime a saída) se o código de saída não for 0. */

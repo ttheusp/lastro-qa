@@ -8,4 +8,4 @@
 - **Dado velho:** cenário em que a origem muda e o cache não é invalidado. Isso é aceitável pela regra? Se a regra não disser, é uma lacuna.
 - **Lock distribuído e idempotência** (ex.: `SET NX` para deduplicar eventos, RS-04): teste duas tentativas concorrentes → um vencedor, e a expiração do lock.
 - **Chaves únicas por teste** (prefixo com o ID do teste) e sem `FLUSHALL` entre testes paralelos.
-- **Indisponibilidade (RS-09):** o componente segue sem o cache? Teste com o Redis fora (só em `containers`, `@RequiresDocker`), conforme a regra definida.
+- **Indisponibilidade (RS-09):** o componente segue sem o cache? Teste com o Redis fora (só com Docker), conforme a regra definida.

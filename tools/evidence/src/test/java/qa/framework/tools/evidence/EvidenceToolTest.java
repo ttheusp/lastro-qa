@@ -140,6 +140,88 @@ class EvidenceToolTest {
                 .containsExactly("LOJ-1=aprovado:true", "LOJ-2=em-aprovacao:false", "LOJ-3=null:false");
     }
 
+    @Test
+    void deveExigirORegistroDaAprovacaoLocal() throws IOException {
+        write("qa/historias/LOJ-1.md", """
+                ---
+                historia: LOJ-1
+                status: aprovado
+                versao: 2
+                aprovacao:
+                  modo: local          # ADR-0022
+                  por: "Dev Exemplo"
+                  data: 2026-12-10T09:30
+                  versao: 2
+                ---
+                """);
+        write("qa/historias/LOJ-2.md", "---\nstatus: aprovado\nversao: 3\naprovacao:\n  modo: local\n  por: Dev\n  data: 2026-12-10\n  versao: 2\n---\n");
+        write("qa/historias/LOJ-3.md", "---\nstatus: aprovado\nversao: 1\naprovacao:\n  modo: local\n  por: \"\"\n  data: \"\"\n  versao: 1\n---\n");
+        write("qa/historias/LOJ-4.md", "---\nstatus: aprovado\nversao: 1\naprovacao:\n  modo: \"\"\n  por: \"\"\n---\n");
+        write("qa/historias/LOJ-5.md", "---\nstatus: aprovado\naprovacao:\n  mr: \"!12\"\n  aprovadores: [Fulana]\n---\n");
+        write("src/functionalTest/java/DTest.java", """
+                class DTest {
+                    @Tag("LOJ-1") void a() {}
+                    @Tag("LOJ-2") void b() {}
+                    @Tag("LOJ-3") void c() {}
+                    @Tag("LOJ-4") void d() {}
+                    @Tag("LOJ-5") void e() {}
+                }
+                """);
+
+        var results = new PlanGate(dir.resolve("qa/historias"), null).check(PlanGate.testSources(List.of(dir.resolve("src"))));
+
+        assertThat(results).extracting(r -> r.story() + ":" + r.approved() + ":" + r.problem())
+                .containsExactly(
+                        "LOJ-1:true:null",
+                        "LOJ-2:false:o plano está na versão 3, e a aprovação é da versão 2: aprove de novo",
+                        "LOJ-3:false:aprovação local sem aprovacao.por e aprovacao.data",
+                        "LOJ-4:false:aprovacao.modo vazio: a aprovação não foi registrada",
+                        "LOJ-5:true:null");
+    }
+
+    @Test
+    void deveAceitarDiagnosticoAprovadoQueListaAHistoria() throws IOException {
+        write("qa/diagnosticos/inventario.md", "---\nstatus: aprovado\nhistorias: [LOJ-7]\n---\n");
+        write("qa/diagnosticos/pedidos-cancelamento.md", """
+                ---
+                escopo: pedidos-cancelamento
+                status: em-aprovacao
+                historias: [LOJ-7]
+                versao: 1
+                ---
+                """);
+        write("qa/diagnosticos/pedidos-consulta.md", """
+                ---
+                escopo: pedidos-consulta
+                status: aprovado
+                historias:
+                  - LOJ-7
+                  - "LOJ-8"
+                versao: 1
+                aprovacao:
+                  modo: local
+                  por: Dev Exemplo
+                  data: 2026-12-10T10:00
+                  versao: 1
+                ---
+                """);
+        write("src/test/java/ETest.java", """
+                class ETest {
+                    @Tag("LOJ-7") void a() {}
+                    @Tag("LOJ-8") void b() {}
+                    @Tag("LOJ-9") void c() {}
+                }
+                """);
+
+        var results = new PlanGate(dir.resolve("qa/historias"), null).check(PlanGate.testSources(List.of(dir.resolve("src"))));
+
+        assertThat(results).extracting(r -> r.story() + "=" + r.plan() + ":" + r.approved())
+                .containsExactly(
+                        "LOJ-7=diagnosticos/pedidos-consulta.md:true",
+                        "LOJ-8=diagnosticos/pedidos-consulta.md:true",
+                        "LOJ-9=null:false");
+    }
+
     private Path write(String name, String content) throws IOException {
         Path file = dir.resolve(name);
         Files.createDirectories(file.getParent());

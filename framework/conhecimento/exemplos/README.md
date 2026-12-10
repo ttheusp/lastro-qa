@@ -12,7 +12,7 @@ Os exemplos usam o domínio fictício da aplicação de referência:
 - `PaymentPolicy`, `PaymentService`, `PaymentRepository`, `ConsentClient`, `SettlementClient`;
 - tópicos `payments.created.v1` e `settlement.result.v1`.
 
-> **Situação:** escritos na Fase 2, antes do código da aplicação de referência. As APIs do kit (`@IntegrationTest`, `@UsesInfra`, `EventStreamTestSupport`) são os **esboços** dos ADRs 0009 e 0010. Os arquivos 01 e 04 usam um segundo domínio fictício, de **cotação de frete**, para não repetir a aplicação de referência. Na Fase 4, cada exemplo bom será substituído pelo teste real aprovado da aplicação de referência (briefing 10: "os aprovados viram os exemplos de referência").
+> **Situação:** escritos na Fase 2, antes do código da aplicação de referência, e neutros quanto ao suporte de teste (ADR-0021). Dois nomes vêm do projeto, não de uma biblioteca: `@TesteIntegrado` é a anotação da camada integrada (contexto + infra compartilhada, pack `java-spring`), e `eventos` é o leitor de eventos (`publicar`, `esperarUm`, `recebidos` na ordem de chegada, pack `kafka`). `doPagamento(id)` é o filtro pela chave do teste, e `consumerOffsets.processados(topico)` é um utilitário de exemplo da fixture que confirma o consumo. Com o qa-kit no build, as formas equivalentes estão no pack `qa-kit`. Os arquivos 01 e 04 usam um segundo domínio fictício, de **cotação de frete**, para não repetir a aplicação de referência. Na Fase 4, cada exemplo bom será substituído pelo teste real aprovado da aplicação de referência (briefing 10: "os aprovados viram os exemplos de referência").
 
 | Arquivo | Regras |
 |---|---|

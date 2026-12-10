@@ -1,13 +1,13 @@
 ---
 name: qa-automacao
-description: Implementa os testes automatizados de uma história a partir do plano aprovado (qa/historias/<CHAVE>.md). Escreve o código em cada camada (unitário, integrado, funcional, contrato, ambiente integrado) com as regras de código de teste, as bibliotecas consolidadas (RestAssured, JsonUnit, AssertJ, Awaitility, WireMock), o kit do framework (infra Testcontainers ou embedded, porta de eventos Kafka) e os padrões dos packs, roda os testes e trata as falhas sem alterar o teste só para passar. Use quando pedirem para automatizar, implementar ou escrever os testes de uma história ou de um cenário aprovado.
+description: Implementa os testes automatizados de uma história a partir do plano aprovado (qa/historias/<CHAVE>.md). Escreve o código em cada camada (unitário, integrado, funcional, contrato, ambiente integrado) com as regras de código de teste, as bibliotecas consolidadas (RestAssured, JsonUnit, AssertJ, Awaitility, WireMock, Testcontainers), o suporte de teste que o projeto já usa e os padrões dos packs, roda os testes e trata as falhas sem alterar o teste só para passar. Use quando pedirem para automatizar, implementar ou escrever os testes de uma história ou de um cenário aprovado.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "2.0.0"
+  qa-framework-version: "2.1.0"
   etapa: "5-automacao"
-  references: "exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md,exemplos/07-contrato-no-produtor.md,principios/escolha-de-camada.md,kit/README.md"
+  references: "exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md,exemplos/07-contrato-no-produtor.md,principios/escolha-de-camada.md"
 ---
-<!-- gerenciado pelo qa-framework v2.0.0 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v2.1.0 — não edite; personalize em .qa/local/ -->
 # Automação de testes
 
 Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em código de teste que roda. **Pouco código, cobertura completa:** a regra é a do arquivo de regras de código de teste (T-01 a T-27).
@@ -16,10 +16,10 @@ Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em
 
 ## 0. Pré-condição: plano aprovado (N-01)
 
-1. Leia `qa/historias/<CHAVE>.md` (no formato antigo: `qa/historias/<CHAVE>/plano.md` e `casos.md`).
+1. Leia `qa/historias/<CHAVE>.md` (no formato antigo: `qa/historias/<CHAVE>/plano.md` e `casos.md`). **Lote de um componente existente:** leia o diagnóstico `qa/diagnosticos/<componente>.md`; os cenários são os `CEN-n` do lote pedido, e nada fora dele.
 2. Confira o `status`:
-   - **`aprovado`:** siga.
-   - **`em-aprovacao` ou `rascunho`:** **pare.** O plano precisa ser aprovado no MR de plano (ADR-0015). Só siga se o usuário apontar a aprovação (link do MR).
+   - **`aprovado`** com o bloco `aprovacao` preenchido (`por`, `data` e `versao` igual à `versao` do arquivo): siga.
+   - **`em-aprovacao`, `rascunho` ou `aprovacao` de outra versão:** **pare** e peça a aprovação (ADR-0022). Só uma aprovação explícita do plano conta ("aprovo"); ao recebê-la, grave `status: aprovado` e a `aprovacao` (`modo: local`, `por` com o `git config user.name`, `data`, `versao`) antes de seguir. Nunca por inferência.
    - Exceção: o plano diz que a aprovação é provisória e o usuário pede para seguir. Registre isso num comentário na classe.
 3. Cenários com resultado **"a confirmar (P-n)"** não são automatizados. Liste-os no resumo como pendentes. **Não escolha o resultado** (N-07).
 
@@ -28,7 +28,8 @@ Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em
 1. **Leia `qa/contexto.md`**, seção "Convenções de teste do projeto". Se ela não existir, descubra e anote ao final:
    - as bibliotecas de teste que o build já tem (RestAssured, JsonUnit, WireMock, Awaitility, libs internas);
    - a classe base de teste, as factories de massa, a fábrica de esperados e a classe de dependências que já existem;
-   - a ferramenta de evidência ou de relatório que os testes **já usam**, se houver.
+   - a ferramenta de evidência ou de relatório que os testes **já usam**, se houver;
+   - o **suporte de teste** que sobe a infra e lê os eventos. A fonte é o arquivo de build (`build.gradle(.kts)`, `pom.xml`), não a memória: anote numa linha, por exemplo `Suporte de teste: qa-kit (infra, eventos)`, `Suporte de teste: Testcontainers direto`, `Suporte de teste: <lib-interna>` ou `Suporte de teste: nenhum`. Se o suporte tiver um pack instalado (ex.: `qa-kit`), siga o pack. **Não** adicione o qa-kit nem outra biblioteca de infra de teste sem perguntar. A classe de suporte feita com o que o build já tem (pack `java-spring`, pack `kafka`) é criada uma vez, sem perguntar.
 2. **Reutilize** o suporte que existe. Crie o que falta **uma vez**, na forma da regra:
    - **classe base** por camada: porta aleatória, `RequestSpecification` do RestAssured, início do teste e os matchers dos campos dinâmicos (`agora`) registrados para o JsonUnit (T-06);
    - **factories** de massa (T-03);
@@ -41,8 +42,8 @@ Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em
 | Camada do plano | Onde | Base |
 |---|---|---|
 | Unitário | `src/test/java` (pacote da classe testada) | JUnit 5 + AssertJ + Mockito, **sem Spring** |
-| Integrado | `src/integrationTest/java` | `@IntegrationTest` + `@UsesInfra(...)` |
-| Funcional / contrato (local) | `src/functionalTest/java` | `@FunctionalTest` + `@UsesInfra(...)` + RestAssured na porta aleatória + `EventStreamTestSupport` |
+| Integrado | `src/integrationTest/java` | A base de teste integrado do projeto: contexto Spring + infra real compartilhada por JVM (pack `java-spring`) |
+| Funcional / contrato (local) | `src/functionalTest/java` | A base de teste funcional do projeto + RestAssured na porta aleatória + o leitor de eventos do projeto (pack `kafka`) |
 | Integração entre sistemas (uat) | projeto `<componente>-api-test` | Spring + RestAssured contra uat |
 | E2E | projeto E2E do domínio | `@Tag("jornada-<id>")` |
 | Cenário que mora **em outro componente** | no repositório daquele componente | Avise o dono |
@@ -63,7 +64,7 @@ Para cada cenário aprovado:
    - resposta: **uma** asserção do documento inteiro contra a fábrica de esperados (T-06, T-24); erro: status e corpo inteiro (T-07);
    - efeito no banco e evento publicado, quando o fluxo mexe com estado (T-08);
    - `verify` só para "não chamou", contagem ou efeito em outro sistema (T-08).
-7. **Assíncrono** com Awaitility ou `EventStreamTestSupport.awaitOne/assertNone` (T-14, T-16).
+7. **Assíncrono** com Awaitility ou o leitor de eventos do projeto (T-14, T-16).
 8. **Parametrize** as variações com o mesmo resultado (T-17), espelhando os steps do caso no Zephyr.
 9. **Evidência** (T-20): só se o projeto já tiver uma ferramenta, no padrão dela. Caso contrário, nenhum código de evidência.
 10. **Javadoc** (T-26): nenhum no método de teste; **no máximo uma linha na classe de teste** e na classe de suporte simples (ex.: `/** PAG-105: consulta dos pagamentos de um consentimento. */`). Cenários não automatizados, lacunas e "gerado por" vão para o plano, não para o código.
@@ -72,7 +73,7 @@ Para cada cenário aprovado:
 
 ## 4. Rodar e tratar falhas (N-06)
 
-Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. **Não precisa de Docker:** sem ele, o kit usa embedded.
+Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. Sem Docker na máquina, rode o que o suporte do projeto permitir (embedded, se houver) e diga no resumo o que ficou só para o CI.
 
 | A causa é… | O que fazer |
 |---|---|
@@ -111,7 +112,6 @@ Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`.
 - `references/06-riscos-sistemicos.md`
 - `references/07-contrato-no-produtor.md`
 - `references/escolha-de-camada.md`
-- `references/kit-readme.md`
 - `references/pack-java-spring-padroes.md`
 - `references/pack-kafka-divergencias-embedded.md`
 - `references/pack-kafka-padroes.md`

@@ -49,6 +49,7 @@ class QaSyncTest {
         assertThat(repo.resolve(".claude/rules/qa-codigo-de-teste-java.md")).exists();
         assertThat(repo.resolve(".qa/kit/kit-infra/build.gradle.kts")).exists();
         assertThat(repo.resolve(".qa/bin/QaSync.java")).exists();
+        assertThat(repo.resolve(".qa/bin/QaInventario.java")).exists();
         assertThat(repo.resolve(".qa/local/regras.md")).exists();
         assertThat(read(repo.resolve(".qa/qa-framework.properties"))).contains("versao=" + VERSAO).contains("alvos=copilot,claude");
 

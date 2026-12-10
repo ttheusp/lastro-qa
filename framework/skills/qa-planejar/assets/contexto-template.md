@@ -31,6 +31,7 @@ Memória do componente para as próximas sessões de QA. **Curto e atual:** atua
 - Base funcional: `FuncionalBase` (RestAssured na porta aleatória, matcher `agora`).
 - Esperados: `Esperados.*`; dependências HTTP: `Dependencias` (WireMock).
 - Evidência e relatório: <ferramenta do projeto | nenhuma>.
+- Suporte de teste: <qa-kit (infra, eventos) | Testcontainers direto | <lib-interna> | nenhum> (lido no arquivo de build).
 
 ## Riscos recorrentes
 

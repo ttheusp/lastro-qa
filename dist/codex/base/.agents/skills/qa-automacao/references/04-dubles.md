@@ -44,11 +44,10 @@ void deveGravarNoCacheQuandoTransportadoraResponde() {
 
 **Ruim:** o teste do repositório mocka o `EntityManager`. O mapeamento real (colunas, tipos, índice único) nunca é exercitado.
 
-**Bom:** é um teste **integrado** com o banco real (Testcontainers ou embedded), sem duplicar código:
+**Bom:** é um teste **integrado** com o banco real, pela infra compartilhada do projeto:
 
 ```java
-@IntegrationTest
-@UsesInfra(POSTGRESQL)
+@TesteIntegrado   // a anotação da camada do projeto: contexto + infra compartilhada (pack java-spring)
 class CotacaoRepositoryIntegrationTest {
 
     @Autowired CotacaoRepository repository;

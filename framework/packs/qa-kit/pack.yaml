@@ -1,0 +1,11 @@
+id: qa-kit
+descricao: Projetos que usam o qa-kit (infra de teste por anotação, porta de eventos, convention plugins). Opcional; o framework funciona sem ele (ADR-0021).
+versao: 2.1.0
+requer: [java-spring]
+conhecimento: [padroes.md, diagnostico.md]
+regras: []
+skills: [qa-automacao, qa-revisao-suite, qa-refatoracao-testes]
+# Documental (o QaBuild e o QaSync ainda não leem): a API que padroes.md ensina.
+# Hoje o kit é o do lastro-qa (qa.framework.kit 2.x, em .qa/kit); depois da extração, qa-kit ^1.0 com a mesma API.
+biblioteca: qa-kit
+versoes-conhecidas: "qa.framework.kit 2.x; qa-kit ^1.0"

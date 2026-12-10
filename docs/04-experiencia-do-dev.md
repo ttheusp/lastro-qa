@@ -15,8 +15,8 @@ sequenceDiagram
   Dev->>IDE: abre o projeto (AGENTS.md é lido sozinho)
   Dev->>IDE: conversa nova: /qa-planejar PAG-101
   IDE-->>Dev: qa/historias/PAG-101.md (análise, riscos, cenários, casos) + resumo com as perguntas
-  Dev->>CI: MR de plano (qa/historias/PAG-101.md e qa/contexto.md)
-  Dev->>Dev: ✋ A1+A2 aprovadas no MR de plano (ADR-0015) → casos no Zephyr
+  Dev->>IDE: ✋ A1+A2: "aprovo" na conversa (ADR-0022)
+  IDE-->>Repo: status aprovado e bloco aprovacao no arquivo → casos no Zephyr
   Dev->>IDE: conversa nova por camada: /qa-automacao PAG-101
   IDE-->>Repo: testes em src/test, integrationTest, functionalTest
   Dev->>Repo: ./gradlew check (sem Docker → embedded)
@@ -81,14 +81,12 @@ Onde ficam os artefatos e como o plano é aprovado: [ADR-0015](adr/0015-artefato
 
 - A análise, os riscos, os cenários e os casos ficam num arquivo só, `qa/historias/PAG-101.md`, no repositório do componente. O conhecimento que vale para as próximas histórias vai para `qa/contexto.md`.
 - **Uma conversa nova por etapa:** planejar, automatizar (uma camada por conversa) e revisar. O arquivo da história leva o contexto de uma etapa para a outra.
-- A aprovação (A1 + A2) acontece num **MR de plano**, aberto no refinamento técnico e aprovado por quem não é o autor:
-  - hoje: o QA do time;
-  - na transição: o tech lead ou outro dev, com o QA da vertical revisando por amostragem.
-- Um resumo vai para a história no Jira, e os casos vão para o Zephyr depois do merge.
+- A aprovação (A1 + A2) é do desenvolvedor, **na conversa com o agente** ([ADR-0022](adr/0022-aprovacao-local-do-plano.md)). O agente grava no arquivo quem aprovou, quando e qual versão, e o plano vai no mesmo MR dos testes, onde o revisor o vê junto com o código. O time que quiser uma segunda pessoa antes do código continua livre para abrir um MR só com o plano.
+- Um resumo vai para a história no Jira, e os casos vão para o Zephyr depois da aprovação.
 
 | # | O dev digita | O agente devolve | Aprovação | Existe hoje? |
 |---|---|---|---|---|
-| 1 | Conversa nova: `/qa-planejar PAG-101` (ou cola a história) | Um arquivo, `qa/historias/PAG-101.md`: regras e CAs numerados (`REGRA-n`, `CA-n`), ambiguidades, lacunas e **perguntas para o refinamento**; riscos do checklist RS e PF cruzados com o **mapa do sistema** (ex.: "o status do pagamento também é alterado pelo payment-status-processor"), por impacto × probabilidade; cenários por camada com técnica e rastreabilidade; casos Gherkin agrupados para o Zephyr, com os campos Crítico, Regressivo, Status, Stack, Tipo de teste e Funcionalidade. No chat, só o resumo | ✋ **A1 e A2, no MR de plano** (ADR-0015). Depois do merge, o agente cria os casos no Zephyr via MCP (com confirmação) ou o dev cola | **Sim** (skill `qa-planejar`, 2.0.0) |
+| 1 | Conversa nova: `/qa-planejar PAG-101` (ou cola a história) | Um arquivo, `qa/historias/PAG-101.md`: regras e CAs numerados (`REGRA-n`, `CA-n`), ambiguidades, lacunas e **perguntas para o refinamento**; riscos do checklist RS e PF cruzados com o **mapa do sistema** (ex.: "o status do pagamento também é alterado pelo payment-status-processor"), por impacto × probabilidade; cenários por camada com técnica e rastreabilidade; casos Gherkin agrupados para o Zephyr, com os campos Crítico, Regressivo, Status, Stack, Tipo de teste e Funcionalidade. No chat, só o resumo | ✋ **A1 e A2, na conversa** (ADR-0022). Depois da aprovação, o agente cria os casos no Zephyr via MCP (com confirmação) ou o dev cola | **Sim** (skill `qa-planejar`, 2.0.0) |
 | 2 | Conversa nova por camada: `/qa-automacao PAG-101` | Os testes da camada nos source sets certos, com factories, fábrica de esperados, classe de dependências, `@Tag("PAG-101")` e os IDs no `@DisplayName` | — | **Sim** (kit + skill `qa-automacao`) |
 | 3 | `./gradlew check` | Roda unitário → integrado → funcional. **Sem Docker, o kit usa embedded automaticamente** | — | **Sim** |
 | 4 | Abre o MR | O CI roda os gates: arquivos do framework intactos, testes com Testcontainers, contrato estrito + diff de compatibilidade, mapa válido, mutação no código alterado | — | **Sim** (template `framework/ci/`; não testado num GitLab real) |

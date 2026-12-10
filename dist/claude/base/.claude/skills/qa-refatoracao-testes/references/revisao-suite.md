@@ -22,6 +22,7 @@ O agente produz o relatório, e **o humano aprova** (N-09).
 | **RV-03** | Cada `RISCO-n` de prioridade alta tem um teste na camada indicada pelo plano |
 | **RV-04** | Cenário crítico tem E2E (N-03) |
 | **RV-05** | A camada de cada teste é coerente com `escolha-de-camada.md` (nem tudo em uat, nem tudo mockado) |
+| **RV-06** | O plano aprovado (ou o diagnóstico aprovado, num lote de componente existente) está no MR ou na branch de destino, com a `aprovacao` da versão atual, e os testes seguem o plano: nenhum cenário fora dele, e cada cenário aprovado tem teste ou justificativa. Num lote de componente existente, o teste de uat só sai depois de o substituto estar na branch principal |
 
 ## 2. Qualidade do código de teste
 
