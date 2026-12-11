@@ -104,7 +104,7 @@ class PistasCheckTest {
 
     @Test
     void pasta_build_e_ignorada() throws IOException {
-        Path build = Files.createDirectories(repo.resolve("framework/kit/build"));
+        Path build = Files.createDirectories(repo.resolve("framework/pasta-qualquer/build"));
         Files.writeString(build.resolve("gerado.md"), "BUG-01");
 
         assertThat(scan("nada")).isEmpty();

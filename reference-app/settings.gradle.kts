@@ -6,11 +6,12 @@ pluginManagement {
     repositories { mavenCentral() }
 }
 
-// Kit do qa-framework como included build (nos times ele vem em .qa/kit pelo sync, ADR-0004)
-includeBuild("../framework/kit")
-
 dependencyResolutionManagement {
-    repositories { mavenCentral() }
+    repositories {
+        // qa-kit 1.0.0-rc.N: só no mavenLocal (rode `./gradlew publishToMavenLocal` no repositório do qa-kit antes)
+        mavenLocal { content { includeGroup("qa.kit") } }
+        mavenCentral()
+    }
 }
 
 include(

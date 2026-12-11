@@ -23,7 +23,7 @@ lastro-qa/
 │   └── pesquisa/                     # Registros datados de pesquisa (formatos, MCP, stack, execução headless)
 │
 ├── framework/                        # ★ FONTE ÚNICA DE VERDADE (editar aqui, nunca em dist/)
-│   ├── VERSAO                        # Versão do framework (2.0.0)
+│   ├── VERSAO                        # Versão do framework (1.0.0-rc.2)
 │   ├── nucleo/                       # N1 – núcleo corporativo
 │   │   ├── nucleo.md                 #   Fonte do bloco sempre presente (vira o bloco do AGENTS.md)
 │   │   └── regras/                   #   Regras com escopo por caminho (codigo-de-teste-java.md, T-01 a T-27)
@@ -44,50 +44,42 @@ lastro-qa/
 │   │   ├── postgresql/               #   idem
 │   │   ├── mongodb/                  #   idem
 │   │   ├── redis/                    #   idem
-│   │   └── oracle/
-│   ├── perfis/                       # Esqueletos do init: api/ e projeto-de-teste/, mais o catálogo qa.versions.toml
-│   ├── build-logic/                  # Plugins Gradle qa.java-conventions e qa.spring-service (vai para .qa/build-logic)
+│   │   ├── oracle/
+│   │   └── qa-kit/                   #   Opcional (ADR-0021): ensina a API do qa-kit quando o build do projeto o usa
 │   ├── schemas/                      # JSON Schema do mapa do sistema
-│   ├── kit/                          # Código de suporte distribuído como fonte (included build Gradle)
-│   │   ├── kit-infra/                #   @IntegrationTest, @FunctionalTest, @UsesInfra, @RequiresDocker, InfraMode, FalhaDeRede, SPI
-│   │   ├── kit-postgresql/           #   Provider PostgreSQL: container × zonky embedded, falha de rede (Toxiproxy)
-│   │   ├── kit-kafka/                #   Provider Kafka + EventStreamTestSupport (implementação pública)
-│   │   └── kit-kafka-tck/            #   TCK da porta de eventos
 │   ├── ci/                           # Templates GitLab CI: qa-framework, qa-api-test e qa-e2e
 │   ├── extras/                       # Opcionais: agentes/qa-revisor.md e hooks/QaGuard.java
 │   └── em-espera/                    # Fora da distribuição (ADR-0017): qa-evidencias, qa-relatorio,
-│                                     #   kit-evidence, kit-evidence-tck, evidencias.md, evidence.schema.json
+│                                     #   kit-evidence, kit-evidence-tck (código guardado), evidencias.md, evidence.schema.json
 │
 ├── adapters/                         # Mapeamento fonte → formato nativo (ADR-0001/0003)
 │   ├── copilot/mapping.yaml
 │   ├── claude/mapping.yaml
 │   └── codex/mapping.yaml
 │
-├── tools/                            # Ferramentas Java (projeto Gradle próprio, tools/settings.gradle.kts)
+├── tools/                            # Ferramentas Java (projeto Gradle próprio, tools/settings.gradle.kts). O lint e os contratos são do qa-kit
 │   ├── qa-build/QaBuild.java         #   Gera dist/ a partir de framework/ + adapters/
 │   ├── qa-sync/QaSync.java           #   CLI de sync (single-file, JDK 21, sem dependências)
 │   ├── system-map/                   #   Validador, renderizador Mermaid, extrator ComponentFacts, jornadas E2E
-│   ├── contracts/                    #   Exemplos de JSON Schema e compatibilidade com a última tag (CC)
-│   ├── test-lint/                    #   Lint estático do código de teste (QL)
 │   ├── evidence/                     #   gate-plano (ativo); check e matrix em espera (ADR-0017)
 │   └── qa-bench/                     #   Bateria de validação das skills (ADR-0016)
 │
 ├── dist/                             # ⚠ GERADO pelo QaBuild e versionado. Não editar à mão.
 │   ├── VERSAO
-│   ├── comum/                        #   Bloco do AGENTS.md, kit, build-logic, perfis, catálogo, QaSync, QaGuard, modelos da N3
+│   ├── comum/                        #   Bloco do AGENTS.md, QaSync, QaInventario, QaGuard, modelos da N3
 │   ├── copilot/                      #   .github/instructions, .github/skills, extras (agents, hooks)
 │   ├── claude/                       #   .claude/rules, .claude/skills, bloco do CLAUDE.md, extras
 │   └── codex/                        #   .agents/skills, resumo das regras no AGENTS.md, extras
 │
 ├── reference-app/                    # ★ APLICAÇÃO DE REFERÊNCIA fictícia (domínio de pagamentos)
-│   ├── settings.gradle.kts           #   Multi-projeto Gradle (Kotlin DSL); kit por includeBuild("../framework/kit")
+│   ├── settings.gradle.kts           #   Multi-projeto Gradle (Kotlin DSL); qa-kit do mavenLocal (grupo qa.kit)
 │   ├── gradle/libs.versions.toml     #   Version catalog (ADR-0014)
 │   ├── build-logic/                  #   Convention plugins em Java
 │   ├── docker-compose.yml, docker/   #   Sobe tudo ("ambiente integrado" simulado)
 │   ├── scripts/smoke_test.py         #   Smoke test do Compose
-│   ├── .gitlab-ci.yml                #   Pipeline de exemplo com os quality gates
+│   ├── .gitlab-ci.yml                #   Pipeline de exemplo com os gates do framework
 │   ├── AGENTS.md, CLAUDE.md, .github/, .claude/   # Saída do sync (alvos copilot + claude), como num time real
-│   ├── .qa/                          #   Manifesto (kit=nao), lock, bin/, local/
+│   ├── .qa/                          #   Manifesto, lock, bin/, local/
 │   ├── historias/                    #   Histórias no formato Jira (PAG-100 a PAG-105)
 │   ├── qa/historias/                 #   Planos de PAG-101 e PAG-103, no formato da 1.0.0 (pasta por história)
 │   ├── qa/revisoes/                  #   Revisões de suíte
@@ -108,7 +100,7 @@ lastro-qa/
     └── pistas-permitidas.yaml        #   Termos do gabarito que podem aparecer no framework
 ```
 
-O que a proposta da Fase 1 previa e **não existe**: `framework/templates/` (os templates ficam em `assets/` de cada skill), `framework/mcp/`, `maintainer/` (a skill de mantenedor `qa-complementar-framework` não foi criada) e os módulos `kit-mongodb` e `kit-redis` (os packs `mongodb` e `redis` trazem só conhecimento).
+O que a proposta da Fase 1 previa e **não existe**: `framework/templates/` (os templates ficam em `assets/` de cada skill), `framework/mcp/`, `maintainer/` (a skill de mantenedor `qa-complementar-framework` não foi criada) e os módulos `kit-mongodb` e `kit-redis` (os packs `mongodb` e `redis` trazem só conhecimento). O `framework/kit`, o `build-logic`, os `perfis`, o `test-lint` e o `contracts` existiram até a 1.0.0-rc.1 e foram para o qa-kit (ADR-0021, etapa 3).
 
 **Por que `benchmark/gabarito/` fica fora de `reference-app/`:** se o catálogo de bugs plantados estiver no mesmo workspace, o agente pode lê-lo e "achar" os bugs sem analisar nada. Isso invalida o objetivo (c) da seção 10.
 
@@ -132,7 +124,6 @@ meu-componente/
 │   ├── qa-framework.properties       # Manifesto: versão, fontes, alvos, packs (editado pelo time)
 │   ├── qa-framework.lock             # Versão aplicada + sha256 de cada arquivo gerenciado
 │   ├── bin/QaSync.java               # gerenciado (com o extra hooks, também bin/QaGuard.java)
-│   ├── kit/                          # gerenciado (included build). Não editar
 │   ├── local/                        # N3: nunca sobrescrito pelo sync
 │   │   ├── regras.md                 #   Convenções do time
 │   │   └── excecoes.md               #   Exceções aos inegociáveis (motivo, escopo, aprovador, validade)
@@ -144,7 +135,7 @@ meu-componente/
 │   ├── contexto.md                   # Time: contexto vivo do componente (criado e mantido pela qa-planejar)
 │   └── historias/<CHAVE>.md          # Time: um plano por história (análise, riscos, cenários, casos)
 ├── contracts/                        # OpenAPI e JSON Schemas que o componente PRODUZ (ADR-0008)
-├── settings.gradle.kts               # includeBuild(".qa/kit")
+├── settings.gradle.kts               # mavenLocal { content { includeGroup("qa.kit") } } (só se o time usa o qa-kit)
 └── .gitlab-ci.yml                    # include: template do framework na mesma tag
 ```
 
@@ -152,7 +143,7 @@ Exemplo do manifesto (`.qa/qa-framework.properties`):
 
 ```properties
 # Versão do framework aplicada (tag semver)
-versao=2.0.0
+versao=1.0.0-rc.2
 # Fontes, em ordem de composição (ADR-0005). URLs fictícias.
 fonte.publico=https://gitlab.example.com/qa/framework-qa.git
 # fonte.interno=https://gitlab.example.com/qa/framework-qa-interno.git
@@ -160,14 +151,10 @@ fonte.publico=https://gitlab.example.com/qa/framework-qa.git
 alvos=copilot,claude
 # Packs N2
 packs=java-spring,kafka,postgresql,rest-api
-# Kit como included build (sim/nao)
-kit=sim
 # Modo de compatibilidade para plugins do Copilot sem suporte a AGENTS.md (ADR-0003)
 copilot.instrucoes=agents-md
 # Extras opcionais: agentes, hooks (vazio = nenhum)
 extras=agentes
-# Perfil do repositório: api, projeto-de-teste ou vazio
-perfil=
 ```
 
 O formato completo do manifesto está na [referência das ferramentas](referencia/ferramentas.md#qasync).

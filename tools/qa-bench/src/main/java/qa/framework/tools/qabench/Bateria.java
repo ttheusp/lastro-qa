@@ -164,7 +164,7 @@ public final class Bateria {
     /**
      * Instala na cópia o framework do commit avaliado, como um time instalaria (ADR-0004): tira o que o QaSync
      * gerencia na cópia (pelo lock da referência) e roda QaSync init a partir do dist/ deste repositório, com
-     * alvos, packs, kit e instruções do manifesto da referência. Depois, devolve ao manifesto da cópia a fonte
+     * alvos, packs e instruções do manifesto da referência. Depois, devolve ao manifesto da cópia a fonte
      * original, para ele não apontar para este repositório. Os packs_adicionais do cenário (ex.: o braço com o pack
      * qa-kit, ADR-0021) entram junto com os do manifesto.
      */
@@ -190,9 +190,6 @@ public final class Bateria {
                 "--fonte", repo.toString(), "--versao", versao,
                 "--alvos", props.getProperty("alvos", "copilot,claude"), "--packs", packs(props.getProperty("packs", "")),
                 "--copilot-instrucoes", props.getProperty("copilot.instrucoes", "agents-md"), "--repo", copia.toString()));
-        if ("nao".equals(props.getProperty("kit", "sim").strip())) {
-            args.add("--sem-kit");
-        }
         String out = java(repo, args.toArray(String[]::new));
         if (out == null) {
             throw new IllegalStateException("QaSync init falhou na cópia " + copia);

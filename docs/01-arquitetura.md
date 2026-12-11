@@ -25,7 +25,7 @@ flowchart LR
   end
   subgraph COMP["Repositório de um componente"]
     MAN[".qa/qa-framework.properties<br/>versão · alvos · packs"]
-    FILES["AGENTS.md (bloco gerenciado)<br/>skills qa-* · regras por caminho<br/>.qa/kit · .qa/system-map"]
+    FILES["AGENTS.md (bloco gerenciado)<br/>skills qa-* · regras por caminho<br/>.qa/bin · .qa/system-map"]
     LOCAL[".qa/local/ + conteúdo do time<br/>(camada do repositório)"]
   end
   DIST -- "QaSync (tag vX.Y.Z)" --> FILES
@@ -83,15 +83,16 @@ Cinco skills. Os nomes seguem a especificação Agent Skills: minúsculas, sem a
 
 A rastreabilidade (seção 6.5) atravessa todas as skills. Cada artefato carrega identificadores estáveis: `REGRA-n`, `CA-n`, `RISCO-n`, a técnica, a chave do Zephyr e o teste. No código, a ligação é `@Tag("<CHAVE>")` e os IDs dos CAs no começo do `@DisplayName` (regra T-19).
 
-## 5. Kit ([ADR-0009](adr/0009-kafka-em-testes.md), [ADR-0010](adr/0010-testcontainers-e-embedded.md))
+## 5. qa-kit: o código de qualidade, num projeto à parte ([ADR-0021](adr/0021-kit-de-qualidade-separado.md), [ADR-0009](adr/0009-kafka-em-testes.md), [ADR-0010](adr/0010-testcontainers-e-embedded.md))
 
-O kit é distribuído **como código-fonte**, porque não há publicação de artefatos. Ele vai num *included build* do Gradle em `.qa/kit/` e oferece:
+O código de qualidade que não depende de IA **não mora mais neste repositório** (desde a 1.0.0-rc.2). Ele é o **qa-kit**, um projeto com versão e CI próprios, consumido pelo time como **dependência** (`qa.kit:qa-kit-*`, no `mavenLocal` enquanto não houver repositório de artefatos corporativo, [ADR-0024](adr/0024-versionamento-antes-da-1-0.md)):
 
 - `@IntegrationTest`, `@FunctionalTest`, `@UsesInfra` e a troca `qa.infra.mode = auto | containers | embedded`, sem duplicar testes;
 - a falha de rede (`FalhaDeRede`, Toxiproxy) para o PostgreSQL, só no modo containers;
-- a porta `EventStreamTestSupport` (Kafka), com implementação pública e TCK.
+- a porta `EventStreamTestSupport` (Kafka), com implementação pública e TCK;
+- os plugins de Gradle (convenções de camada e a mutação incremental `mutacaoAlterada`), o lint de testes, a verificação de contratos e os perfis de projeto.
 
-A tarefa de mutação incremental (`mutacaoAlterada`, PIT só nas classes alteradas no MR) fica no build-logic (`framework/build-logic`), não no kit. A porta `EvidenceRecorder` (ADR-0011) está em espera ([ADR-0017](adr/0017-evidencia-em-espera.md)). Detalhe de cada peça: [referência do kit](referencia/kit.md).
+A regra de dependência é de mão única: **o lastro-qa não depende do qa-kit** (o `QaSync` não o instala) e **só o pack opcional `qa-kit` cita a API dele** (regra D2, verificada pelo `QaBuild --verificar`). A porta `EvidenceRecorder` (ADR-0011) está em espera ([ADR-0017](adr/0017-evidencia-em-espera.md)). Ponteiro para a documentação dele: [qa-kit](referencia/kit.md).
 
 ## 6. Distribuição pelo GitLab ([ADR-0004](adr/0004-distribuicao-e-sincronizacao-gitlab.md))
 
@@ -101,7 +102,7 @@ A tarefa de mutação incremental (`mutacaoAlterada`, PIT só nas classes altera
 
 ## 7. Complemento interno ([ADR-0005](adr/0005-complemento-interno-overlay.md))
 
-Este repositório não contém nada interno (regra 2.8). O que é interno, como `<lib-kafka-interna>`, a lib do Zephyr, a lib de relatório, a nova lib de evidências, o `<plataforma-interna>` e os mapas reais, entra por um **overlay** num repositório do GitLab corporativo. O overlay implementa as **portas** do kit, e os adaptadores precisam passar no **TCK**. Ele é produzido pelo mantenedor com o **Copilot em modo agente dentro da rede**, usando a skill de mantenedor `qa-complementar-framework`.
+Este repositório não contém nada interno (regra 2.8). O que é interno, como `<lib-kafka-interna>`, a lib do Zephyr, a lib de relatório, a nova lib de evidências, o `<plataforma-interna>` e os mapas reais, entra por um **overlay** num repositório do GitLab corporativo. O overlay implementa as **portas** do qa-kit, e os adaptadores precisam passar no **TCK** dele. Ele é produzido pelo mantenedor com o **Copilot em modo agente dentro da rede**, usando a skill de mantenedor `qa-complementar-framework`.
 
 ## 8. MCP ([ADR-0006](adr/0006-servidores-mcp.md))
 
@@ -115,14 +116,14 @@ Este repositório não contém nada interno (regra 2.8). O que é interno, como 
 |---|---|---|---|
 | Drift dos arquivos gerenciados (`qa-framework:check`) | 5 | Sim | — |
 | Validação do mapa do sistema (schema + referências) | 3 | Sim | job `qa:mapa-sistema` (`tools/system-map`) |
-| Validação de contrato no produtor e compatibilidade com a última tag | 4 | Sim | jobs `qa:contratos` e `qa:compat-contratos` (`tools/contracts examples` e `compat --ref ultima-tag`, regras CC) |
-| Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | job `qa:mutacao` (task `mutacaoAlterada` do build-logic) |
-| Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | job `qa:lint-testes` (`tools/test-lint`, regras QL) |
-| Testes integrados sempre com Testcontainers no CI | 3 | Sim | job `qa:testes` (`CI=true`) |
+| Validação de contrato no produtor e compatibilidade com a última tag | 4 | Sim | jobs `qa:contratos` e `qa:compat-contratos` do **template de CI do qa-kit** (regras CC) |
+| Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | job `qa:mutacao` do template do qa-kit (task `mutacaoAlterada` do plugin do qa-kit) |
+| Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | job `qa:lint-testes` do template do qa-kit (regras QL) |
+| Testes integrados sempre com Testcontainers no CI | 3 | Sim | job `qa:testes` do template do qa-kit (`CI=true`) |
 | Evidência conforme o modelo + matriz de rastreabilidade | 4 | — | **Em espera** ([ADR-0017](adr/0017-evidencia-em-espera.md)): o job `qa:evidencias` saiu do template principal |
 | Teste de história só com o plano aprovado (ADR-0015, ADR-0018) | 4 | Sim | job `qa:plano-aprovado` (`tools/evidence gate-plano`): `@Tag("<CHAVE>")` exige `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado |
 
-O template fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml). Cada job está descrito na [referência de CI](referencia/ci.md).
+O template do framework (`qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado`) fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml); os gates de qualidade do código de teste (linhas "qa-kit" acima) vêm do template do qa-kit, incluído ao lado. Cada job está descrito na [referência de CI](referencia/ci.md).
 
 ## 10. O que esta arquitetura não decide
 

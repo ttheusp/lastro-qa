@@ -1,6 +1,6 @@
 # Skills
 
-As skills da 1.0.0-rc.1. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
+As skills da 1.0.0-rc.2. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
 
 | Skill | Etapa | Entrada | Saída | Aprovação humana |
 |---|---|---|---|---|
@@ -64,7 +64,7 @@ Medido em `dist/claude/base/.claude/skills/` da `arquivo/v2.0.0`. Os packs acres
 4. **Roda e trata as falhas (N-06):** erro no teste é corrigido e explicado; erro no código **não** muda o teste, vira defeito reportado (com `@Tag("defeito-<ID>")` se o time decidir não corrigir no mesmo MR); dúvida de regra, para e pergunta.
 5. **Entrega:** resumo por camada, defeitos, pendências; atualiza o plano (status dos casos e `Classe#metodo`) e o `qa/contexto.md`.
 
-**O que lê:** o plano, o `qa/contexto.md`, as regras `codigo-de-teste-java`, os exemplos 01 a 07, `escolha-de-camada.md`, o `kit-readme.md` e os `pack-*`.
+**O que lê:** o plano, o `qa/contexto.md`, as regras `codigo-de-teste-java`, os exemplos 01 a 07, `escolha-de-camada.md` e os `pack-*`.
 
 **Riscos:** o agente pode querer "ajustar" o esperado quando o teste falha; a skill proíbe, mas a revisão do MR confirma. Rodar o integrado sem Docker usa o embedded, que diverge do real nos pontos listados nos `divergencias-embedded.md` dos packs.
 

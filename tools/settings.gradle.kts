@@ -14,4 +14,4 @@ dependencyResolutionManagement {
     }
 }
 
-include("system-map", "contracts", "evidence", "test-lint", "qa-build", "qa-sync", "qa-bench", "qa-inventario")
+include("system-map", "evidence", "qa-build", "qa-sync", "qa-bench", "qa-inventario")

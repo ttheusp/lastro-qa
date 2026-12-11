@@ -47,7 +47,7 @@ void deveManterCanceladoQuandoLiquidacaoChegaDepoisDoCancelamento() {
 }
 ```
 
-A API final está no kit (`framework/kit/README.md`, módulo `kit-evidence`). As regras de qualidade de uma evidência (EV-01 a EV-10) são verificadas por `tools/evidence` e descritas na skill `qa-evidencias`.
+A API final estava no kit (módulo `kit-evidence`, guardado em `framework/em-espera/kit/`; o qa-kit ainda não o recebeu). As regras de qualidade de uma evidência (EV-01 a EV-10) são verificadas por `tools/evidence` e descritas na skill `qa-evidencias`.
 
 ## Ruim × bom
 

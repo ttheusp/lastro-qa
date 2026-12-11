@@ -2,6 +2,8 @@
 
 O framework traz três templates de GitLab CI em `framework/ci/`. O time inclui o template pela tag e ajusta as variáveis; os jobs chamam as [ferramentas](ferramentas.md) do framework na mesma tag.
 
+> **Desde a 1.0.0-rc.2, os gates de qualidade do código de teste não estão mais aqui** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md), etapa 3). Os jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes` (com containers) e `qa:mutacao` (PIT no que mudou) são do **template de CI do qa-kit** (`ci/qualidade.gitlab-ci.yml` no repositório do qa-kit), com os mesmos nomes de job e uma variável `QA_<JOB>: "false"` para desligar cada um. Os dois templates se incluem lado a lado e não dependem um do outro. Os jobs que ficam aqui são os que leem artefatos das skills ou do `QaSync`: `qa-framework:check`, `qa:mapa-sistema` e `qa:plano-aprovado`.
+
 | Template | Onde se usa | Guia |
 |---|---|---|
 | `qa-framework.gitlab-ci.yml` | Repositório do componente | [02, item 5](../uso/02-componente-existente.md#5-ligar-os-gates-de-ci) |
@@ -27,13 +29,8 @@ Todos os jobs ficam no stage `test` com `needs: []`: rodam em paralelo, sem espe
 | Job | Quando roda | O que faz | Bloqueia |
 |---|---|---|---|
 | `qa-framework:check` | Sempre | `java .qa/bin/QaSync.java check`: arquivos do framework sem drift e na versão do manifesto. Usa o `CI_JOB_TOKEN` para clonar a fonte | Sim (drift). Versão nova só avisa |
-| `qa:lint-testes` | Sempre | [test-lint](ferramentas.md#test-lint) em `QA_TEST_SOURCES`, com as exceções de `QA_EXCEPTIONS_FILE` | Sim, com ERRO |
 | `qa:mapa-sistema` | Sempre | Extrai os fatos de cada pasta de `QA_COMPONENT_DIRS`, valida e desenha o mapa ([system-map](ferramentas.md#system-map)). Artefatos: `qa-reports/mapa-gerado.md` e `qa-reports/fatos/` | Sim, com ERRO. Sem mapa, sai com 3 (`allow_failure: exit_codes: [3]`): aviso amarelo |
-| `qa:contratos` | Sempre | `examples` em `QA_CONTRACT_SCHEMAS` ([contracts](ferramentas.md#contracts)). Sem schema, termina com 0 | Sim |
-| `qa:compat-contratos` | Sempre | `compat --ref ultima-tag` em `QA_CONTRACT_DIRS`. `GIT_DEPTH: "0"` e `git fetch --tags` para ter a última tag. Sem contrato ou sem tag, termina com 0 | Sim, com ERRO |
-| `qa:testes` | Sempre | `./gradlew check` com Docker-in-Docker (`docker:27-dind`) e `CI=true`, que obriga o kit a usar Testcontainers. Publica o relatório JUnit e `build/reports/tests/` | Sim |
 | `qa:plano-aprovado` | Só em MR | [gate-plano](ferramentas.md#toolsevidence-gate-plano) nos `.java` de teste adicionados ou alterados no MR. Lê o plano (`qa/historias/` ou um diagnóstico aprovado em `qa/diagnosticos/`) **na branch do próprio MR** e exige `status: aprovado` com `aprovacao.por`, `aprovacao.data` e `aprovacao.versao` igual a `versao` (ADR-0022). Com `QA_PLANO_NA_BRANCH_DE_DESTINO: "sim"`, lê em `origin/<branch de destino>`, para o time que mantém o MR de plano | Sim |
-| `qa:mutacao` | Só em MR | `./gradlew mutacaoAlterada` (PIT só nas classes alteradas) com `-Pqa.mutacao.base=$CI_MERGE_REQUEST_DIFF_BASE_SHA` e `-Pqa.mutacao.limite=$QA_MUTATION_THRESHOLD`. Artefato: `build/reports/pitest/` | Não (`allow_failure: true`) até calibrar no piloto |
 
 Job oculto, para o componente estender:
 
@@ -43,33 +40,28 @@ Job oculto, para o componente estender:
 
 O job `qa:evidencias` da `arquivo/v1.0.0` saiu: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
+**Migração da 1.0.0-rc.1:** quem incluía `qa-framework.gitlab-ci.yml` e contava com os cinco jobs que saíram precisa incluir também o template do qa-kit, senão o pipeline perde lint, contratos, testes e mutação **sem erro nenhum**. Passo a passo no [guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
+
 ### Variáveis
 
 | Variável | Padrão | Para que serve |
 |---|---|---|
 | `QA_FRAMEWORK_DIR` | vazio | Pasta com o framework. Vazio = clonar |
 | `QA_FRAMEWORK_REPO` | vazio | URL git do framework. Obrigatória se `QA_FRAMEWORK_DIR` estiver vazio |
-| `QA_FRAMEWORK_REF` | `v1.0.0-rc.1` | Tag das ferramentas |
+| `QA_FRAMEWORK_REF` | `v1.0.0-rc.2` | Tag das ferramentas |
 | `QA_APP_DIR` | `.` | Pasta da aplicação dentro do repositório |
-| `QA_TEST_SOURCES` | `.` | Onde o lint procura testes (relativo a `QA_APP_DIR`, separado por espaço) |
 | `QA_SYSTEM_MAP_PATHS` | `.qa/system-map` | Fragmento do componente e snapshot do domínio |
 | `QA_COMPONENT_DIRS` | `.` | Pastas de componente de onde o extrator lê os fatos |
-| `QA_CONTRACT_SCHEMAS` | `contracts/events/*.schema.json` | Schemas de evento para o `qa:contratos` |
-| `QA_CONTRACT_DIRS` | `contracts` | OpenAPI e schemas comparados com a última tag |
 | `QA_STORIES_DIR` | `qa/historias` | Planos das histórias, para o gate |
 | `QA_PLANO_NA_BRANCH_DE_DESTINO` | vazio | `sim` = o gate lê o plano na branch de destino (time que mantém o MR de plano). Vazio = na branch do MR (ADR-0022) |
-| `QA_EXCEPTIONS_FILE` | `.qa/local/excecoes.md` | Exceções registradas, para o lint |
-| `QA_MUTATION_THRESHOLD` | `0` | Score mínimo de mutação (0 = só relatório) |
 | `QA_JDK_IMAGE` | `eclipse-temurin:21-jdk` | Imagem dos jobs (JDK 21 e, de preferência, `git`) |
-| `DOCKER_HOST`, `DOCKER_TLS_CERTDIR`, `TESTCONTAINERS_HOST_OVERRIDE` | `tcp://docker:2375`, vazio, `docker` | Docker-in-Docker do `qa:testes`. Se o runner monta o socket do Docker, sobrescreva e remova o `services` |
 | `GRADLE_USER_HOME` | `$CI_PROJECT_DIR/.gradle-home` | Cache do Gradle entre jobs (chave `qa-gradle`) |
 
 ### Riscos
 
 - **Imagem sem `git` e sem acesso à internet:** o `apt-get` do `before_script` falha. Use uma imagem da empresa com JDK 21 e `git`.
 - **`qa:plano-aprovado`** usa `git diff "$CI_MERGE_REQUEST_DIFF_BASE_SHA"...HEAD`. Com o clone raso padrão do GitLab, a base pode não estar no histórico e o job falha. Se acontecer, ponha `GIT_DEPTH: "0"` (ou um valor maior) no job. Os falsos positivos e negativos do gate estão na [referência da ferramenta](ferramentas.md#toolsevidence-gate-plano).
-- **`qa:mutacao`** depende do mesmo histórico (`git diff` contra a base). Como não bloqueia, a falha aparece só como job amarelo.
-- **`qa:testes`** precisa de runner com Docker-in-Docker (modo privilegiado) ou do socket do Docker.
+- Os riscos dos jobs que saíram (`qa:testes` com Docker-in-Docker, `qa:mutacao` com histórico do Git) estão na documentação do template do qa-kit.
 - **`qa-framework:check`** precisa que o projeto do framework aceite o `CI_JOB_TOKEN` do projeto do time ([00](../uso/00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab)).
 
 ## `qa-api-test.gitlab-ci.yml` (projeto do ambiente integrado)
@@ -77,12 +69,11 @@ O job `qa:evidencias` da `arquivo/v1.0.0` saiu: a evidência está em espera ([A
 | Job | Quando roda | O que faz | Bloqueia |
 |---|---|---|---|
 | `qa-framework:check` | Sempre | Igual ao do componente | Sim |
-| `qa:lint-testes` | Sempre | Lint no projeto inteiro | Sim, com ERRO |
 | `qa:api-test` | Disparo de outro pipeline (`pipeline`, `trigger`), *Run pipeline* manual (`web`) ou agendamento (`schedule`) | `./gradlew test -Pambiente=$QA_AMBIENTE` contra o ambiente que já está de pé. Sem Docker. Publica o relatório JUnit e `build/reports/tests/` | Sim |
 
-Variáveis: `QA_FRAMEWORK_DIR`, `QA_FRAMEWORK_REPO`, `QA_FRAMEWORK_REF` (`v1.0.0-rc.1`), `QA_AMBIENTE` (`uat`), `QA_EXCEPTIONS_FILE`, `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
+O lint deste projeto (`qa:lint-testes`) vem do template do qa-kit, incluído ao lado, com `QA_TESTES`, `QA_MUTACAO`, `QA_CONTRATOS` e `QA_COMPAT_CONTRATOS` em `"false"` (o cabeçalho do template mostra o `include`). Variáveis deste template: `QA_AMBIENTE` (`uat`), `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
 
-**Risco:** um push no `-api-test` não roda a suíte (só lint e check). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
+**Risco:** um push no `-api-test` não roda a suíte (só o lint do qa-kit e o check). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
 
 ## `qa-e2e.gitlab-ci.yml` (projeto E2E do domínio)
 
@@ -102,8 +93,7 @@ Variáveis: `QA_E2E_JORNADAS` (vazio = todas), `QA_E2E_AMBIENTE` (`uat`), `QA_E2
 |---|---|
 | `qa-framework:ferramentas` | `tools/gradlew -p tools test`: testes de todas as ferramentas (incluindo QaSync e QaBuild) |
 | `qa-framework:dist` | `java tools/qa-build/QaBuild.java --verificar`: o `dist/` está em dia com `framework/` e `adapters/` |
-| `qa-framework:kit` | `framework/kit/gradlew -p framework/kit check` com Docker-in-Docker: TCKs e infra nos dois modos |
 
-Inclui também `reference-app/.gitlab-ci.yml`, que aplica o template do componente à aplicação de referência com `QA_FRAMEWORK_DIR=$CI_PROJECT_DIR` (sem clone).
+Inclui também `reference-app/.gitlab-ci.yml`, que aplica o template do componente à aplicação de referência com `QA_FRAMEWORK_DIR=$CI_PROJECT_DIR` (sem clone). O job `qa-framework:kit` e o `qa:testes` da aplicação de referência saíram: os TCKs do kit são do CI do qa-kit, e a aplicação de referência agora depende de `qa.kit:qa-kit-*` no `mavenLocal`, que o runner não tem. **Lacuna:** nenhum CI deste repositório roda mais o `./gradlew check` da aplicação de referência; ele é rodado à mão (e na validação de cada RC) até haver repositório de artefatos corporativo.
 
 **Fonte:** `framework/ci/qa-framework.gitlab-ci.yml`, `framework/ci/qa-api-test.gitlab-ci.yml`, `framework/ci/qa-e2e.gitlab-ci.yml`, `.gitlab-ci.yml` e `reference-app/.gitlab-ci.yml`.

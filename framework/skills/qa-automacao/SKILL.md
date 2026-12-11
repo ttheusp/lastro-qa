@@ -3,7 +3,7 @@ name: qa-automacao
 description: Implementa os testes automatizados de uma história a partir do plano aprovado (qa/historias/<CHAVE>.md). Escreve o código em cada camada (unitário, integrado, funcional, contrato, ambiente integrado) com as regras de código de teste, as bibliotecas consolidadas (RestAssured, JsonUnit, AssertJ, Awaitility, WireMock, Testcontainers), o suporte de teste que o projeto já usa e os padrões dos packs, roda os testes e trata as falhas sem alterar o teste só para passar. Use quando pedirem para automatizar, implementar ou escrever os testes de uma história ou de um cenário aprovado.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0-rc.1"
+  qa-framework-version: "1.0.0-rc.2"
   etapa: "5-automacao"
   references: "exemplos/01-asercoes.md,exemplos/02-assincronia-e-tempo.md,exemplos/03-dados-e-isolamento.md,exemplos/04-dubles.md,exemplos/05-legibilidade-e-parametrizacao.md,exemplos/06-riscos-sistemicos.md,exemplos/07-contrato-no-produtor.md,principios/escolha-de-camada.md"
 ---

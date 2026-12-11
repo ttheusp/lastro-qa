@@ -10,72 +10,83 @@
 |---|---|
 | O Copilot passa a seguir o núcleo do framework e ganha as skills `qa-*` | O build, os testes existentes e o pipeline atual |
 | Os planos e as análises vão para `qa/historias/<CHAVE>/` | TestNG continua TestNG. O agente revisa e estende sem migrar |
-| O pipeline ganha os gates `qa:*` **quando o time incluir o template** (item 5) | Nada é obrigatório no build: o kit e as convenções são opcionais (item 3) |
+| O pipeline ganha os gates `qa:*` **quando o time incluir o template** (item 5) | Nada é obrigatório no build: o qa-kit e as convenções dele são opcionais (item 3) |
 
-**Componente em Maven:** os arquivos do agente (núcleo, regras, skills) funcionam igual. O kit e as convenções de build são **só Gradle** hoje: o kit vem como código-fonte (*included build*), e o Maven não tem equivalente. Instale com `--sem-kit` e registre a lacuna no piloto.
+**Componente em Maven:** os arquivos do agente (núcleo, regras, skills) funcionam igual. Os plugins de build do qa-kit (convenções de camada, mutação no que mudou) são **só Gradle**. Os módulos de infra do qa-kit são artefatos Maven comuns (`qa.kit:qa-kit-*`) e entram por `<dependency>` (exemplo no `README.md` do qa-kit), mas a combinação com TestNG não foi validada. Registre a lacuna no piloto. Num projeto de uat Maven, o `QaSync init` não precisa de nada além do que está neste guia: ele não mexe no build.
 
 ## 2. Instalar
 
-Siga o [01. Primeiro uso](01-primeiro-uso.md). Para um componente **Gradle**, acrescente `--perfil api`:
+Siga o [01. Primeiro uso](01-primeiro-uso.md). O `init` instala só o framework de IA e **não mexe no build**:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.1 --alvos copilot --packs java-spring,rest-api,kafka,postgresql --perfil api --componente <nome-do-componente> --pacote <pacote.base>
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
-Como o repositório **já tem build**, o `init` não cria esqueleto nenhum e avisa:
+Se o componente adotar o qa-kit (item 3), acrescente o pack `qa-kit` em `--packs` (precisa do `java-spring`): ele ensina o agente a escrever com a API do qa-kit. **Só depois** de o build declarar a dependência: com o pack e sem a dependência no build, o agente pergunta antes de acrescentá-la.
 
-> o repositório já tem build (...): o esqueleto do perfil api não foi criado e nada do build foi alterado.
+Até a 1.0.0-rc.1 havia `--perfil`, que instalava `.qa/build-logic/` e o catálogo. Essas opções saíram: o código de build é do qa-kit e entra como dependência (abaixo). Quem vem da rc.1: [migração](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
 
-O perfil serve para instalar também o `.qa/build-logic/` (convenções) e o `.qa/qa.versions.toml` (catálogo de versões), que o item 3 usa. Sem `--perfil`, vem só o kit.
-
-## 3. Ligar o kit e as convenções (opcional, em níveis)
+## 3. Ligar o qa-kit e as convenções (opcional, em níveis)
 
 Escolha o nível por módulo. Dá para começar no 0 e subir depois.
 
 | Nível | O que ganha | O que muda no build |
 |---|---|---|
 | **0. Só o agente** | Núcleo, regras, skills. O agente escreve os testes na estrutura que o time já tem | Nada |
-| **1. Kit** | Infra com Testcontainers × embedded (`@IntegrationTest`, `@FunctionalTest`, `@UsesInfra`), `EventStreamTestSupport` (Kafka), falha de rede | `settings.gradle.kts` e as dependências de teste |
-| **2. Convenções** | Source sets `integrationTest` e `functionalTest`, `testFixtures`, `check` rodando unitário → integrado → funcional, quarentena fora do `check` e `mutacaoAlterada` (PIT só no que mudou) | Mais o plugin `qa.java-conventions` |
+| **1. qa-kit** | Infra com Testcontainers × embedded (`@IntegrationTest`, `@FunctionalTest`, `@UsesInfra`), `EventStreamTestSupport` (Kafka), falha de rede | O repositório de dependências e as dependências de teste |
+| **2. Convenções** | Source sets `integrationTest` e `functionalTest`, `testFixtures`, `check` rodando unitário → integrado → funcional, quarentena fora do `check` e `mutacaoAlterada` (PIT só no que mudou) | Mais o plugin `qa.java-conventions` do qa-kit |
 
-**Módulo com TestNG:** pare no nível 1. O nível 2 põe as tarefas de teste na JUnit Platform, e os testes TestNG deixam de rodar sem o motor TestNG da plataforma. Isso não foi validado. No TestNG, o `EventStreamTestSupport` funciona (é uma classe comum, sem dependência do motor de teste). O `@RequiresDocker` é uma condição da JUnit 5 e não tem efeito no TestNG. O `@UsesInfra` depende do Spring TestContext: com o suporte do Spring ao TestNG, não foi validado ([referência do kit](../referencia/kit.md)).
+**Módulo com TestNG:** pare no nível 1. O nível 2 põe as tarefas de teste na JUnit Platform, e os testes TestNG deixam de rodar sem o motor TestNG da plataforma. Isso não foi validado. No TestNG, o `EventStreamTestSupport` funciona (é uma classe comum, sem dependência do motor de teste). O `@RequiresDocker` é uma condição da JUnit 5 e não tem efeito no TestNG. O `@UsesInfra` depende do Spring TestContext: com o suporte do Spring ao TestNG, não foi validado ([qa-kit](../referencia/kit.md)).
 
 **Módulo que já tem `integrationTest` ou `functionalTest`** (de outro plugin ou script): confira os nomes antes do nível 2. O plugin cria esses source sets e falha se já existirem com outra configuração.
 
-### Nível 1: o kit
+### Pré-requisito: o qa-kit publicado
 
-No `settings.gradle.kts`, acrescente:
+O qa-kit é um projeto à parte. Enquanto não há repositório de artefatos corporativo, quem o usa publica os artefatos no `mavenLocal` da máquina, no repositório do qa-kit: `./gradlew publishToMavenLocal`. Com um repositório corporativo, informe o endereço no lugar do `mavenLocal` (`qaMavenUrl`, como nos perfis do qa-kit).
+
+### Nível 1: as dependências do qa-kit
+
+No `settings.gradle.kts`, acrescente o repositório (só o grupo `qa.kit` sai do `mavenLocal`):
 
 ```kotlin
-includeBuild(".qa/kit")                       // qa-framework: kit de teste como fonte (gerenciado pelo QaSync)
-
 dependencyResolutionManagement {
-    versionCatalogs {
-        create("qa") { from(files(".qa/qa.versions.toml")) }   // qa-framework: versões das libs de teste
+    repositories {
+        mavenLocal { content { includeGroup("qa.kit") } }   // qa-kit 1.0.0-rc.N: só no mavenLocal
+        mavenCentral()                                       // ou o repositório Maven da empresa
     }
 }
 ```
 
-No `build.gradle.kts` do módulo, só o que for usar:
+No `build.gradle.kts` do módulo, só o que for usar (sem o plugin de convenções, os source sets são os do time: use a configuração que ele já tem, por exemplo `testImplementation` ou `integrationTestImplementation`):
 
 ```kotlin
 dependencies {
-    testImplementation(qa.kit.infra)          // @IntegrationTest, @UsesInfra, qa.infra.mode
-    testImplementation(qa.kit.postgresql)     // PostgreSQL: Testcontainers × embedded
-    testImplementation(qa.kit.kafka)          // Kafka: EventStreamTestSupport
+    testImplementation("qa.kit:qa-kit-infra:1.0.0-rc.1")          // @IntegrationTest, @UsesInfra, qa.infra.mode
+    testImplementation("qa.kit:qa-kit-postgresql:1.0.0-rc.1")     // PostgreSQL: Testcontainers × embedded
+    testImplementation("qa.kit:qa-kit-kafka:1.0.0-rc.1")          // Kafka: EventStreamTestSupport
 }
 ```
 
-O `qa.kit.evidence` da `arquivo/v1.0.0` não existe mais no catálogo: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o build tinha essa linha, apague-a junto com o uso de `@QaEvidence` ([07, migração](07-manter-e-atualizar.md#vindo-de-antes-da-10)).
+Se o time prefere centralizar a versão, copie `perfis/qa.versions.toml` do qa-kit para `gradle/qa.versions.toml` e declare-o como o catálogo `qa` (`versionCatalogs { create("qa") { from(files("gradle/qa.versions.toml")) } }`); o build passa a usar `qa.kit.infra` etc. Esse arquivo é do time depois de copiado.
+
+A evidência (`qa.kit.evidence`, da `arquivo/v1.0.0`) não existe mais: está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o build tinha essa linha, apague-a junto com o uso de `@QaEvidence` ([07, migração](07-manter-e-atualizar.md#vindo-de-antes-da-10)).
 
 ### Nível 2: as convenções
 
-No `settings.gradle.kts`, além do nível 1:
+No `settings.gradle.kts`, além do nível 1, o plugin também sai do `mavenLocal`:
 
 ```kotlin
 pluginManagement {
-    includeBuild(".qa/build-logic")          // qa-framework: convenções de teste (gerenciado pelo QaSync)
-    repositories { mavenCentral() }          // ou o repositório Maven da empresa
+    repositories {
+        mavenLocal { content { includeGroup("qa.kit") } }   // o plugin qa.java-conventions é do qa-kit
+        mavenCentral()                                       // ou o repositório Maven da empresa
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    versionCatalogs {
+        create("qa") { from(files("gradle/qa.versions.toml")) }   // o plugin lê as libs do PIT deste catálogo (copiado do qa-kit)
+    }
 }
 ```
 
@@ -84,18 +95,13 @@ No `build.gradle.kts` do módulo:
 ```kotlin
 plugins {
     java
-    id("qa.java-conventions")                 // integrationTest, functionalTest, testFixtures, mutacaoAlterada
+    id("qa.java-conventions") version "1.0.0-rc.1"   // integrationTest, functionalTest, testFixtures, mutacaoAlterada
 }
 ```
 
 **Não use `qa.spring-service` num componente existente.** Ele aplica o plugin do Spring Boot e os starters do perfil de componente novo, e entra em conflito com o build do time.
 
-Esse caminho foi testado (02/12/2026) num componente Gradle existente com teste JUnit:
-
-- o teste antigo continua rodando;
-- a camada `integrationTest` passou a existir;
-- o kit resolve;
-- o `QaSync check` não acusa drift.
+O caminho do plugin publicado foi conferido pelo qa-kit só num projeto novo gerado do perfil `api` (resolveu `qa.spring-service` do `mavenLocal`, 1 teste verde); **não foi exercitado num componente existente**. Os testes de 02/12/2026 desta seção foram feitos com o kit como *included build*, que não existe mais.
 
 ## 4. Mapa do sistema
 
@@ -114,12 +120,12 @@ No `.gitlab-ci.yml` do componente:
 ```yaml
 include:
   - project: '<grupo>/qa-framework'
-    ref: 'v1.0.0-rc.1'
+    ref: 'v1.0.0-rc.2'
     file: '/framework/ci/qa-framework.gitlab-ci.yml'
 
 variables:
   QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
-  QA_FRAMEWORK_REF: 'v1.0.0-rc.1'
+  QA_FRAMEWORK_REF: 'v1.0.0-rc.2'
 ```
 
 **Declare o `QA_FRAMEWORK_REF` sempre, igual ao `ref`.** O template traz um valor padrão, mas a variável deixa claro, no MR de atualização, que as ferramentas mudam junto com o template.
@@ -129,38 +135,33 @@ Para que o pipeline do componente consiga clonar o framework, o projeto do frame
 | Job | Gate | Bloqueia? |
 |---|---|---|
 | `qa-framework:check` | Arquivos do framework sem drift e na versão do manifesto | Sim |
-| `qa:lint-testes` | Proibições da seção 6.9 que uma ferramenta detecta (`Thread.sleep`, asserção que sempre passa, `@Disabled` sem motivo...) | Sim (ERRO) |
 | `qa:mapa-sistema` | Mapa válido e sem drift em relação ao código | Sim (sem mapa: só aviso) |
-| `qa:contratos` | Exemplos dos JSON Schemas dos eventos válidos | Sim |
-| `qa:compat-contratos` | Contratos compatíveis com a última tag | Sim |
-| `qa:testes` | `./gradlew check` com Testcontainers (Docker-in-Docker) | Sim |
 | `qa:plano-aprovado` | Teste com `@Tag("<CHAVE>")` só com `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado na branch de destino | Sim (só em MR) |
-| `qa:mutacao` | PIT nas classes alteradas | Não (até calibrar no piloto) |
+
+**Lint, contratos, testes com containers e mutação** (`qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes`, `qa:mutacao`) **não estão mais neste template**: são do template de CI do qa-kit (`ci/qualidade.gitlab-ci.yml`), que se inclui ao lado, para quem adota o qa-kit. Quem vem da rc.1 e não incluir o template do qa-kit perde esses gates sem erro nenhum ([migração](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
 
 O job `qa:evidencias` da `arquivo/v1.0.0` saiu do template: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o seu `.gitlab-ci.yml` sobrescrevia esse job, apague o trecho. O detalhe de cada job está na [referência de CI](../referencia/ci.md).
 
 **No piloto, comece sem bloquear.** No seu `.gitlab-ci.yml`, a chave do job sobrescreve a do template:
 
 ```yaml
-qa:lint-testes:      { allow_failure: true }
 qa:plano-aprovado:   { allow_failure: true }
-qa:compat-contratos: { allow_failure: true }
+qa:mapa-sistema:     { allow_failure: true }
 ```
 
 Tire o `allow_failure` de cada job quando o time estiver confortável com ele. O `qa-framework:check` pode bloquear desde o primeiro dia.
 
 **Ajustes comuns:**
 
-- **O componente já tem job de teste:** desligue o `qa:testes` com `qa:testes: { rules: [ { when: never } ] }`.
 - **A aplicação não está na raiz:** `QA_APP_DIR: "caminho"`.
-- **Os contratos ficam em outro lugar:** `QA_CONTRACT_SCHEMAS` e `QA_CONTRACT_DIRS`.
+- **Os gates do qa-kit** (lint, contratos, testes, mutação) têm as próprias variáveis (`QA_TEST_SOURCES`, `QA_CONTRACT_SCHEMAS`, `QA_CONTRACT_DIRS`, `QA_TESTES: "false"` para o componente que já tem job de teste...), no cabeçalho do template do qa-kit.
 - **A imagem de JDK é da empresa:** `QA_JDK_IMAGE`.
 
 A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework.gitlab-ci.yml](../../framework/ci/qa-framework.gitlab-ci.yml).
 
 ## 6. Testes que já existem
 
-- **Nada é migrado.** O lint pode apontar problemas nos testes antigos. Com `allow_failure`, eles aparecem sem travar o MR.
+- **Nada é migrado.** Se o time inclui o lint do qa-kit, ele pode apontar problemas nos testes antigos; com `allow_failure`, aparecem sem travar o MR.
 - Para conhecer a saúde da suíte: `/qa-revisao-suite` numa pasta ou módulo. Ela devolve um relatório com severidade (bloqueante, importante, sugestão).
 - **A maior parte dos testes está no uat** e o time quer descer, cobrir o que falta e confirmar comportamentos? Siga o [09. Tratar o passivo de testes](09-passivo-de-testes.md): inventário sem IA, diagnóstico por escopo com a `qa-componente-existente` e lotes.
 - Para melhorar um teste antigo: `/qa-refatoracao-testes`, num MR separado. Ela refatora sem perder o que o teste verifica. Teste que codifica um comportamento duvidoso vira pergunta (`@Tag("a-confirmar")`), nunca "correção".
@@ -168,8 +169,8 @@ A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework
 
 ## Checklist
 
-- [ ] MR "Adota qa-framework 1.0.0-rc.1" aceito.
+- [ ] MR "Adota qa-framework 1.0.0-rc.2" aceito.
 - [ ] Pergunta de sanidade no Copilot ok ([01](01-primeiro-uso.md#3-conferir-na-ide)).
-- [ ] Nível do kit e das convenções escolhido por módulo.
+- [ ] Nível do qa-kit e das convenções escolhido por módulo.
 - [ ] `component.yaml` aprovado.
 - [ ] Template de CI incluído, primeiro com `allow_failure`.

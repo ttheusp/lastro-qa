@@ -1,10 +1,13 @@
-# Pipeline de exemplo da aplicação de referência com os quality gates do qa-framework (Fase 4).
+# Pipeline de exemplo da aplicação de referência com os gates do qa-framework (Fase 4). Os gates de qualidade do
+# código (lint, contratos, testes com containers, mutação) são do template de CI do qa-kit, que um time inclui ao lado
+# deste (ci/qualidade.gitlab-ci.yml no repositório do qa-kit); a aplicação de referência não o inclui aqui porque o
+# qa-kit mora noutro repositório.
 #
 # Num repositório de componente, o include aponta para o projeto do framework, na versão fixada:
 #
 #   include:
 #     - project: '<grupo>/qa-framework'
-#       ref: 'v2.0.0'
+#       ref: 'v1.0.0-rc.2'
 #       file: '/framework/ci/qa-framework.gitlab-ci.yml'
 #   variables:
 #     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'
@@ -19,10 +22,9 @@ include:
 variables:
   QA_FRAMEWORK_DIR: "$CI_PROJECT_DIR"
   QA_APP_DIR: "reference-app"
-  # Lint: os testes dos componentes. A pasta testes-ruins/ é material de benchmark e fica de fora de propósito.
-  QA_TEST_SOURCES: "components"
   # Mapa: snapshot do domínio + fragmentos de cada componente (num repositório de time: .qa/system-map).
   QA_SYSTEM_MAP_PATHS: "system-map components"
   QA_COMPONENT_DIRS: "components/consent-service components/payment-initiation-service components/payment-status-processor components/settlement-simulator"
-  QA_CONTRACT_SCHEMAS: "components/*/contracts/events/*.schema.json"
-  QA_CONTRACT_DIRS: "components/consent-service/contracts components/payment-initiation-service/contracts components/settlement-simulator/contracts"
+  # Atenção: o `./gradlew check` da aplicação (o antigo job qa:testes) não roda mais no CI deste repositório. Ela agora
+  # depende de qa.kit:qa-kit-* publicados no mavenLocal, e o runner não tem o qa-kit. Quando houver repositório de
+  # artefatos corporativo (ADR-0021, pendência 2), o job qa:testes do template do qa-kit volta a valer aqui.

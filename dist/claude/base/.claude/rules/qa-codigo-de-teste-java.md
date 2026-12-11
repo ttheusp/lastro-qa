@@ -7,7 +7,7 @@ paths:
   - "**/*-bff-test/**/*.java"
   - "**/e2e-tests/**/*.java"
 ---
-<!-- gerenciado pelo qa-framework v1.0.0-rc.1 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.2 — não edite; personalize em .qa/local/ -->
 
 # Código de teste Java
 

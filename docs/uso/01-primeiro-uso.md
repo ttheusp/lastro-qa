@@ -27,8 +27,9 @@ Vale para qualquer repositório: componente existente, componente novo ou projet
 | `kafka` | Produz ou consome eventos Kafka | `java-spring`, `rest-api` |
 | `postgresql` | Usa PostgreSQL | `java-spring` |
 | `oracle`, `mongodb`, `redis` | Usa o banco correspondente | `java-spring` |
+| `qa-kit` | **Opcional.** O build do projeto usa o qa-kit (`qa.kit:qa-kit-*`): o agente passa a escrever com a API dele | `java-spring` |
 
-Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O kit tem infra de teste (Testcontainers × embedded) para PostgreSQL e Kafka. Para Oracle, MongoDB e Redis, o pack traz os padrões, mas o teste integrado usa a infra que o time já tem.
+Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O qa-kit (opcional, abaixo) tem infra de teste (Testcontainers × embedded) para PostgreSQL e Kafka. Para Oracle, MongoDB e Redis, o pack traz os padrões, mas o teste integrado usa a infra que o time já tem.
 
 **Extras** (`--extras`, opcional):
 
@@ -42,7 +43,7 @@ Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O kit tem in
 Baixe o framework uma vez, numa pasta ao lado dos seus repositórios:
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.1 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.2 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 Na raiz do repositório do time, numa branch nova:
@@ -52,12 +53,12 @@ git switch -c adota-qa-framework
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.1 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
-Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0-rc.1` com as credenciais do Git que você já usa.
+Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0-rc.2` com as credenciais do Git que você já usa.
 
-Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--pacote` ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)).
+O `init` instala só o framework de IA. **Projeto novo** (componente ou projeto de teste) copia também o esqueleto de build do **qa-kit** ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)); as opções `--perfil`, `--componente`, `--pacote` e `--sem-kit` do `init` saíram na 1.0.0-rc.2. Repositório que usava o kit da rc.1: [migração no guia 07](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
 
 ### O que aparece no repositório
 
@@ -70,20 +71,19 @@ Componente novo e projeto de teste usam também `--perfil`, `--componente` e `--
 | `.qa/qa-framework.properties` | O **manifesto**: versão, fonte, alvos, packs. Editável: depois de mudar, rode `update` | Time |
 | `.qa/qa-framework.lock` | O sha256 de cada arquivo gerenciado, para detectar edição à mão | Framework |
 | `.qa/bin/QaSync.java` | A própria CLI, para `update` e `check` sem baixar nada | Framework |
-| `.qa/kit/` | O kit de teste como código-fonte: infra (Testcontainers × embedded, falha de rede) e Kafka | Framework |
 | `.qa/local/regras.md`, `.qa/local/excecoes.md` | Convenções do time e exceções aos inegociáveis. O framework **nunca** mexe aqui depois de criar | Time |
 
 **Arquivo do framework não se edita à mão.** O `check` e o CI acusam a diferença, e o `update` se recusa a sobrescrever sem `--forcar`. Para personalizar, use `.qa/local/` ([07](07-manter-e-atualizar.md)).
 
 ### Commit e MR
 
-Comite **tudo** o que o `init` criou, inclusive `.qa/kit/` e o lock, num MR próprio:
+Comite **tudo** o que o `init` criou, inclusive o lock, num MR próprio:
 
 ```powershell
-git add -A; git commit -m "Adota qa-framework 1.0.0-rc.1"
+git add -A; git commit -m "Adota qa-framework 1.0.0-rc.2"
 ```
 
-Título sugerido: **"Adota qa-framework 1.0.0-rc.1"**. O time revisa o que entrou antes de passar a usar.
+Título sugerido: **"Adota qa-framework 1.0.0-rc.2"**. O time revisa o que entrou antes de passar a usar.
 
 ## 3. Conferir na IDE
 

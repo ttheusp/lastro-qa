@@ -1,16 +1,28 @@
-# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v1.0.0-rc.1.
+# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v1.0.0-rc.2.
 # Guia: docs/uso/04-projeto-de-teste-do-ambiente-integrado.md
 #
 # Dois lados:
 #
-# 1) No projeto <componente>-api-test (criado com QaSync init --perfil projeto-de-teste), inclua este arquivo:
+# 1) No projeto <componente>-api-test (esqueleto copiado do perfil projeto-de-teste do qa-kit, ver o perfis/README.md
+#    do qa-kit), inclua este arquivo. O lint do código de teste NÃO é deste template: ele vem do template de CI do
+#    qa-kit (ADR-0021, etapa 3), incluído lado a lado, e os dois não dependem um do outro. Num projeto de teste de
+#    ambiente integrado, desligue os jobs do qa-kit que não se aplicam (a suíte roda contra o uat, sem containers e
+#    sem PIT); sobra o `qa:lint-testes`:
 #
 #      include:
 #        - project: '<grupo>/qa-framework'
-#          ref: 'v1.0.0-rc.1'
+#          ref: 'v1.0.0-rc.2'
 #          file: '/framework/ci/qa-api-test.gitlab-ci.yml'
+#        - project: '<grupo>/qa-kit'                 # só se o projeto adota o qa-kit; sem ele, não há lint nem os outros gates
+#          ref: 'v1.0.0-rc.1'
+#          file: '/ci/qualidade.gitlab-ci.yml'
 #      variables:
-#        QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
+#        QA_KIT_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-kit.git'
+#        QA_KIT_REF: 'v1.0.0-rc.1'
+#        QA_TESTES: 'false'
+#        QA_MUTACAO: 'false'
+#        QA_CONTRATOS: 'false'
+#        QA_COMPAT_CONTRATOS: 'false'
 #
 #    E cadastre nas variáveis do projeto (Settings > CI/CD > Variables) os endereços do ambiente, mascarados quando
 #    forem sensíveis: UAT_API_BASE_URL, UAT_KAFKA_BOOTSTRAP_SERVERS e o que o application-uat.yml pedir.
@@ -28,7 +40,6 @@
 # | Job                 | O que faz                                                          | Quando                                 |
 # |---------------------|--------------------------------------------------------------------|----------------------------------------|
 # | qa-framework:check  | Arquivos do framework sem drift (igual ao do componente)           | sempre                                 |
-# | qa:lint-testes      | Proibições da seção 6.9 detectáveis de forma estática              | sempre                                 |
 # | qa:api-test         | A suíte contra o ambiente QA_AMBIENTE (padrão uat)                 | disparo do componente, manual, agendado |
 #
 # qa:evidencias está em espera (ADR-0017): a coleta de evidência vai para uma biblioteca própria.
@@ -36,11 +47,7 @@
 # Não testado num GitLab real: a permissão de disparo entre projetos e as variáveis de uat são conferidas no piloto.
 
 variables:
-  QA_FRAMEWORK_DIR: ""
-  QA_FRAMEWORK_REPO: ""
-  QA_FRAMEWORK_REF: "v1.0.0-rc.1"
   QA_AMBIENTE: "uat"
-  QA_EXCEPTIONS_FILE: ".qa/local/excecoes.md"
   QA_JDK_IMAGE: "eclipse-temurin:21-jdk"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
 
@@ -52,15 +59,6 @@ variables:
     paths: [.gradle-home/caches/, .gradle-home/wrapper/]
   before_script:
     - command -v git >/dev/null || (apt-get update -qq && apt-get install -y -qq git >/dev/null)
-    - |
-      if [ -z "$QA_FRAMEWORK_DIR" ]; then
-        if [ -z "$QA_FRAMEWORK_REPO" ]; then echo "Defina QA_FRAMEWORK_DIR ou QA_FRAMEWORK_REPO"; exit 2; fi
-        git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/".insteadOf "https://${CI_SERVER_HOST}/"
-        git clone --quiet --depth 1 --branch "$QA_FRAMEWORK_REF" "$QA_FRAMEWORK_REPO" /tmp/qa-framework
-        export QA_FRAMEWORK_DIR=/tmp/qa-framework
-      fi
-    - export QA_TOOLS="$QA_FRAMEWORK_DIR/tools/gradlew -p $QA_FRAMEWORK_DIR/tools -q"
-    - chmod +x "$QA_FRAMEWORK_DIR/tools/gradlew" "$CI_PROJECT_DIR/gradlew" 2>/dev/null || true
 
 qa-framework:check:
   image: $QA_JDK_IMAGE
@@ -71,12 +69,6 @@ qa-framework:check:
     - git config --global url."https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/".insteadOf "https://${CI_SERVER_HOST}/"
   script:
     - java "$CI_PROJECT_DIR/.qa/bin/QaSync.java" check --repo "$CI_PROJECT_DIR"
-
-qa:lint-testes:
-  extends: .qa-api-test-base
-  needs: []
-  script:
-    - $QA_TOOLS :test-lint:run --args="check --excecoes $CI_PROJECT_DIR/$QA_EXCEPTIONS_FILE $CI_PROJECT_DIR"
 
 # A suíte roda contra um ambiente que já está de pé: nada de Docker aqui. -Pambiente vira o perfil do Spring.
 qa:api-test:

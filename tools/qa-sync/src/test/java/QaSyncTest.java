@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -48,11 +50,14 @@ class QaSyncTest {
         assertThat(repo.resolve(".github/skills")).as("cobertura mínima: o Copilot lê .claude/skills").doesNotExist();
         assertThat(repo.resolve(".github/instructions/qa-codigo-de-teste-java.instructions.md")).exists();
         assertThat(repo.resolve(".claude/rules/qa-codigo-de-teste-java.md")).exists();
-        assertThat(repo.resolve(".qa/kit/kit-infra/build.gradle.kts")).exists();
+        assertThat(repo.resolve(".qa/kit")).as("o kit é do qa-kit desde a 1.0.0-rc.2").doesNotExist();
+        assertThat(repo.resolve(".qa/build-logic")).doesNotExist();
+        assertThat(repo.resolve(".qa/qa.versions.toml")).doesNotExist();
         assertThat(repo.resolve(".qa/bin/QaSync.java")).exists();
         assertThat(repo.resolve(".qa/bin/QaInventario.java")).exists();
         assertThat(repo.resolve(".qa/local/regras.md")).exists();
-        assertThat(read(repo.resolve(".qa/qa-framework.properties"))).contains("versao=" + VERSAO).contains("alvos=copilot,claude");
+        assertThat(read(repo.resolve(".qa/qa-framework.properties"))).contains("versao=" + VERSAO).contains("alvos=copilot,claude")
+                .doesNotContain("kit=").doesNotContain("perfil=");
 
         assertThat(sync("check")).as(saida).isZero();
     }
@@ -234,64 +239,105 @@ class QaSyncTest {
         assertThat(saida).contains("extra desconhecido: plugins");
     }
 
-    // ------------------------------------------------------------------ perfis do init (F5.3)
+    // ------------------------------------------------------------------ o kit e os perfis saíram (ADR-0021, etapa 3)
 
     @Test
-    void perfilApiCriaOEsqueletoComBuildLogicEKitGerenciados() throws Exception {
-        assertThat(init("claude", "java-spring,rest-api", "--perfil", "api", "--componente", "conta-digital", "--pacote", "br.com.exemplo.conta"))
-                .as(saida).isZero();
+    void opcoesQueSairamSaoRecusadasComMensagemDeMigracao() {
+        for (String[] opcao : new String[][] {{"--sem-kit"}, {"--perfil", "api"}, {"--componente", "conta"}, {"--pacote", "br.com.x"}}) {
+            assertThat(init("claude", "java-spring", opcao)).as(opcao[0]).isEqualTo(2);
+            assertThat(saida).contains(opcao[0] + " saiu na 1.0.0-rc.2").contains("qa-kit").contains("docs/uso/07");
+        }
+        assertThat(repo.resolve(".qa")).as("recusar não grava nada").doesNotExist();
+    }
 
-        assertThat(read(repo.resolve("settings.gradle.kts"))).contains("rootProject.name = \"conta-digital\"")
-                .contains("includeBuild(\".qa/build-logic\")").contains("includeBuild(\".qa/kit\")");
-        assertThat(read(repo.resolve("build.gradle.kts"))).contains("id(\"qa.spring-service\")").contains("group = \"br.com.exemplo.conta\"");
-        assertThat(read(repo.resolve("src/main/java/br/com/exemplo/conta/Aplicacao.java"))).contains("package br.com.exemplo.conta;");
-        assertThat(repo.resolve("gradlew")).exists();
-        assertThat(repo.resolve("gradle/wrapper/gradle-wrapper.jar")).exists();
+    /** Repositório que vem da 1.0.0-rc.1 com kit e perfil: manifesto com kit= e perfil=, e .qa/kit, .qa/build-logic e catálogo no lock. */
+    Path repositorioDaRc1ComKitEPerfil() throws Exception {
+        assertThat(init("claude", "java-spring")).as(saida).isZero();
+        Files.writeString(repo.resolve("settings.gradle.kts"), "pluginManagement { includeBuild(\".qa/build-logic\") }\nincludeBuild(\".qa/kit\")\n");
+        Map<String, String> legado = new TreeMap<>();
+        legado.put(".qa/kit/settings.gradle.kts", "rootProject.name = \"kit\"\n");
+        legado.put(".qa/kit/kit-infra/build.gradle.kts", "plugins { `java-library` }\n");
+        legado.put(".qa/build-logic/build.gradle.kts", "plugins { `java-gradle-plugin` }\n");
+        legado.put(".qa/qa.versions.toml", "[versions]\nqa-kit = \"1.0.0-rc.1\"\n");
+        StringBuilder lock = new StringBuilder(read(repo.resolve(".qa/qa-framework.lock")));
+        for (var e : legado.entrySet()) {
+            Files.createDirectories(repo.resolve(e.getKey()).getParent());
+            Files.writeString(repo.resolve(e.getKey()), e.getValue());
+            lock.append(QaSync.hash(e.getValue())).append("  ").append(e.getKey()).append('\n');
+        }
+        Files.writeString(repo.resolve(".qa/qa-framework.lock"), lock.toString());
+        Files.writeString(repo.resolve(".qa/qa-framework.properties"), read(repo.resolve(".qa/qa-framework.properties")) + "kit=sim\nperfil=api\n");
+        return repo;
+    }
+
+    @Test
+    void updateDeRepositorioDaRc1NaoApagaKitBuildLogicNemCatalogoETiraDoLock() throws Exception {
+        repositorioDaRc1ComKitEPerfil();
+        Files.writeString(repo.resolve(".qa/kit/kit-infra/build.gradle.kts"), "// editado pelo time\n");   // nem editado à mão vira conflito
+
+        assertThat(sync("update")).as(saida).isZero();
+
+        assertThat(read(repo.resolve(".qa/kit/kit-infra/build.gradle.kts"))).isEqualTo("// editado pelo time\n");
+        assertThat(repo.resolve(".qa/kit/settings.gradle.kts")).exists();
         assertThat(repo.resolve(".qa/build-logic/build.gradle.kts")).exists();
         assertThat(repo.resolve(".qa/qa.versions.toml")).exists();
-        assertThat(read(repo.resolve(".qa/qa-framework.properties"))).contains("perfil=api");
-        assertThat(read(repo.resolve(".qa/qa-framework.lock"))).contains(".qa/build-logic/build.gradle.kts").doesNotContainPattern("(?m)\\s(settings|build)\\.gradle\\.kts$");
-
-        assertThat(sync("check")).as(saida).isZero();
+        assertThat(read(repo.resolve("settings.gradle.kts"))).contains("includeBuild(\".qa/kit\")");
+        assertThat(saida).doesNotContain("removido").doesNotContain("CONFLITO").doesNotContain("Nada foi gravado");
+        assertThat(saida).contains("AVISO: a chave kit= do manifesto saiu").contains("AVISO: a chave perfil= do manifesto saiu")
+                .contains(".qa/kit, .qa/build-logic, .qa/qa.versions.toml não são gerenciados").contains("Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2");
+        assertThat(read(repo.resolve(".qa/qa-framework.lock"))).doesNotContain(".qa/kit/").doesNotContain(".qa/build-logic/")
+                .doesNotContain(".qa/qa.versions.toml");
+        assertThat(read(repo.resolve(".qa/qa-framework.properties"))).doesNotContain("kit=").doesNotContain("perfil=");
     }
 
     @Test
-    void esqueletoEDoTimeDepoisDoInitEOUpdateNaoMexeNele() throws Exception {
-        assertThat(init("claude", "java-spring", "--perfil", "projeto-de-teste", "--componente", "conta-digital", "--pacote", "br.com.exemplo.conta"))
-                .as(saida).isZero();
-        assertThat(read(repo.resolve("settings.gradle.kts"))).contains("conta-digital-api-test");
-        assertThat(repo.resolve("src/test/resources/application-uat.yml")).exists();
+    void checkDeRepositorioDaRc1AvisaMasNaoFalha() throws Exception {
+        repositorioDaRc1ComKitEPerfil();
 
-        Files.writeString(repo.resolve("settings.gradle.kts"), "// editado pelo time\n");
+        assertThat(sync("check")).as("o kit no lock não é drift nem 'sobrando'").isZero();
+        assertThat(saida).contains("AVISO: a chave kit=").contains("AVISO: a chave perfil=").contains("não são gerenciados")
+                .doesNotContain("sobrando");
+
         assertThat(sync("update")).as(saida).isZero();
-        assertThat(read(repo.resolve("settings.gradle.kts"))).isEqualTo("// editado pelo time\n");
+        assertThat(sync("check")).as("depois do update, o aviso sobre os arquivos continua enquanto eles existirem").isZero();
+        assertThat(saida).contains("AVISO: .qa/kit, .qa/build-logic, .qa/qa.versions.toml não são gerenciados").doesNotContain("a chave kit=");
+
+        deleteTree(repo.resolve(".qa/kit"));
+        deleteTree(repo.resolve(".qa/build-logic"));
+        Files.delete(repo.resolve(".qa/qa.versions.toml"));
         assertThat(sync("check")).as(saida).isZero();
+        assertThat(saida).as("migração concluída: sem aviso").doesNotContain("AVISO");
     }
 
     @Test
-    void repositorioComBuildNaoGanhaEsqueletoENadaDoBuildMuda() throws Exception {
-        Files.writeString(repo.resolve("pom.xml"), "<project/>\n");
+    void diffDeRepositorioDaRc1NaoGravaNada() throws Exception {
+        repositorioDaRc1ComKitEPerfil();
+        String manifestoAntes = read(repo.resolve(".qa/qa-framework.properties"));
+        String lockAntes = read(repo.resolve(".qa/qa-framework.lock"));
 
-        assertThat(init("claude", "java-spring", "--perfil", "projeto-de-teste", "--componente", "conta-digital", "--pacote", "br.com.exemplo.conta"))
-                .as(saida).isZero();
+        assertThat(sync("diff")).as(saida).isZero();
 
-        assertThat(saida).contains("AVISO: o repositório já tem build (pom.xml): o esqueleto do perfil projeto-de-teste não foi criado");
-        assertThat(read(repo.resolve("pom.xml"))).isEqualTo("<project/>\n");
-        assertThat(repo.resolve("settings.gradle.kts")).doesNotExist();
-        assertThat(repo.resolve("gradlew")).doesNotExist();
-        assertThat(repo.resolve("AGENTS.md")).exists();
+        assertThat(saida).contains("AVISO: a chave kit=").doesNotContain("removido");
+        assertThat(read(repo.resolve(".qa/qa-framework.properties"))).isEqualTo(manifestoAntes);
+        assertThat(read(repo.resolve(".qa/qa-framework.lock"))).isEqualTo(lockAntes);
+        assertThat(repo.resolve(".qa/kit/settings.gradle.kts")).exists();
     }
 
     @Test
-    void perfilValidaComponentePacoteEKit() {
-        assertThat(init("claude", "java-spring", "--perfil", "api", "--componente", "Conta", "--pacote", "br.com.x")).isEqualTo(1);
-        assertThat(saida).contains("--componente em kebab-case");
-        assertThat(init("claude", "java-spring", "--perfil", "api", "--componente", "conta", "--pacote", "br.com.1x")).isEqualTo(1);
-        assertThat(saida).contains("--pacote inválido");
-        assertThat(init("claude", "java-spring", "--perfil", "api", "--componente", "conta", "--pacote", "br.com.x", "--sem-kit")).isEqualTo(1);
-        assertThat(saida).contains("o perfil precisa do kit");
-        assertThat(init("claude", "java-spring", "--perfil", "web", "--componente", "conta", "--pacote", "br.com.x")).isEqualTo(1);
-        assertThat(saida).contains("perfil desconhecido: web");
+    void arquivoDoTimeEmQaKitSemLockNaoEApagadoNemGeraConflito() throws Exception {
+        assertThat(init("claude", "java-spring")).as(saida).isZero();
+        Files.createDirectories(repo.resolve(".qa/kit"));
+        Files.writeString(repo.resolve(".qa/kit/README.md"), "do time\n");
+
+        assertThat(sync("update")).as(saida).isZero();
+        assertThat(read(repo.resolve(".qa/kit/README.md"))).isEqualTo("do time\n");
+        assertThat(saida).contains("AVISO: .qa/kit não é gerenciado");
+    }
+
+    static void deleteTree(Path dir) throws Exception {
+        try (var walk = Files.walk(dir)) {
+            for (Path p : walk.sorted(java.util.Comparator.reverseOrder()).toList()) Files.delete(p);
+        }
     }
 
     // ------------------------------------------------------------------ overlay interno (ADR-0005)

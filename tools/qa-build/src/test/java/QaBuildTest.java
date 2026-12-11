@@ -2,6 +2,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -68,11 +69,9 @@ class QaBuildTest {
         Files.createDirectories(fw.resolve("nucleo"));
         Files.createDirectories(fw.resolve("packs/qa-kit"));
         Files.createDirectories(fw.resolve("packs/kafka"));
-        Files.createDirectories(fw.resolve("kit"));
         Files.writeString(fw.resolve("nucleo/nucleo.md"), "linha neutra\nUse @UsesInfra(POSTGRESQL) e events.awaitOne(...)\nnew KafkaEventStreamTestSupport(bootstrap)\n");
         Files.writeString(fw.resolve("packs/kafka/padroes.md"), "@IntegrationTestBase não é a API; CotacaoIntegrationTest também não\n");
         Files.writeString(fw.resolve("packs/qa-kit/padroes.md"), "@UsesInfra é permitido aqui\n");
-        Files.writeString(fw.resolve("kit/README.md"), "@UsesInfra fica no kit\n");
 
         assertThat(QaBuild.kitApiOutsidePack(fw))
                 .containsExactly("nucleo/nucleo.md:2: @UsesInfra", "nucleo/nucleo.md:2: awaitOne",
@@ -85,13 +84,16 @@ class QaBuildTest {
     }
 
     @Test
-    void kitVaiSemSaidasDeBuild() throws Exception {
+    void distNaoCarregaMaisOKitNemOsPerfis() throws Exception {
         QaBuild build = new QaBuild(REPO);
         build.render();
 
-        assertThat(build.out.keySet()).anyMatch(k -> k.equals("comum/kit/kit-infra/src/main/java/qa/framework/kit/infra/FalhaDeRede.java"));
-        assertThat(build.out.keySet()).noneMatch(k -> k.startsWith("comum/kit/") && (k.contains("/build/") || k.contains("/.gradle/")));
-        assertThat(build.out.get("comum/kit/gradle/wrapper/gradle-wrapper.jar")).isInstanceOf(byte[].class);
-        assertThat(Files.exists(REPO.resolve("framework/kit/build.gradle.kts"))).isTrue();
+        // ADR-0021, etapa 3: kit, build-logic, catálogo e perfis moram no qa-kit; o dist/ só leva o que é do lastro-qa.
+        assertThat(build.out.keySet()).noneMatch(k -> k.startsWith("comum/kit/") || k.startsWith("comum/build-logic/")
+                || k.startsWith("comum/perfis/") || k.equals("comum/qa.versions.toml"));
+        assertThat(build.out).containsKeys("comum/bin/QaSync.java", "comum/bin/QaInventario.java", "comum/nucleo/AGENTS.bloco.md");
+        for (String removido : List.of("framework/kit", "framework/build-logic", "framework/perfis", "tools/test-lint", "tools/contracts")) {
+            assertThat(Files.exists(REPO.resolve(removido))).as(removido).isFalse();
+        }
     }
 }

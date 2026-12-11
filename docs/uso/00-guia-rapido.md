@@ -163,7 +163,7 @@ A `qa-planejar` cria o arquivo na primeira história e o atualiza ao fim de cada
 | O mapa do sistema do componente | `.qa/system-map/component.yaml` | Time |
 | Convenções e exceções do time | `.qa/local/regras.md`, `.qa/local/excecoes.md` | Time |
 | Os testes | `src/test`, `src/integrationTest`, `src/functionalTest` (ou a organização que o projeto já tem) | Time |
-| Os arquivos do framework (núcleo no `AGENTS.md`, skills, regras, kit) | `AGENTS.md` (entre os marcadores), `.github/`, `.qa/` | Framework: não edite, o CI acusa |
+| Os arquivos do framework (núcleo no `AGENTS.md`, skills, regras) | `AGENTS.md` (entre os marcadores), `.github/`, `.qa/` | Framework: não edite, o CI acusa |
 
 **O que não fica mais** (era da `arquivo/v1.0.0`):
 
@@ -210,5 +210,5 @@ Em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem
 **Posso editar um arquivo do framework (uma skill, o bloco do `AGENTS.md`)?**
 Não: o `check` e o CI acusam, e o `update` recusa sobrescrever. Convenção do time vai em `.qa/local/regras.md` ([07](07-manter-e-atualizar.md)).
 
-**Onde vejo o detalhe técnico (anotações do kit, regras, jobs de CI)?**
-Na [referência técnica](../referencia/README.md).
+**Onde vejo o detalhe técnico (regras, skills, packs, jobs de CI)?**
+Na [referência técnica](../referencia/README.md). O código de qualidade (anotações de teste, infra, lint, contratos) é do qa-kit, e a página [qa-kit](../referencia/kit.md) diz onde está a documentação dele.

@@ -13,7 +13,6 @@
 //   dist/comum/nucleo/AGENTS.bloco.md          conteúdo do bloco gerenciado do AGENTS.md (todos os alvos)
 //   dist/comum/local/{regras,excecoes}.md      modelos da camada N3 (o sync só cria se não existirem)
 //   dist/comum/packs/<pack>.properties         dependências do pack (requer=)
-//   dist/comum/kit/...                         kit como fonte (vai para .qa/kit)
 //   dist/comum/bin/QaSync.java                 a própria CLI (vai para .qa/bin)
 //   dist/comum/bin/QaInventario.java           inventário de testes sem IA (vai para .qa/bin, ADR-0020)
 //   dist/<alvo>/adaptador.properties           o que o sync precisa saber do alvo (pasta de skills etc.)
@@ -47,7 +46,7 @@ public class QaBuild {
     static final Pattern KIT_API = Pattern.compile("@UsesInfra\\b|@IntegrationTest\\b|@FunctionalTest\\b|@RequiresDocker\\b"
             + "|\\bFalhaDeRede\\b|\\b\\w*EventStreamTestSupport\\b|\\bawaitOne\\b|\\bawaitAll\\b|\\bassertNone\\b|\\bInfraMode\\b"
             + "|qa\\.kit\\.|qa\\.framework\\.kit|\\bmutacaoAlterada\\b|qa\\.infra\\.mode|@QaEvidence\\b|\\bEvidenceRecorder\\b");
-    /** Pastas de framework/ onde vale a D2. O kit, o build-logic, os perfis e o CI saem do repositório na etapa 3. */
+    /** Pastas de framework/ onde vale a D2. O kit, o build-logic e os perfis saíram do repositório na etapa 3 (moram no qa-kit). */
     static final List<String> NEUTRAL_DIRS = List.of("nucleo", "skills", "conhecimento", "packs");
     static final String KIT_PACK = "packs/qa-kit/";
 
@@ -153,21 +152,6 @@ public class QaBuild {
             out.put("comum/packs/" + pack + ".properties", "# Gerado de framework/packs/" + pack + "/pack.yaml\n"
                     + "versao=" + manifest.getOrDefault("versao", version) + "\n"
                     + "requer=" + String.join(",", list(manifest, "requer")) + "\n");
-        }
-        Path kit = framework.resolve("kit");
-        for (Path file : walk(kit)) {
-            String rel = kit.relativize(file).toString().replace('\\', '/');
-            out.put("comum/kit/" + rel, content(file));
-        }
-        // Perfis do init (F5.3): build-logic e catálogo gerenciados; esqueleto só criado na primeira vez
-        Path buildLogic = framework.resolve("build-logic");
-        for (Path file : walk(buildLogic)) {
-            out.put("comum/build-logic/" + buildLogic.relativize(file).toString().replace('\\', '/'), content(file));
-        }
-        Path profiles = framework.resolve("perfis");
-        for (Path file : walk(profiles)) {
-            String rel = profiles.relativize(file).toString().replace('\\', '/');
-            out.put(rel.equals("qa.versions.toml") ? "comum/qa.versions.toml" : "comum/perfis/" + rel, content(file));
         }
         out.put("comum/extras/hooks/bin/QaGuard.java", read(framework.resolve("extras/hooks/QaGuard.java")));
         Path sync = repo.resolve("tools/qa-sync/QaSync.java");
@@ -418,9 +402,6 @@ public class QaBuild {
         if (rel.startsWith("packs")) {
             return "pack-" + rel.getName(1) + "-" + rel.getFileName();
         }
-        if (rel.startsWith("kit")) {
-            return "kit-" + rel.getFileName().toString().toLowerCase(Locale.ROOT);
-        }
         return rel.getFileName().toString();
     }
 
@@ -480,18 +461,6 @@ public class QaBuild {
 
     static String read(Path file) throws IOException {
         return Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n");
-    }
-
-    /** Arquivos do kit, sem saídas de build. */
-    static List<Path> walk(Path dir) throws IOException {
-        try (Stream<Path> s = Files.walk(dir)) {
-            return s.filter(Files::isRegularFile)
-                    .filter(p -> {
-                        String rel = dir.relativize(p).toString().replace('\\', '/');
-                        return !rel.matches("(.*/)?(build|\\.gradle|out|\\.idea|\\.kotlin)/.*");
-                    })
-                    .sorted().toList();
-        }
     }
 
     static List<Path> walkAll(Path dir) throws IOException {

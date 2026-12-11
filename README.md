@@ -21,23 +21,24 @@ Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserçã
 
 - **um núcleo de regras inegociáveis** (por exemplo: plano aprovado antes do código, sem `Thread.sleep`, asserção do documento inteiro);
 - **cinco skills**: planejar, automatizar, revisar, refatorar e mapear o sistema;
-- **um kit de teste** com infra por Testcontainers ou embedded, falha de rede e eventos Kafka;
-- **gates de CI** que acusam o que o agente (ou a pessoa) esqueceu.
+- **gates de CI** que acusam o que o agente (ou a pessoa) esqueceu: plano aprovado, mapa do sistema e drift do framework.
+
+O código de qualidade que **não depende de IA** (infra de teste por Testcontainers ou embedded, eventos Kafka, plugins de Gradle, lint, contratos, perfis de projeto) é do **qa-kit**, um projeto à parte (nome provisório, [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md)). O Lastro QA funciona sem ele e, se o build do time o usa, o pack opcional `qa-kit` ensina o agente a escrever com ele.
 
 ## Começar
 
 Precisa de JDK 21 e Git. A CLI `QaSync` é um único arquivo Java, sem dependências.
 
 ```bash
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.1 https://github.com/ttheusp/lastro-qa.git lastro-qa
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.2 https://github.com/ttheusp/lastro-qa.git lastro-qa
 cd meu-componente
-java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.1 \
+java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.2 \
      --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
 Depois, no chat do Copilot em modo agente, pergunte "quais regras de QA você segue neste repositório?" e digite `/qa-` para ver as skills.
 
-**Primeira vez?** Comece pelo **[guia rápido](docs/uso/00-guia-rapido.md)**: o ciclo de uma história com os prompts, como usar as conversas e como gastar menos créditos. O detalhe técnico de cada peça (anotações do kit, skills, regras, ferramentas e jobs de CI) está na **[referência técnica](docs/referencia/README.md)**.
+**Primeira vez?** Comece pelo **[guia rápido](docs/uso/00-guia-rapido.md)**: o ciclo de uma história com os prompts, como usar as conversas e como gastar menos créditos. O detalhe técnico de cada peça (skills, regras, packs, ferramentas e jobs de CI) está na **[referência técnica](docs/referencia/README.md)**.
 
 O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
@@ -47,7 +48,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | Hospedar o framework no GitLab da sua empresa (necessário para os gates de CI) | [00](docs/uso/00-levar-para-a-empresa.md) |
 | Primeiro uso num repositório | [01](docs/uso/01-primeiro-uso.md) |
 | Componente que já existe (Gradle ou Maven, JUnit ou TestNG) | [02](docs/uso/02-componente-existente.md) |
-| Componente novo, com esqueleto de build | [03](docs/uso/03-componente-novo.md) |
+| Componente novo (esqueleto de build do qa-kit) | [03](docs/uso/03-componente-novo.md) |
 | Projeto de teste do ambiente integrado (`<componente>-api-test`) | [04](docs/uso/04-projeto-de-teste-do-ambiente-integrado.md) |
 | Testes na máquina, com ou sem Docker | [05](docs/uso/05-testes-locais.md) |
 | Uma história do começo ao fim | [06](docs/uso/06-ciclo-da-historia.md) |
@@ -62,9 +63,8 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | Regras por caminho | Regras de código de teste Java, aplicadas só aos arquivos de teste | [framework/nucleo/regras](framework/nucleo/regras) |
 | 5 skills | Planejar, automatizar, revisar, refatorar, mapear (tabela abaixo) | [framework/skills](framework/skills) |
 | Packs de tecnologia | `java-spring`, `rest-api`, `kafka`, `postgresql`, `oracle`, `mongodb`, `redis` | [framework/packs](framework/packs) |
-| Kit de teste | Infra (Testcontainers × embedded, falha de rede), eventos Kafka (`EventStreamTestSupport`), com TCK | [framework/kit](framework/kit) |
-| Perfis de build | `api` e `projeto-de-teste`: esqueleto Gradle com source sets por camada, `testFixtures`, kit e mutação incremental (PIT) | [framework/perfis](framework/perfis), [framework/build-logic](framework/build-logic) |
-| Templates de CI | Gates do GitLab: lint de teste, plano aprovado, contratos, mapa do sistema, drift do framework, mutação | [framework/ci](framework/ci) |
+| Pack opcional `qa-kit` | Ensina o agente a escrever com o qa-kit, só se o build do projeto o declara | [framework/packs/qa-kit](framework/packs/qa-kit) |
+| Templates de CI | Gates do GitLab: plano aprovado, mapa do sistema, drift do framework (os de qualidade do código são do template do qa-kit) | [framework/ci](framework/ci) |
 | Extras opcionais | Agent revisor só de leitura (`qa-revisor`) e hook que bloqueia `Thread.sleep` em teste | [framework/extras](framework/extras) |
 
 ### Skills
@@ -79,9 +79,9 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 **Recomendação de uso:** uma conversa nova por etapa (planejar → automatizar, uma camada por conversa → revisar). O que passa de uma etapa para a outra é o arquivo da história e o `qa/contexto.md`, não o histórico da conversa ([guia rápido](docs/uso/00-guia-rapido.md#conversas-uma-por-etapa)).
 
-**Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (`kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
+**Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (módulo `kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
 
-## Situação (versão 1.0.0-rc.1)
+## Situação (versão 1.0.0-rc.2)
 
 | Agente | Formato gerado | Situação |
 |---|---|---|
@@ -93,7 +93,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 ## Aplicação de referência
 
-[reference-app/](reference-app) é um domínio **fictício** de pagamentos com consentimento: 4 componentes Spring Boot, contratos OpenAPI e de eventos, mapa do sistema, bugs plantados e catalogados e uma pasta de testes ruins de propósito. Ela serve de exemplo canônico e de banco de prova das skills: o gabarito fica em [benchmark/](benchmark), fora da pasta avaliada.
+[reference-app/](reference-app) é um domínio **fictício** de pagamentos com consentimento: 4 componentes Spring Boot, contratos OpenAPI e de eventos, mapa do sistema, bugs plantados e catalogados e uma pasta de testes ruins de propósito. Ela serve de exemplo canônico e de banco de prova das skills: o gabarito fica em [benchmark/](benchmark), fora da pasta avaliada. Ela **consome o qa-kit** como qualquer time (`qa.kit:qa-kit-*` do `mavenLocal`): para rodar o `./gradlew check` dela, publique antes o qa-kit na sua máquina (`./gradlew publishToMavenLocal` no repositório do qa-kit).
 
 ## Contribuir
 
@@ -101,7 +101,6 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 java tools/qa-build/QaBuild.java              # depois de mudar framework/ ou adapters/: regenera o dist/ (versionado)
 java tools/qa-build/QaBuild.java --verificar  # o que o CI roda
 tools/gradlew -p tools test                   # testes das ferramentas
-framework/kit/gradlew -p framework/kit check  # kit (com Docker usa Testcontainers; sem Docker, embedded)
 ```
 
 - Edite a fonte em [framework/](framework) e [adapters/](adapters), nunca o `dist/`.

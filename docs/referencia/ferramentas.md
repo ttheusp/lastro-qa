@@ -6,19 +6,19 @@ As ferramentas de linha de comando do framework. Todas são Java 21, sem servido
 |---|---|---|---|
 | [QaSync](#qasync) | Instala, atualiza e confere o framework num repositório | Máquina do dev e job `qa-framework:check` | `tools/qa-sync/QaSync.java` |
 | [QaBuild](#qabuild) | Gera o `dist/` a partir de `framework/` e `adapters/` | Mantenedor e CI do framework | `tools/qa-build/QaBuild.java` |
-| [test-lint](#test-lint) | Proibições do código de teste que uma ferramenta enxerga (QL) | Job `qa:lint-testes` e máquina do dev | `tools/test-lint/` |
 | [QaInventario](#qainventario) | Inventário dos testes de um componente e do seu projeto de uat, e triagem do passivo, sem IA | Máquina do dev, antes da `qa-componente-existente` | `tools/qa-inventario/QaInventario.java` |
 | [`tools/evidence` (gate-plano)](#toolsevidence-gate-plano) | Teste de história só com plano aprovado | Job `qa:plano-aprovado` | `tools/evidence/` |
-| [contracts](#contracts) | Exemplos dos JSON Schemas e compatibilidade com a última tag | Jobs `qa:contratos` e `qa:compat-contratos` | `tools/contracts/` |
 | [system-map](#system-map) | Valida, desenha e extrai o mapa do sistema | Job `qa:mapa-sistema` e skill `qa-mapa-sistema` | `tools/system-map/` |
 | [QaGuard](#qaguard) | Hook que bloqueia espera fixa no teste antes de o agente gravar | Agente (extra `hooks`) | `framework/extras/hooks/QaGuard.java` |
 | [qa-bench](#qa-bench) | Bateria de validação das skills contra o gabarito | Mantenedor | `tools/qa-bench/` |
+
+> **Saíram para o qa-kit na 1.0.0-rc.2** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md), etapa 3): o **lint de testes** (QL-01 a QL-08, antes `tools/test-lint`) e a **verificação de contratos** (`examples`, `payloads`, `compat`, antes `tools/contracts`). Eles não dependem de IA e moram, com a documentação, no repositório do qa-kit: módulos `lint` e `contracts` e `docs/05-lint-contratos-e-padroes.md` lá. Os jobs de CI correspondentes (`qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`) também são do template de CI do qa-kit ([referência de CI](ci.md)).
 
 **Como rodar as que ficam em `tools/` (todas menos QaSync, QaBuild, QaInventario e QaGuard):** pelo Gradle do próprio framework, com caminhos **absolutos**. O `run` executa na raiz do repositório do framework (`workingDir = rootDir.parentFile` em cada `build.gradle.kts`), então caminho relativo aponta para o lugar errado.
 
 ```powershell
 # Na raiz do repositório do framework
-.\tools\gradlew.bat -p tools :test-lint:run --args="check C:\caminho\do\componente"
+.\tools\gradlew.bat -p tools :system-map:run --args="render --schema C:\caminho\do\framework\framework\schemas\system-map.schema.json C:\caminho\do\componente\.qa\system-map"
 ```
 
 O CI faz o mesmo: clona o framework na tag de `QA_FRAMEWORK_REF` e chama `$QA_FRAMEWORK_DIR/tools/gradlew -p $QA_FRAMEWORK_DIR/tools -q :<ferramenta>:run` ([referência de CI](ci.md)).
@@ -28,17 +28,16 @@ O CI faz o mesmo: clona o framework na tag de `QA_FRAMEWORK_REF` e chama `$QA_FR
 **Comando** (na raiz do repositório do time; a cópia instalada fica em `.qa/bin/QaSync.java`):
 
 ```text
-java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.1 [--alvos copilot,claude,codex] [--packs java-spring,...]
+java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.2 [--alvos copilot,claude,codex] [--packs java-spring,...]
                                 [--fonte-interna <url | pasta> --versao-interna X.Y.Z] [--extras agentes,hooks]
-                                [--sem-kit] [--forcar] [--copilot-instrucoes agents-md|copilot-instructions]
-                                [--perfil api|projeto-de-teste --componente nome-em-kebab --pacote br.com.x]
+                                [--forcar] [--copilot-instrucoes agents-md|copilot-instructions]
 java .qa/bin/QaSync.java update [--para X.Y.Z] [--forcar]
 java .qa/bin/QaSync.java check
 java .qa/bin/QaSync.java diff   [--para X.Y.Z]
 # opção comum: --repo <pasta> (padrão: a pasta atual)
 ```
 
-No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do framework (`java ..\qa-framework\tools\qa-sync\QaSync.java init ...`). Padrões: `--alvos copilot`, `--extras agentes`, `--copilot-instrucoes agents-md`, kit ligado.
+No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do framework (`java ..\qa-framework\tools\qa-sync\QaSync.java init ...`). Padrões: `--alvos copilot`, `--extras agentes`, `--copilot-instrucoes agents-md`. As opções `--sem-kit`, `--perfil`, `--componente` e `--pacote` **saíram na 1.0.0-rc.2** (o código de qualidade e os perfis de projeto são do qa-kit): usá-las dá erro (código 2) com a mensagem de migração.
 
 **O que faz:**
 
@@ -52,13 +51,14 @@ No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do f
 **Como funciona:**
 
 - **Fonte.** Com URL git, faz `git clone --depth 1 --branch v<versão>` com as credenciais que o dev já tem (e `core.longpaths` ligado). Com pasta, lê a pasta. Nos dois casos, o `dist/VERSAO` da fonte tem de ser igual à versão pedida. A CLI lê só o `dist/` da fonte.
-- **O que instala**, por alvo: as regras do núcleo e as skills (`dist/<alvo>/base`), o que cada pack acrescenta (`dist/<alvo>/packs/<pack>`), o bloco gerenciado do `AGENTS.md` (mais `CLAUDE.md` no Claude Code e, com `--copilot-instrucoes copilot-instructions`, `.github/copilot-instructions.md`), os modelos de `.qa/local/` (só se não existirem), o kit em `.qa/kit/` e a própria CLI em `.qa/bin/`. Com `--perfil`, também `.qa/build-logic/` e `.qa/qa.versions.toml`, e o esqueleto do perfil ([perfis](perfis-e-packs.md)).
+- **O que instala**, por alvo: as regras do núcleo e as skills (`dist/<alvo>/base`), o que cada pack acrescenta (`dist/<alvo>/packs/<pack>`), o bloco gerenciado do `AGENTS.md` (mais `CLAUDE.md` no Claude Code e, com `--copilot-instrucoes copilot-instructions`, `.github/copilot-instructions.md`), os modelos de `.qa/local/` (só se não existirem), a própria CLI e as ferramentas de arquivo único (`QaInventario`) em `.qa/bin/`. **Não instala** kit, build-logic, catálogo de versões nem esqueleto de projeto: isso é do [qa-kit](kit.md) (até a 1.0.0-rc.1 o sync os instalava).
 - **Skills dispensáveis.** Com `copilot` junto de `claude` ou `codex`, as skills não vão para `.github/skills/`: o Copilot lê as de `.claude/skills/` (`skills.dispensavel-com=claude,codex` em `dist/copilot/adaptador.properties`).
 - **Packs.** Cada pack declara o que `requer`. Pack faltando no `--packs` é erro ("packs incompletos no manifesto"); a CLI não completa a lista sozinha.
 - **Blocos.** Em `AGENTS.md`, `CLAUDE.md` e `.github/copilot-instructions.md`, só o trecho entre `<!-- qa-framework:begin -->` e `<!-- qa-framework:end -->` é do framework. O resto é do time.
 - **Conflitos.** Arquivo gerenciado editado à mão, ou arquivo do time no caminho de um gerenciado: a CLI lista os conflitos e **não grava nada**. `--forcar` sobrescreve.
-- **Nunca toca:** `.qa/local/` depois de criado e o esqueleto do perfil depois do `init` (não entra no lock). O esqueleto só é criado em repositório **sem** build (`build.gradle(.kts)`, `settings.gradle(.kts)` ou `pom.xml`).
-- **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.1`).
+- **Nunca toca:** `.qa/local/` depois de criado.
+- **Repositório que vem da 1.0.0-rc.1** (com `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` no lock): o `update` **não apaga** esses arquivos, porque o build do time pode ligá-los (`includeBuild`) e apagar o quebraria. Ele só os tira do lock (deixam de ser gerenciados), remove do manifesto as chaves `kit=` e `perfil=` (que antes dão um AVISO, nunca erro) e imprime um AVISO com o caminho da migração ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)). O `check` repete o aviso enquanto esses arquivos existirem, sem falhar. Quem os apaga é o time, depois de trocar o build pelas dependências do qa-kit.
+- **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.2`).
 - **Versões** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): `MAJOR.MINOR.PATCH` com pré-release opcional (`1.0.0-rc.1`), sem `v` na frente e sem metadado de build; o formato é conferido antes de clonar. A ordem segue o semver (`1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0-rc.10 < 1.0.0`). Na faixa `^X.Y[.Z][-pré]`, uma versão estável satisfaz se tiver a mesma MAJOR e não for menor que a mínima, e uma pré-release só satisfaz se for **exatamente** a mínima (entre RCs pode haver quebra). `^0.x` é recusada. O `check` avisa da estável mais nova; RC só para quem já está numa RC; tags `arquivo/*` não contam.
 - **Limite do Codex.** Se o `AGENTS.md` passar de 32.768 bytes com o alvo `codex`, a CLI avisa: o Codex ignora o que passa do limite.
 - **Extras.** `agentes` instala os agentes do alvo. `hooks` instala o [QaGuard](#qaguard) em `.qa/bin/` e a configuração do hook; no Claude Code e no Codex, a configuração só é criada se o arquivo não existir (se existir e não chamar o QaGuard, a CLI avisa o que acrescentar).
@@ -94,42 +94,6 @@ java tools/qa-build/QaBuild.java --verificar  # falha se dist/ estiver desatuali
 **Riscos:** editar `dist/` à mão some no próximo build. O job `qa-framework:dist` falha se alguém esquecer de rodar o QaBuild depois de mudar `framework/`.
 
 **Fonte:** `tools/qa-build/QaBuild.java`. Testes em `tools/qa-build/src/test/`.
-
-## test-lint
-
-**Comando:**
-
-```text
-:test-lint:run --args="check [--excecoes <arquivo excecoes.md>] [--avisos-falham] caminho..."
-```
-
-**O que faz:** lê os `.java` de teste e aponta as proibições do código de teste que uma ferramenta consegue ver sem rodar nada. Sai com 1 se houver ERRO (ou AVISO, com `--avisos-falham`).
-
-| Regra | Severidade | O que pega | Regra relacionada |
-|---|---|---|---|
-| QL-00 | AVISO | Arquivo que o parser não conseguiu ler | — |
-| QL-01 | ERRO | Espera fixa: `Thread.sleep`, `TimeUnit.X.sleep` | T-14 |
-| QL-02 | ERRO | Asserção que sempre passa: `assertTrue(true)`, `assertEquals(x, x)`, `assertThat(true).isTrue()` | T-05 |
-| QL-03 | ERRO / AVISO | `@Disabled`, `@Ignore` ou `enabled = false` sem motivo (ERRO); motivo sem ticket nem data (AVISO) | RV-43 |
-| QL-04 | ERRO | `catch` que engole a exceção (vazio, só comentário ou só log) | T-07 |
-| QL-05 | AVISO | Teste sem nenhuma asserção ou verificação aparente | T-05 |
-| QL-06 | AVISO | Ordem de execução definida (`@Order`, `@TestMethodOrder`, `dependsOnMethods`) | T-12 |
-| QL-07 | AVISO | Cliente HTTP do JDK no teste (`java.net.http`, `HttpURLConnection`): use RestAssured | T-23 |
-| QL-08 | AVISO | Javadoc em método de teste | T-26 |
-
-**Como funciona:**
-
-- Analisa os `.java` que estão sob `/src/` e **fora** de `src/main/` e de `build/`. Ignora `.qa/` (código do framework, com testes próprios).
-- Usa o JavaParser (árvore sintática), não busca por texto. A QL-05 decide "sem asserção" pelo nome dos métodos chamados (`assert*`, `verify*`, `then`, `untilAsserted`, `awaitOne`, `assertNone`...).
-- **Exceção registrada:** um comentário `qa-excecao: EXC-n` na linha do achado ou na anterior, com o ID na primeira coluna da tabela de `.qa/local/excecoes.md`. ID que não está na tabela vira ERRO.
-
-**Riscos:**
-
-- A QL-05 erra nos dois sentidos: asserção num helper com nome fora do padrão vira falso positivo; um `verify` qualquer esconde um teste que não verifica o que importa. Por isso é AVISO.
-- A validade da exceção (coluna "Validade") não é conferida: exceção vencida continua liberando.
-- O lint não substitui a revisão: asserção parcial, mock demais e massa fixa (N-05) não são estáticos. A `qa-revisao-suite` cobre o resto.
-
-**Fonte:** `tools/test-lint/src/main/java/qa/framework/tools/testlint/TestLint.java` (regras, no Javadoc da classe) e `TestLintCli.java`.
 
 ## QaInventario
 
@@ -199,51 +163,6 @@ Sem `--uat`, procura uma pasta irmã `<componente>-api-test` ou `<componente>-bf
 
 **Fonte:** `tools/evidence/src/main/java/qa/framework/tools/evidence/PlanGate.java` e `EvidenceCli.java`.
 
-## contracts
-
-**Comando:**
-
-```text
-:contracts:run --args="examples <schema.json>..."
-:contracts:run --args="payloads <schema.json> <arquivo.jsonl>"
-:contracts:run --args="compat --ref <ref|ultima-tag> <arquivo|pasta>..."
-:contracts:run --args="compat-arquivos <anterior> <atual>"
-```
-
-**O que faz:**
-
-| Comando | Efeito |
-|---|---|
-| `examples` | Valida cada item de `examples` do schema contra o próprio schema (JSON Schema 2020-12, com `format` verificado). Schema sem `examples` gera AVISO |
-| `payloads` | Valida cada linha de um `.jsonl` (por exemplo, mensagens capturadas do tópico) |
-| `compat` | Compara cada contrato (OpenAPI ou JSON Schema) com a versão do `--ref`. `ultima-tag` usa `git describe --tags --abbrev=0`. Sem tag, não há o que comparar e sai com 0 |
-| `compat-arquivos` | Compara dois arquivos do mesmo contrato |
-
-Regras do `compat` ([ADR-0008](../adr/0008-testes-de-contrato.md), item 5):
-
-| Regra | Severidade | Mudança |
-|---|---|---|
-| CC-01 | ERRO | Campo removido (ou tipo de conteúdo removido no OpenAPI) |
-| CC-02 | ERRO | Tipo estreitado: tipo, `null` retirado, `format`, `pattern` novo, limite mais restrito, `additionalProperties` fechado |
-| CC-03 | ERRO | Campo ou parâmetro obrigatório novo, opcional que virou obrigatório, corpo obrigatório novo |
-| CC-04 | ERRO | Valores de `enum` (ou `const`) alterados |
-| CC-05 | ERRO | Operação removida (OpenAPI) ou contrato removido |
-| CC-06 | AVISO | Status de resposta removido (OpenAPI) |
-| CC-07 | AVISO | `pattern` alterado |
-| CC-08 | AVISO | `oneOf`/`anyOf`/`allOf` com número de ramos diferente |
-| CC-09 | AVISO | Ampliação que afeta quem lê: obrigatório que virou opcional, tipo ampliado |
-| CC-10 | ERRO | Campo opcional novo num objeto fechado |
-
-**Como funciona:** o arquivo conta como contrato se tiver `openapi`, `$schema` ou `properties`. Num OpenAPI, se o MAJOR de `info.version` subiu, os ERROs viram AVISO (quebra assumida numa versão nova). Sai com 1 se houver ERRO.
-
-**Riscos:**
-
-- `ultima-tag` é a tag mais próxima no histórico do commit, não a última criada no projeto. Com tags de outra natureza (por exemplo, de release do serviço e de contrato no mesmo repositório), a comparação pode usar uma referência inesperada.
-- Sem histórico completo no clone, não há tag: o job do CI usa `GIT_DEPTH: "0"` por isso.
-- `oneOf`/`anyOf`/`allOf` com o mesmo número de ramos são comparados pela posição (reordenar os ramos gera achados falsos). Com número diferente, só o CC-08, para revisão manual.
-
-**Fonte:** `tools/contracts/src/main/java/qa/framework/tools/contracts/ContractCheckCli.java`, `ContractCompat.java` (regras no Javadoc) e `ContractCompatCli.java`.
-
 ## system-map
 
 Recomendado para todo componente: o mapa do sistema é o que permite à `qa-planejar` responder RS-01, RS-04 e RS-05 com prova, em vez de virar pergunta ao time. Sem mapa, o CI só avisa.
@@ -298,8 +217,8 @@ java .qa/bin/QaGuard.java --formato claude|codex|copilot   # lê o JSON da ferra
 
 **Riscos:**
 
-- É uma segunda barreira, não a primeira: o lint (QL-01) no CI é o que garante.
-- O guarda aceita qualquer `qa-excecao:` sem conferir o ID em `.qa/local/excecoes.md`. O lint confere.
+- É uma segunda barreira, não a primeira: o lint de testes (QL-01, do qa-kit) no CI é o que garante, nos projetos que o adotam.
+- O guarda aceita qualquer `qa-excecao:` sem conferir o ID em `.qa/local/excecoes.md`. O lint do qa-kit confere.
 - Precisa de `java` no PATH da máquina do dev. Cada escrita do agente paga a partida da JVM.
 - O formato do JSON de cada agente muda com as versões: confira o hook depois de atualizar o agente.
 
