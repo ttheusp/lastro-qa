@@ -53,7 +53,7 @@ Você vai produzir **um arquivo**: `qa/diagnosticos/<componente>.md` (com mais d
 7. **Projeto E2E:** procure no workspace e na pasta acima do componente módulos ou pastas com `e2e` no nome e leia as jornadas que eles cobrem. **Não afirme que o projeto E2E não existe** sem ter buscado; se não achar, diga onde procurou e pergunte.
 8. **Histórico de execução** do `-api-test`, se houver: duração e falhas intermitentes. Sem ele, "não sei".
 9. **Suporte de teste de cada projeto**, lido no build e nos testes existentes: framework (JUnit 5 ou TestNG), a biblioteca de suporte que o projeto já usa e como sobe a infra.
-10. **Replanejamento:** se o arquivo já existe, **atualize-o**. Com as respostas das perguntas, troque cada "a confirmar (P-n)" pelo resultado e leve a regra confirmada para `qa/contexto.md`, **criando-o** se ainda não existir (item 4 da seção 10). Se ele estava `aprovado`, faça `versao` + 1 e volte o `status` para `em-aprovacao`. Lote já executado não muda: registre a divergência.
+10. **Replanejamento:** se o arquivo já existe, **atualize-o**. Com as respostas das perguntas, troque cada "a confirmar (P-n)" pelo resultado e leve a regra confirmada para `qa/contexto.md`, **criando-o** se ainda não existir (item 3 da seção 10). Se ele estava `aprovado`, faça `versao` + 1 e volte o `status` para `em-aprovacao`. Lote já executado não muda: registre a divergência.
 
 ## 1. Comportamentos
 
@@ -187,8 +187,8 @@ Conte os testes por camada **hoje** e **depois de todos os lotes**: unitário, i
    - o antes e o depois;
    - os lotes, em ordem;
    - as perguntas que bloqueiam algum lote.
-3. **Peça a aprovação** (ADR-0022). Só uma aprovação explícita do desenvolvedor conta ("aprovo", "aprovado"). Ao recebê-la, grave `status: aprovado` e o bloco `aprovacao` (`modo: local`, `por` com o `git config user.name`, `data`, `versao`). **Nunca marque como aprovado por inferência.**
-4. Atualize `qa/contexto.md` só com conhecimento **confirmado** (se ele não existir e houver algo confirmado, **crie-o** com a estrutura de `assets/contexto-template.md` da skill `qa-planejar`): pela história, pelo desenvolvedor na seção 4 (com nome e data) ou por uma resposta de `P-n`.
+3. **Agora, sem esperar a aprovação do diagnóstico**, atualize `qa/contexto.md` só com conhecimento **confirmado** (se ele não existir e houver algo confirmado, **crie-o** com a estrutura de `assets/contexto-template.md` da skill `qa-planejar`): pela história, pelo desenvolvedor na seção 4 (com nome e data) ou por uma resposta de `P-n`. A regra confirmada vale para o componente, aprovado ou não o diagnóstico.
+4. **Peça a aprovação** (ADR-0022). Só uma aprovação explícita do desenvolvedor conta ("aprovo", "aprovado"). Ao recebê-la, grave `status: aprovado` e o bloco `aprovacao` (`modo: local`, `por` com o `git config user.name`, `data`, `versao`). **Nunca marque como aprovado por inferência.**
 5. Próximo passo: cada lote, **numa conversa nova**, com a `qa-refatoracao-testes` ou a `qa-automacao` (nível padrão). As perguntas respondidas voltam para esta skill (nível econômico basta para atualizar o arquivo).
 6. Termine com o bloco **Suposições / Lacunas / Perguntas**.
 
@@ -196,6 +196,7 @@ Conte os testes por camada **hoje** e **depois de todos os lotes**: unitário, i
 
 - [ ] Todo endpoint, consumidor e job do escopo tem um `COMP-n`, e todo teste do escopo foi ligado a um `COMP-n`.
 - [ ] O projeto E2E foi buscado (seção 0, item 7) antes de qualquer decisão `e2e`, ou de `manter` por falta de E2E.
+- [ ] Toda regra confirmada nesta conversa (pelo desenvolvedor ou por resposta de `P-n`) está em `qa/contexto.md`, criado se não existia.
 - [ ] As dúvidas foram feitas ao desenvolvedor numa única rodada. As respostas viraram origem "confirmado por", e as sem resposta viraram `P-n`.
 - [ ] Nenhum comportamento atual sem confirmação foi tratado como regra.
 - [ ] Todo item RS e PF tem resposta e fonte; garantia sem prova virou "não sei" e pergunta.
