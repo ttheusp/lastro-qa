@@ -31,7 +31,7 @@ java .qa/bin/QaSync.java update --para 1.1.0
 - **A edição era uma convenção do time:** mova o conteúdo para `.qa/local/regras.md` (item 3) e rode `update --forcar`. A versão do framework volta para o arquivo.
 - **A edição corrigia um erro do framework:** registre no piloto ([abaixo](#registrar-o-que-acontece-no-piloto)), para a correção entrar numa versão. Até lá, mantenha a edição e não rode `update --forcar`.
 
-**O que o `update` nunca toca:** `.qa/local/`, o texto fora dos marcadores `qa-framework:begin`/`end` do `AGENTS.md`, o esqueleto do perfil (`build.gradle.kts`, `settings.gradle.kts`, `src/`), o `.qa/system-map/`, o `qa/historias/` e o `qa/contexto.md`.
+**O que o `update` nunca toca:** `.qa/local/`, o texto fora dos marcadores `qa-framework:begin`/`end` do `AGENTS.md`, o build do componente (`build.gradle.kts`, `settings.gradle.kts`, `src/`), o `.qa/system-map/`, o `qa/historias/` e o `qa/contexto.md`.
 
 **O que o `update` apaga:** arquivo gerenciado que saiu da versão nova (por exemplo, uma skill removida), se ele estiver igual ao lock. Se alguém o editou, vira conflito.
 
@@ -39,14 +39,14 @@ java .qa/bin/QaSync.java update --para 1.1.0
 
 Antes da 1.0, o framework publicou as versões 1.0.0 e 2.0.0, e a 2.1.0 ficou pronta sem ser publicada. Elas foram renumeradas ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): a 2.1.0 virou a **1.0.0-rc.1**, e as tags `v1.0.0` e `v2.0.0` viraram `arquivo/v1.0.0` e `arquivo/v2.0.0`. Se o repositório do time está numa delas:
 
-1. Copie o `tools/qa-sync/QaSync.java` da 1.0.0-rc.1 para `.qa/bin/`. O `check` do `QaSync` das versões arquivadas quebra com uma versão `1.0.0-rc.1` no manifesto.
-2. `java .qa/bin/QaSync.java diff --para 1.0.0-rc.1` e depois `update --para 1.0.0-rc.1`.
-3. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v1.0.0-rc.1` no `.gitlab-ci.yml`.
-4. Siga os passos abaixo conforme a versão de origem. Quem vem da `arquivo/v1.0.0` faz os dois blocos.
+1. Copie o `tools/qa-sync/QaSync.java` da 1.0.0-rc.2 para `.qa/bin/`. O `check` do `QaSync` das versões arquivadas quebra com uma versão `1.0.0-rc.N` no manifesto.
+2. `java .qa/bin/QaSync.java diff --para 1.0.0-rc.2` e depois `update --para 1.0.0-rc.2`.
+3. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v1.0.0-rc.2` no `.gitlab-ci.yml`.
+4. Siga os passos abaixo conforme a versão de origem. Quem vem da `arquivo/v1.0.0` faz os dois blocos, e **depois** a [migração da rc.1 para a rc.2](#migrar-da-100-rc1-para-a-100-rc2): o kit e o build-logic que esses repositórios têm em `.qa/` saíram do framework.
 
 #### Vindo da `arquivo/v1.0.0`
 
-Saem as skills `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-evidencias` e `qa-relatorio`, e chega a `qa-planejar`. O `.qa/kit/` perde o `kit-evidence` e o `kit-evidence-tck` ([CHANGELOG](../../CHANGELOG.md), seção "Antes da 1.0").
+Saem as skills `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-evidencias` e `qa-relatorio`, e chega a `qa-planejar`. O kit perdeu o `kit-evidence` e o `kit-evidence-tck` ([CHANGELOG](../../CHANGELOG.md), seção "Antes da 1.0"); o qa-kit também não os tem.
 
 1. Apague qualquer sobrescrita do job `qa:evidencias` no `.gitlab-ci.yml`: ele saiu dos templates de CI.
 2. **Testes com `@QaEvidence`/`EvidenceRecorder`** deixam de compilar. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")`, com os IDs dos CAs no começo do `@DisplayName`, e remova as chamadas ao gravador e o parâmetro `EvidenceRecorder`. Apague `testImplementation(qa.kit.evidence)` do build. Peça ao agente: "migre estes testes de `@QaEvidence` para `@Tag` e `@DisplayName` (T-19), sem mudar o que eles verificam".
@@ -57,8 +57,74 @@ Saem as skills `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-teste
 
 Chegam a skill `qa-componente-existente` e o `QaInventario.java` em `.qa/bin`. A `kit-readme.md` sai das referências da `qa-automacao`.
 
-1. **Se o build do projeto usa o kit** (`qa.kit.*` ou `.qa/kit`), acrescente o pack `qa-kit` ao manifesto (`packs=...,qa-kit`) e rode o `update` de novo. Sem ele, as skills escrevem os testes com o suporte que o build tem e seguem os testes existentes.
+1. **Se o build do projeto usa o qa-kit** (`qa.kit.*` ou `.qa/kit`), acrescente o pack `qa-kit` ao manifesto (`packs=...,qa-kit`) e rode o `update` de novo. Sem ele, as skills escrevem os testes com o suporte que o build tem e seguem os testes existentes.
 2. **Aprovação do plano:** o desenvolvedor passa a aprovar na conversa, e o plano ganha o bloco `aprovacao`. Planos antigos continuam passando no gate só com o `status`. O time que quer manter o MR de plano define `QA_PLANO_NA_BRANCH_DE_DESTINO=sim` no CI ([ci](../referencia/ci.md)).
+
+### Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2
+
+Na rc.2 o framework **deixa de carregar o kit de testes, o build-logic e os perfis**: o código de build e de teste passa a ser o **qa-kit**, um projeto à parte, que o time consome como dependência ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md)). O que muda para quem está na rc.1:
+
+| Na rc.1 | Na rc.2 |
+|---|---|
+| `.qa/kit/` (includeBuild) | Dependências `qa.kit:qa-kit-*:1.0.0-rc.1` |
+| `.qa/build-logic/` (plugins `qa.java-conventions`, `qa.spring-service`) | Os mesmos plugins, publicados pelo qa-kit: `id("qa.spring-service") version "1.0.0-rc.1"` |
+| `.qa/qa.versions.toml` (catálogo gerenciado) | `gradle/qa.versions.toml`, **do time**, copiado do `perfis/qa.versions.toml` do qa-kit |
+| Jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes`, `qa:mutacao` no template do framework | Os mesmos jobs, no template `ci/qualidade.gitlab-ci.yml` do qa-kit. O framework fica com `qa-framework:check`, `qa:plano-aprovado` e `qa:mapa-sistema` |
+| `QaSync init --perfil`, `--sem-kit`, `--componente`, `--pacote` | Saíram. A opção é recusada (código de saída 2) com a mensagem de migração |
+
+**O `update` não apaga nada do seu build.** Ele tira `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` do lock (deixam de ser gerenciados) e imprime um AVISO apontando para esta seção. As pastas ficam onde estão, e o build continua compilando como antes até você migrar. O aviso se repete no `check` enquanto elas existirem. As chaves `kit=` e `perfil=` do `.qa/qa-framework.properties` também geram aviso (a chave é ignorada) e o `update` as remove do manifesto.
+
+**Passo a passo (num MR só):**
+
+1. **Publique o qa-kit na máquina**, no repositório dele: `.\gradlew.bat publishToMavenLocal`. Com repositório corporativo de artefatos, use o endereço dele no lugar do `mavenLocal` (`qaMavenUrl`, como nos perfis do qa-kit).
+2. **Atualize o framework:** copie o `QaSync.java` da rc.2 para `.qa/bin/`, rode `diff --para 1.0.0-rc.2` e `update --para 1.0.0-rc.2` (como no item 2). Leia o AVISO.
+3. **Troque o `includeBuild` do `settings.gradle.kts`.** Tire `includeBuild(".qa/kit")` e `includeBuild(".qa/build-logic")` (e o `pluginManagement { includeBuild(...) }`, se houver) e declare o `mavenLocal` **restrito ao grupo `qa.kit`**, para o plugin e para as dependências:
+
+```kotlin
+pluginManagement {
+    repositories {
+        mavenLocal { content { includeGroup("qa.kit") } }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        mavenLocal { content { includeGroup("qa.kit") } }
+        mavenCentral()
+    }
+    versionCatalogs {
+        create("qa") { from(files("gradle/qa.versions.toml")) }   // passo 4
+    }
+}
+```
+
+4. **Troque o catálogo.** Copie `perfis/qa.versions.toml` do qa-kit para `gradle/qa.versions.toml` e aponte o `versionCatalogs` para ele (acima). Os aliases não mudaram (`qa.kit.infra`, `qa.kit.postgresql`, `qa.kit.kafka`, `qa.rest.assured`...): o `build.gradle.kts` continua igual. A única diferença é que o alias `qa.kit.*` agora resolve para `qa.kit:qa-kit-*:1.0.0-rc.1` em vez de um projeto incluído.
+5. **Troque os plugins.** No `build.gradle.kts`, `id("qa.java-conventions")` e `id("qa.spring-service")` ganham a versão: `id("qa.spring-service") version "1.0.0-rc.1"`. Os IDs dos plugins e os pacotes Java (`qa.framework.kit.*`) **não mudaram**: nenhum teste muda.
+6. **Troque o CI.** Inclua o template do qa-kit ao lado do template do framework. **Sem isso, os cinco gates somem do pipeline sem nenhum erro:**
+
+```yaml
+include:
+  - project: '<grupo>/qa-framework'
+    ref: 'v1.0.0-rc.2'
+    file: '/framework/ci/qa-framework.gitlab-ci.yml'
+  - project: '<grupo>/qa-kit'
+    ref: 'v1.0.0-rc.1'
+    file: '/ci/qualidade.gitlab-ci.yml'
+variables:
+  QA_FRAMEWORK_REF: 'v1.0.0-rc.2'
+  QA_KIT_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-kit.git'
+  QA_KIT_REF: 'v1.0.0-rc.1'
+```
+
+   As variáveis `QA_TEST_SOURCES`, `QA_CONTRACT_*`, `QA_EXCEPTIONS_FILE` e `QA_MUTATION_THRESHOLD` passam a ser lidas pelo template do qa-kit, com os mesmos nomes. Tire do `.gitlab-ci.yml` as variáveis `DOCKER_*` do template antigo se o time as copiou.
+7. **Confira:** `.\gradlew.bat check` verde (o mesmo resultado de antes) e o pipeline com os cinco jobs de volta.
+8. **Apague** `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml`, e as linhas `kit=` e `perfil=` do manifesto, se ainda estiverem lá. O AVISO do `check` some.
+9. **Pack:** se o build usa o qa-kit, o `packs=` do manifesto precisa do `qa-kit` (ele já era necessário na rc.1, para quem usava o kit). Rode o `update` de novo. O pack passa a ensinar as coordenadas `qa.kit:qa-kit-*` e o `mavenLocal`, em vez de `.qa/kit`.
+
+**Se o time não quer o qa-kit:** o framework de IA funciona sem ele (D1 do [ADR-0021](../adr/0021-kit-de-qualidade-separado.md)). Apague as pastas, deixe o `build.gradle.kts` com o que o time já tinha e não inclua o template do qa-kit. Os gates `qa:testes`, `qa:mutacao` e os de contrato deixam de existir: se o time os queria, é a decisão de adotar o qa-kit.
+
+**Não validado:** o caminho do plugin publicado em componente existente (fora da reference-app) e o template de CI do qa-kit num GitLab real. Registre o que acontecer no piloto.
 
 **Mudar alvos ou packs:** edite `alvos=` ou `packs=` no `.qa/qa-framework.properties` e rode `java .qa/bin/QaSync.java update`. Por exemplo, o time começou a usar Kafka: acrescente `kafka` aos packs.
 
@@ -138,16 +204,16 @@ No repositório do framework:
 
 1. Mude a fonte em `framework/` ou `adapters/`, nunca em `dist/`.
 2. Gere o `dist/`: `java tools/qa-build/QaBuild.java`. O CI do framework roda `--verificar` e falha se o `dist/` ficar desatualizado.
-3. Suba `framework/VERSAO` e as referências de versão (o catálogo `framework/perfis/qa.versions.toml`, a `version` do kit, os `metadata` das skills e dos packs, e o `QA_FRAMEWORK_REF` e o cabeçalho dos três templates em `framework/ci/`), e escreva a seção nova do `CHANGELOG.md`.
+3. Suba `framework/VERSAO` e as referências de versão (os `metadata` das skills e dos packs, o `versoes-conhecidas` do pack `qa-kit` quando o qa-kit mudar, e o `QA_FRAMEWORK_REF` e o cabeçalho dos três templates em `framework/ci/`), e escreva a seção nova do `CHANGELOG.md`. O catálogo de versões e a `version` dos plugins são do qa-kit, e sobem lá.
 4. MR, pipeline verde, merge e a tag `vX.Y.Z`. As tags são protegidas: só mantenedores criam.
 5. Avise os times. O `qa-framework:check` de cada um passa a avisar que há versão nova.
 
-**Antes da 1.0.0 oficial**, o primeiro passo é outro: revisar com o mantenedor os nomes provisórios (lastro-qa, qa-kit, grupo Maven, catálogo e pack; tabela em [perfis-e-packs](../referencia/perfis-e-packs.md#nomes-provisórios)) e confirmar que o piloto com um time real terminou ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
+**Antes da 1.0.0 oficial**, o primeiro passo é outro: revisar com o mantenedor os nomes provisórios (lastro-qa, qa-kit, grupo Maven `qa.kit`, catálogo e pack; tabela em [perfis-e-packs](../referencia/perfis-e-packs.md#nomes-provisórios)) e confirmar que o piloto com um time real terminou ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
 
 Qual número subir ([ADR-0004](../adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, toda versão é uma RC** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): a tabela vale como classificação de cada item do CHANGELOG, e uma quebra entra na RC seguinte com nota de migração ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
 
 | Mudança | Versão |
 |---|---|
-| Muda um inegociável, remove ou renomeia uma skill ou um caminho, ou quebra a API do kit | **Major** (`2.0.0`), com nota de migração |
-| Nova skill, pack, regra ou porta do kit, sem quebrar nada | **Minor** (`1.1.0`) |
+| Muda um inegociável, remove ou renomeia uma skill ou um caminho, ou quebra o que o QaSync grava no repositório do time | **Major** (`2.0.0`), com nota de migração |
+| Nova skill, pack ou regra, sem quebrar nada | **Minor** (`1.1.0`) |
 | Correção de texto, exemplo ou bug | **Patch** (`1.0.1`) |

@@ -64,6 +64,8 @@
 - O "passou no meu embedded, falhou no CI" vai acontecer de vez em quando. Por isso as divergências são documentadas e o modo aparece na evidência.
 - Os testes que dependem de Oracle não rodam sem Docker. Isso é explícito, não silencioso.
 
+> **Nota de 11/12/2026 (etapa 3 do [ADR-0021](0021-kit-de-qualidade-separado.md), lastro-qa 1.0.0-rc.2):** o código da infra de teste (`kit-infra`, `kit-postgresql`, o modo `auto`/`containers`/`embedded`) **mora no qa-kit**, consumido como `qa.kit:qa-kit-*`. A decisão de containers × embedded segue valendo. Ver [ADR-0021](0021-kit-de-qualidade-separado.md) e [docs/referencia/kit.md](../referencia/kit.md).
+
 ## Suposições e pendências
 
 - [ ] O proxy corporativo permite baixar os binários do flapdoodle e do zonky (artefatos Maven)? Se não, será preciso um espelho interno, que é tarefa do overlay e da plataforma.

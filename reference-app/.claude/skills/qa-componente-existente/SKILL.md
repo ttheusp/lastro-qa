@@ -8,7 +8,7 @@ metadata:
   modelo: padrao
   references: "principios/escolha-de-camada.md,principios/tecnicas-de-design.md,principios/zephyr-gherkin.md,principios/rastreabilidade.md,checklists/riscos-sistemicos.md,checklists/performance.md,checklists/revisao-suite.md"
 ---
-<!-- gerenciado pelo qa-framework v1.0.0-rc.1 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.2 — não edite; personalize em .qa/local/ -->
 # Diagnóstico de um componente existente
 
 Você vai produzir **um arquivo**: `qa/diagnosticos/<componente>.md` (com mais de um escopo no mesmo componente, `<componente>-<escopo>.md`), no repositório do **componente**, a partir de `assets/diagnostico-template.md`. **Não escreva nem apague código de teste** (N-01): o diagnóstico precisa ser aprovado antes. A execução é por lotes, com a `qa-refatoracao-testes` (testes que mudam de camada) e a `qa-automacao` (cenários novos).

@@ -48,6 +48,8 @@ As versões exatas são fixadas no `libs.versions.toml` da Fase 3 e atualizadas 
 - O Jackson 3 muda os pacotes e alguns padrões de serialização. Os exemplos de contrato (ADR-0008) ficam alinhados ao que os projetos novos vão ter. Projetos ainda no Boot 3.x vão precisar de notas de adaptação no pack `java-spring`.
 - A mutação "só no código alterado" depende de uma tarefa própria, porque o PIT não oferece isso de graça.
 
+> **Nota de 11/12/2026 (etapa 3 do [ADR-0021](0021-kit-de-qualidade-separado.md), lastro-qa 1.0.0-rc.2):** o build-logic (incluída a task `mutacaoAlterada`) e o catálogo de versões **moram no qa-kit** (plugins `qa.java-conventions` e `qa.spring-service`, `perfis/qa.versions.toml`). O baseline de versões segue valendo; a fonte dele passou a ser o catálogo do qa-kit ([ADR-0021](0021-kit-de-qualidade-separado.md)).
+
 ## Suposições e pendências (Fase 3)
 
 - [x] Confirmar o gradle-pitest-plugin no Gradle 9.x. **Resolvido em 01/12/2026 (Fase 4), com mudança de decisão: ver a atualização abaixo.**

@@ -215,6 +215,14 @@ Estas correções vêm da análise do código. As que mudam a API entram nas RCs
 
 A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de existir o repositório novo.
 
+**Etapa 3 feita em 11/12/2026 (lastro-qa 1.0.0-rc.2).** Saíram `framework/kit`, `framework/build-logic`, `framework/perfis`, `tools/test-lint` e `tools/contracts`; o `dist/` não gera mais `comum/kit`, `comum/build-logic`, `comum/perfis` nem o catálogo; o `QaSync` perdeu `--sem-kit`, `--perfil`, `--componente` e `--pacote`; os jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes` e `qa:mutacao` saíram dos templates (estão no `ci/qualidade.gitlab-ci.yml` do qa-kit); a reference-app consome `qa.kit:qa-kit-*:1.0.0-rc.1` do `mavenLocal`. Decisões da etapa:
+
+- **Migração segura:** num repositório da rc.1, o `update` **não apaga** `.qa/kit`, `.qa/build-logic` nem `.qa/qa.versions.toml`: tira-os do lock e avisa (guia no [docs/uso/07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)). As chaves `kit=` e `perfil=` do manifesto viram aviso.
+- **`qa-api-test.gitlab-ci.yml`:** o lint vem do template de CI do qa-kit, incluído ao lado, com os outros jobs desligados por `QA_*`. Escolhido em vez de duplicar o job: o qa-kit já traz os desligadores, e o lastro-qa só documenta o `include` (D1).
+- **`docs/qa-kit/`** virou um ponteiro; a documentação técnica está no repositório do qa-kit.
+- **`framework/em-espera/kit`** (`kit-evidence`) **fica** no lastro-qa: o qa-kit rc.1 não o recebeu.
+- A validação da etapa está em [docs/pesquisa/2026-12-11-validacao-adr-0021-etapa-3.md](../pesquisa/2026-12-11-validacao-adr-0021-etapa-3.md).
+
 ### 8. Validação (ADR-0016)
 
 - **Independência:** cada cenário do `benchmark/` roda em dois braços: (X) repositório **sem** o pack `qa-kit` e sem o kit no build, e (Y) **com** os dois. O gabarito aceita as duas formas de código. A régua é a do ADR-0016: cobertura, riscos, granularidade, invenção e usabilidade, com juiz cego que não sabe qual braço é qual.

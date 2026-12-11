@@ -55,6 +55,8 @@
 - O TCK documenta, em código executável, o comportamento esperado de qualquer cliente de teste Kafka.
 - A porta é mais uma abstração para manter. Ela fica pequena e muda por MINOR.
 
+> **Nota de 11/12/2026 (etapa 3 do [ADR-0021](0021-kit-de-qualidade-separado.md), lastro-qa 1.0.0-rc.2):** a porta de eventos (`EventStreamTestSupport`), o TCK e o `kit-kafka` **moram no qa-kit** (projeto à parte), não mais neste repositório. A decisão sobre o que a porta cobre segue valendo; o código e a documentação técnica estão no qa-kit ([ADR-0021](0021-kit-de-qualidade-separado.md), [docs/referencia/kit.md](../referencia/kit.md)).
+
 ## Suposições e pendências
 
 - A versão de Kafka usada em produção é desconhecida. A imagem padrão será a mais recente estável, e o time pode sobrescrever (N3).

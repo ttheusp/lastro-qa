@@ -1,6 +1,6 @@
 # 05. Rodar os testes na máquina
 
-O que o dev roda antes de abrir o MR, com o kit e as convenções ligados ([02, níveis 1 e 2](02-componente-existente.md#3-ligar-o-kit-e-as-convenções-opcional-em-níveis) ou [03](03-componente-novo.md)). Num módulo no nível 0, valem os comandos de teste que o time já usa.
+O que o dev roda antes de abrir o MR, com o qa-kit e as convenções ligados ([02, níveis 1 e 2](02-componente-existente.md#3-ligar-o-qa-kit-e-as-convenções-opcional-em-níveis) ou [03](03-componente-novo.md)). O qa-kit é um projeto à parte; o que o dev roda aqui são os comandos de Gradle que as convenções dele criam. Num módulo no nível 0, valem os comandos de teste que o time já usa.
 
 **Pré-requisitos:** JDK 21. Docker é **opcional**: sem ele, os testes integrados rodam com a infra embedded.
 
@@ -11,7 +11,7 @@ O que o dev roda antes de abrir o MR, com o kit e as convenções ligados ([02, 
 | `.\gradlew.bat test` | Unitários (`src/test`) |
 | `.\gradlew.bat integrationTest` | Integrados: componente + infra (`src/integrationTest`) |
 | `.\gradlew.bat functionalTest` | Funcionais: a aplicação de pé numa porta aleatória, caixa-preta pela API e pelos eventos (`src/functionalTest`) |
-| `.\gradlew.bat check` | As três camadas em ordem (unitário → integrado → funcional), sem a quarentena. **É o que o `qa:testes` roda no CI** |
+| `.\gradlew.bat check` | As três camadas em ordem (unitário → integrado → funcional), sem a quarentena. **É o que o `qa:testes` do template de CI do qa-kit roda** |
 | `.\gradlew.bat test --tests "*PagamentoServiceTest"` | Uma classe só (vale também para `integrationTest` e `functionalTest`) |
 
 No projeto `<componente>-api-test`, o comando é só `.\gradlew.bat test`, com `-Pambiente=` para escolher o ambiente ([04](04-projeto-de-teste-do-ambiente-integrado.md#2-rodar-na-máquina-ambiente-local)).
@@ -26,7 +26,7 @@ O teste declara **o que** usa, nunca **como** a infra sobe:
 class PagamentoRepositoryIntegrationTest { ... }
 ```
 
-O kit escolhe o modo pela propriedade `qa.infra.mode`:
+O qa-kit escolhe o modo pela propriedade `qa.infra.mode`:
 
 | Modo | Quando | Como pedir |
 |---|---|---|
@@ -41,7 +41,7 @@ O kit escolhe o modo pela propriedade `qa.infra.mode`:
 - **No CI, `CI=true` força containers** e falha sem Docker. Nunca há troca silenciosa para embedded no pipeline.
 - **Teste que só faz sentido com a infra real** (falha de rede com Toxiproxy, recurso do banco que o embedded não tem) leva `@RequiresDocker("motivo")`. No modo embedded, ele é **pulado com o motivo no relatório**. No CI, roda.
 - **O embedded não é igual ao real.** Cada pack lista as diferenças conhecidas (`pack-<pack>-divergencias-embedded.md`, nas referências das skills). Se o teste passa no embedded e falha em containers, a verdade é a dos containers.
-- **O modo efetivo fica numa propriedade de sistema** (`qa.infra.mode.resolved`), publicada pelo kit. Ela alimentava a evidência, que está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
+- **O modo efetivo fica numa propriedade de sistema** (`qa.infra.mode.resolved`), publicada pelo qa-kit. Ela alimentava a evidência, que está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
 **Docker com registry da empresa:** se a máquina não alcança o Docker Hub, configure o prefixo do registry interno uma vez, em `%USERPROFILE%\.testcontainers.properties`:
 
@@ -65,10 +65,10 @@ A evidência por teste da `arquivo/v1.0.0` (`build/qa-evidences/`, com `index.ht
 
 ## 4. Rodar os gates do CI na máquina (opcional)
 
-Os gates `qa:lint-testes` e `qa:plano-aprovado` são ferramentas do framework. Dá para rodá-las antes do push, a partir do clone do framework ([01, item 2](01-primeiro-uso.md#2-instalar)), na raiz do seu repositório:
+O `qa:plano-aprovado` é ferramenta do framework. O `qa:lint-testes` é do **qa-kit** (CLI `:lint:run`, no repositório dele). Dá para rodar os dois antes do push, a partir dos clones do framework e do qa-kit ([01, item 2](01-primeiro-uso.md#2-instalar)), na raiz do seu repositório:
 
 ```powershell
-& ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :test-lint:run --args="check --excecoes $PWD\.qa\local\excecoes.md $PWD"
+& ..\qa-kit\gradlew.bat -p ..\qa-kit -q :lint:run --args="check --excecoes $PWD\.qa\local\excecoes.md $PWD"
 ```
 
 ```powershell
@@ -77,7 +77,7 @@ Os gates `qa:lint-testes` e `qa:plano-aprovado` são ferramentas do framework. D
 
 - O lint lista cada ocorrência como **ERRO** (proibido pela seção 6.9: bloqueia no CI) ou **AVISO** (confira). Ele ignora o código do framework em `.qa/`.
 - O `gate-plano` procura `@Tag("<CHAVE>")` nos testes e confere se `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) está com `status: aprovado`. Sem `--ref`, ele lê o arquivo da sua cópia de trabalho; o CI passa `--ref origin/<branch de destino>` e lê da branch de destino ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)).
-- Os dois comandos usam caminho **absoluto** (`$PWD`), porque rodam a partir da pasta do framework.
+- Os dois comandos usam caminho **absoluto** (`$PWD`), porque rodam a partir da pasta da ferramenta.
 
 ## 5. Quarentena
 

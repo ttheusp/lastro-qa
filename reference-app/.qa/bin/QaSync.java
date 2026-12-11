@@ -1,15 +1,19 @@
 // CLI de sincronização do qa-framework (ADR-0004, ADR-0005). Single-file, JDK 21, sem dependências.
 // Nos repositórios dos times, ela fica em .qa/bin/QaSync.java e roda da raiz do repositório:
 //
-//   java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0 --alvos copilot,claude --packs java-spring,kafka
-//                                   [--fonte-interna <url | pasta> --versao-interna 1.0.0] [--extras agentes,hooks]
-//                                   [--sem-kit] [--forcar]
-//                                   [--perfil api|projeto-de-teste --componente nome --pacote br.com.x]   # repositório novo
+//   java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.2 --alvos copilot,claude --packs java-spring,kafka
+//                                   [--fonte-interna <url | pasta> --versao-interna 1.0.0-rc.2] [--extras agentes,hooks]
+//                                   [--forcar]
 //   java .qa/bin/QaSync.java update [--para 1.1.0] [--forcar]   # aplica a versão do manifesto (ou a nova) e lista o que mudou
 //   java .qa/bin/QaSync.java check                              # CI: falha com drift; avisa quando há versão mais nova
 //   java .qa/bin/QaSync.java diff   [--para 1.1.0]              # o que mudaria, sem gravar
 //
 // Opção comum: --repo <pasta> (padrão: a pasta atual).
+//
+// O sync só distribui o que é do framework de IA: regras, skills, packs, as CLIs de arquivo único e os modelos da N3.
+// O código de qualidade (infra de teste, plugins de Gradle, lint, contratos, perfis de projeto) é do qa-kit, um projeto
+// à parte que o time consome como dependência (ADR-0021). Até a 1.0.0-rc.1 o sync instalava .qa/kit, .qa/build-logic e
+// o catálogo (opções --sem-kit e --perfil, chaves kit= e perfil= do manifesto); a partir da 1.0.0-rc.2 isso saiu.
 //
 // A fonte é o repositório do framework: o sync lê dist/ dele. Com uma URL git, faz
 // "git clone --depth 1 --branch v<versão>" usando as credenciais que o dev já tem. Com uma pasta local, usa a pasta
@@ -56,6 +60,11 @@ public class QaSync {
     static final List<String> BINARY = List.of(".jar", ".png", ".jpg");
     /** Arquivos compartilhados com o time: o sync só gerencia o bloco entre os marcadores. */
     static final Set<String> SHARED = Set.of("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md");
+    /** Opções do init que saíram na 1.0.0-rc.2 (o código de qualidade passou para o qa-kit, ADR-0021, etapa 3). */
+    static final Set<String> REMOVED_OPTIONS = Set.of("sem-kit", "perfil", "componente", "pacote");
+    /** Caminhos que o QaSync gerenciava até a 1.0.0-rc.1 e que o time pode ter ligado ao próprio build. */
+    static final List<String> LEGACY_PATHS = List.of(".qa/kit/", ".qa/build-logic/", ".qa/qa.versions.toml");
+    static final String MIGRATION_GUIDE = "docs/uso/07-manter-e-atualizar.md (seção \"Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2\")";
 
     final PrintStream out;
     final Path repo;
@@ -83,7 +92,12 @@ public class QaSync {
                 return 2;
             }
             String key = a.substring(2);
-            boolean flag = key.equals("forcar") || key.equals("sem-kit");
+            if (REMOVED_OPTIONS.contains(key)) {
+                out.println("a opção --" + key + " saiu na 1.0.0-rc.2: o kit, o build-logic, o catálogo e os perfis de projeto são do qa-kit,"
+                        + " e o QaSync não os distribui mais. Veja a seção de migração do guia 07 (docs/uso/07-manter-e-atualizar.md).");
+                return 2;
+            }
+            boolean flag = key.equals("forcar");
             opts.put(key, flag ? "sim" : (i + 1 < args.length ? args[++i] : ""));
         }
         Path repo = Path.of(opts.getOrDefault("repo", ".")).toAbsolutePath().normalize();
@@ -127,18 +141,8 @@ public class QaSync {
         m.internalVersion = opts.getOrDefault("versao-interna", "");
         m.targets = split(opts.getOrDefault("alvos", "copilot"));
         m.packs = split(opts.getOrDefault("packs", ""));
-        m.kit = !opts.containsKey("sem-kit");
         m.copilotInstructions = opts.getOrDefault("copilot-instrucoes", "agents-md");
         m.extras = split(opts.getOrDefault("extras", "agentes"));
-        m.profile = opts.getOrDefault("perfil", "");
-        if (!m.profile.isBlank()) {
-            m.component = require(opts, "componente");
-            m.javaPackage = require(opts, "pacote");
-            if (!m.component.matches("[a-z][a-z0-9-]*")) throw new SyncException("--componente em kebab-case minúsculo: " + m.component);
-            if (!m.javaPackage.matches("[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*")) throw new SyncException("--pacote inválido: " + m.javaPackage);
-            if (!m.kit) throw new SyncException("o perfil precisa do kit (não use --sem-kit)");
-            m.createSkeleton = true;
-        }
         Plan plan = plan(m);
         plan.warnings.forEach(w -> out.println("AVISO: " + w));
         int code = apply(plan, Lock.empty(), opts.containsKey("forcar"), true);
@@ -156,6 +160,9 @@ public class QaSync {
         if (opts.containsKey("para")) m.version = opts.get("para");
         Plan plan = plan(m);
         Lock lock = Lock.read(repo.resolve(LOCK));
+        plan.warnings.addAll(m.warnings);
+        legacyWarning(lock).ifPresent(plan.warnings::add);
+        plan.warnings.forEach(w -> out.println("AVISO: " + w));
         int code = apply(plan, lock, opts.containsKey("forcar"), write);
         if (code == 0 && write) {
             writeText(repo.resolve(MANIFEST), m.render());
@@ -183,10 +190,12 @@ public class QaSync {
             }
         }
         for (String old : lock.hashes.keySet()) {
-            if (!expected.containsKey(old) && currentHash(old) != null) {
+            if (!expected.containsKey(old) && !isLegacy(old) && currentHash(old) != null) {
                 problems.add("sobrando:   " + old + " (não faz mais parte da versão; rode update)");
             }
         }
+        plan.warnings.addAll(m.warnings);
+        legacyWarning(lock).ifPresent(plan.warnings::add);
         plan.warnings.forEach(w -> out.println("AVISO: " + w));
         newerVersion(m).ifPresent(v -> out.println("AVISO: existe a versão " + v + " do qa-framework (a atual é " + m.version + "). Rode update --para " + v + "."));
         if (problems.isEmpty()) {
@@ -259,7 +268,7 @@ public class QaSync {
         }
         if (!missing.isEmpty()) throw new SyncException("packs incompletos no manifesto: " + String.join("; ", missing));
 
-        Map<String, String> origin = new TreeMap<>(); // caminho → N1 | N2:<pack> | kit
+        Map<String, String> origin = new TreeMap<>(); // caminho → N1 | N2:<pack> | extra
         for (String target : m.targets) {
             Properties adapter = loadProps(pub.resolve(target).resolve("adaptador.properties"));
             String skillsDir = adapter.getProperty("skills.destino");
@@ -340,8 +349,7 @@ public class QaSync {
             }
         }
 
-        // comum: kit, a própria CLI, as ferramentas de arquivo único (ex.: QaInventario, ADR-0020) e os modelos da N3
-        if (m.kit) addTree(plan, origin, pub.resolve("comum/kit"), "kit", null, ".qa/kit/");
+        // comum: a própria CLI, as ferramentas de arquivo único (ex.: QaInventario, ADR-0020) e os modelos da N3
         for (Path tool : list(pub.resolve("comum/bin"))) {
             if (tool.getFileName().toString().endsWith(".java")) {
                 plan.files.put(".qa/bin/" + tool.getFileName(), readText(tool));
@@ -351,49 +359,10 @@ public class QaSync {
             plan.createIfAbsent.put(".qa/local/" + local.getFileName(), readText(local));
         }
 
-        // perfil (F5.3): build-logic e catálogo de versões gerenciados; o esqueleto só é criado no init
-        if (!m.profile.isBlank()) {
-            Path profileDir = pub.resolve("comum/perfis").resolve(m.profile);
-            if (!Files.isDirectory(profileDir)) throw new SyncException("perfil desconhecido: " + m.profile + " (use api ou projeto-de-teste)");
-            addTree(plan, origin, pub.resolve("comum/build-logic"), "perfil", null, ".qa/build-logic/");
-            plan.files.put(".qa/qa.versions.toml", readText(pub.resolve("comum/qa.versions.toml")));
-            if (m.createSkeleton) skeleton(plan, pub, profileDir, m);
-        }
         for (String path : plan.files.keySet()) {
             if (path.startsWith(".qa/local/")) throw new SyncException("a versão tenta gerenciar a camada N3: " + path);
         }
         return plan;
-    }
-
-    static final List<String> EXISTING_BUILD = List.of("build.gradle.kts", "build.gradle", "settings.gradle.kts", "settings.gradle", "pom.xml");
-    static final List<String> WRAPPER = List.of("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties");
-
-    /**
-     * Esqueleto do perfil, só no init e só em repositório sem build: o time é dono dele depois (não entra no lock).
-     * Repositório que já tem build (Gradle ou Maven) não ganha nenhum arquivo de build: nada do build dele é alterado.
-     */
-    void skeleton(Plan plan, Path pub, Path profileDir, Manifest m) throws IOException {
-        List<String> existing = EXISTING_BUILD.stream().filter(f -> Files.exists(repo.resolve(f))).toList();
-        if (!existing.isEmpty()) {
-            plan.warnings.add("o repositório já tem build (" + String.join(", ", existing) + "): o esqueleto do perfil " + m.profile
-                    + " não foi criado e nada do build foi alterado. Para usar o kit e as convenções do framework, ligue .qa/kit,"
-                    + " .qa/build-logic e o catálogo .qa/qa.versions.toml no seu build: veja docs/uso/02-componente-existente.md"
-                    + " (ou 04-projeto-de-teste-do-ambiente-integrado.md) no repositório do framework.");
-            return;
-        }
-        Map<String, Object> files = new TreeMap<>();
-        for (var e : tree(profileDir, null).entrySet()) {
-            String path = e.getKey().replace("__pacote__", m.javaPackage.replace('.', '/'));
-            files.put(path, e.getValue() instanceof String text
-                    ? text.replace("{{componente}}", m.component).replace("{{pacote}}", m.javaPackage) : e.getValue());
-        }
-        for (String wrapper : WRAPPER) files.put(wrapper, content(pub.resolve("comum/kit").resolve(wrapper)));
-        List<String> kept = new ArrayList<>();
-        files.forEach((path, value) -> {
-            if (Files.exists(repo.resolve(path))) kept.add(path);
-            else plan.createIfAbsent.put(path, value);
-        });
-        if (!kept.isEmpty()) plan.warnings.add("do esqueleto, já existiam e ficaram como estavam: " + String.join(", ", kept));
     }
 
     void addTree(Plan plan, Map<String, String> origin, Path dir, String layer, String skipDir) throws IOException {
@@ -556,6 +525,31 @@ public class QaSync {
         }
     }
 
+    // ================================================================== arquivos da 1.0.0-rc.1 (kit, build-logic, catálogo)
+
+    static boolean isLegacy(String path) {
+        return LEGACY_PATHS.stream().anyMatch(l -> l.endsWith("/") ? path.startsWith(l) : path.equals(l));
+    }
+
+    /**
+     * Até a 1.0.0-rc.1 o sync instalava .qa/kit, .qa/build-logic e .qa/qa.versions.toml, e o build do time os ligava
+     * (includeBuild). Agora eles não fazem mais parte do framework: saem do lock, mas o sync NUNCA os apaga, porque
+     * apagar quebraria o build. O aviso diz o que fazer e repete a cada update/check enquanto eles existirem.
+     */
+    java.util.Optional<String> legacyWarning(Lock lock) throws IOException {
+        List<String> found = new ArrayList<>();
+        for (String legacy : LEGACY_PATHS) {
+            String name = legacy.endsWith("/") ? legacy.substring(0, legacy.length() - 1) : legacy;
+            boolean inLock = lock.hashes.keySet().stream().anyMatch(p -> p.equals(name) || p.startsWith(legacy));
+            if (inLock || Files.exists(repo.resolve(name))) found.add(name);
+        }
+        if (found.isEmpty()) return java.util.Optional.empty();
+        return java.util.Optional.of(String.join(", ", found) + (found.size() == 1 ? " não é gerenciado" : " não são gerenciados")
+                + " pelo qa-framework desde a 1.0.0-rc.2 (o código de qualidade passou para o qa-kit, ADR-0021). O QaSync não apaga"
+                + " esses arquivos, porque o seu build pode ligá-los (includeBuild): eles continuam no disco, fora do lock, e ninguém"
+                + " os atualiza mais. Troque pelas dependências qa.kit:qa-kit-* e depois apague as pastas: veja " + MIGRATION_GUIDE + ".");
+    }
+
     // ================================================================== aplicação
 
     /** Compara o plano com o disco e o lock. Grava só se não houver conflito (ou com --forcar). */
@@ -584,6 +578,7 @@ public class QaSync {
         }
         for (var e : lock.hashes.entrySet()) {
             if (expected.containsKey(e.getKey())) continue;
+            if (isLegacy(e.getKey())) continue;   // kit, build-logic e catálogo: saem do lock, mas nunca do disco (ver legacyWarning)
             String actual = currentHash(e.getKey());
             if (actual == null) continue;
             if (!actual.equals(e.getValue())) {
@@ -827,14 +822,10 @@ public class QaSync {
         String internalVersion = "";
         List<String> targets = List.of();
         List<String> packs = List.of();
-        boolean kit = true;
         String copilotInstructions = "agents-md";
         List<String> extras = List.of("agentes");
-        String profile = "";
-        // Só no init, para o esqueleto (não ficam no manifesto):
-        String component = "";
-        String javaPackage = "";
-        boolean createSkeleton = false;
+        /** Avisos da leitura (chaves de manifesto que saíram); o chamador os imprime. */
+        final List<String> warnings = new ArrayList<>();
 
         static Manifest read(Path file) throws IOException {
             if (!Files.exists(file)) throw new SyncException(MANIFEST + " não existe. Rode init.");
@@ -846,10 +837,14 @@ public class QaSync {
             m.internalVersion = p.getProperty("versao.interno", "").strip();
             m.targets = split(p.getProperty("alvos", "copilot"));
             m.packs = split(p.getProperty("packs", ""));
-            m.kit = !"nao".equals(p.getProperty("kit", "sim").strip());
             m.copilotInstructions = p.getProperty("copilot.instrucoes", "agents-md").strip();
             m.extras = split(p.getProperty("extras", "agentes"));
-            m.profile = p.getProperty("perfil", "").strip();
+            for (String removed : List.of("kit", "perfil")) {
+                if (p.containsKey(removed)) {
+                    m.warnings.add("a chave " + removed + "= do manifesto saiu na 1.0.0-rc.2 e é ignorada (o kit, o build-logic, o catálogo e os"
+                            + " perfis são do qa-kit). O próximo update remove a linha. Veja " + MIGRATION_GUIDE + ".");
+                }
+            }
             if (m.version.isBlank() || m.source.isBlank()) throw new SyncException(MANIFEST + " precisa de versao e fonte.publico");
             return m;
         }
@@ -863,15 +858,12 @@ public class QaSync {
                     versao.interno=%s
                     alvos=%s
                     packs=%s
-                    kit=%s
                     # agents-md (padrão) ou copilot-instructions (plugins do Copilot sem suporte a AGENTS.md)
                     copilot.instrucoes=%s
                     # Extras opcionais: agentes (revisor só de leitura) e hooks (bloqueia espera fixa em teste). Vazio = nenhum.
                     extras=%s
-                    # Perfil do repositório (api, projeto-de-teste ou vazio): com perfil, .qa/build-logic e .qa/qa.versions.toml são gerenciados.
-                    perfil=%s
                     """.formatted(version, escape(source), escape(internalSource), internalVersion, String.join(",", targets),
-                    String.join(",", packs), kit ? "sim" : "nao", copilotInstructions, String.join(",", extras), profile);
+                    String.join(",", packs), copilotInstructions, String.join(",", extras));
         }
 
         /** Em .properties, a barra invertida é escape: caminhos do Windows precisam dela dobrada. */

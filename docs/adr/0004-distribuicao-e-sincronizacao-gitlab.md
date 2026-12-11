@@ -77,6 +77,8 @@ java .qa/bin/QaSync.java diff                    # o que mudaria, sem gravar
 - Os times precisam rodar `update`. A Fase 6 mede a defasagem de versão como métrica de adoção.
 - Se o JetBrains passar a suportar plugins e a autenticação no GitLab for resolvida, os marketplaces podem virar um **canal adicional**. O canal é decidido em ADR próprio.
 
+> **Nota de 11/12/2026 (etapa 3 do [ADR-0021](0021-kit-de-qualidade-separado.md), lastro-qa 1.0.0-rc.2):** o `QaSync` **não distribui mais o kit** de teste, o build-logic nem o catálogo de versões (`.qa/kit`, `.qa/build-logic`, `.qa/qa.versions.toml`), e saíram as opções `--sem-kit`, `--perfil`, `--componente` e `--pacote`. O restante desta decisão (distribuição pelo GitLab, lock, manifesto, `update` sem apagar o que é do time) segue valendo. Num repositório da rc.1, o `update` não apaga essas pastas: tira-as do lock e avisa (guia de migração em [docs/uso/07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
+
 ## Suposições e pendências
 
 - O GitLab da empresa aceita `include: project` entre grupos. É uma funcionalidade padrão, mas as permissões entre grupos precisam ser verificadas no piloto.

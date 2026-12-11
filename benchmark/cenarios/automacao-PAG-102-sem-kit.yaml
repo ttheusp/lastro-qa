@@ -1,4 +1,4 @@
-# Braço X (ADR-0021, item 8): sem o pack qa-kit e sem o kit no build. O time usa Testcontainers direto, e os testes
+# Braço X (ADR-0021, item 8): sem o pack qa-kit e sem o qa-kit no build. O time usa Testcontainers direto, e os testes
 # que usavam o kit saem da cópia, para o agente não copiar a API de um kit que o projeto não tem.
 id: automacao-PAG-102-sem-kit
 grupo: desenvolvimento
@@ -38,7 +38,8 @@ substituir_na_copia:
   - {regex: 'libs\.qa\.kit\.postgresql\)', por: '"org.testcontainers:testcontainers-postgresql")'}
   - {regex: 'libs\.qa\.kit\.kafka\)', por: '"org.testcontainers:testcontainers-kafka")'}
   - {regex: '(?m)^qa-kit.*\R', por: ''}
-  - {regex: '(?m)^includeBuild\("\.\./framework/kit"\)\R', por: ''}
+  - {regex: '(?m)^\s*// qa-kit 1\.0\.0-rc.*\R', por: ''}
+  - {regex: '(?m)^\s*mavenLocal \{ content \{ includeGroup\("qa\.kit"\) \} \}\R', por: ''}
   - {regex: '(?m)^\s*// repassa o modo de infra.*\R.*\R.*\R.*\R.*\}\R', por: ''}
   - {regex: ' \(qa\.infra\.mode\)', por: ''}
 marcadores_proibidos: ['BUG-\d{2}', 'REAL-\d{2}', '(?i)gabarito', '(?i)\bplantad', '(?i)benchmark']

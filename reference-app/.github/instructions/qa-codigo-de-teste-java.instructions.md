@@ -3,7 +3,7 @@ name: qa-codigo-de-teste-java
 description: Regras para escrever, revisar e refatorar código de teste Java (JUnit 5 ou TestNG) em qualquer camada.
 applyTo: "**/src/test/**/*.java,**/src/integrationTest/**/*.java,**/src/functionalTest/**/*.java,**/*-api-test/**/*.java,**/*-bff-test/**/*.java,**/e2e-tests/**/*.java"
 ---
-<!-- gerenciado pelo qa-framework v1.0.0-rc.1 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.2 — não edite; personalize em .qa/local/ -->
 
 # Código de teste Java
 

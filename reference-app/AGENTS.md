@@ -3,9 +3,9 @@
 <!-- Conteúdo do time: escreva fora do bloco do qa-framework. -->
 
 <!-- qa-framework:begin -->
-<!-- gerenciado pelo qa-framework v1.0.0-rc.1 — não edite dentro do bloco; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.2 — não edite dentro do bloco; personalize em .qa/local/ -->
 
-# qa-framework: núcleo de QA (v1.0.0-rc.1)
+# qa-framework: núcleo de QA (v1.0.0-rc.2)
 
 Este repositório segue o **qa-framework**. Siga estas regras sempre que **planejar, criar, revisar ou refatorar testes**, ou o código coberto por eles. Responda em português do Brasil. Código e identificadores podem ficar em inglês. O detalhe de cada etapa está nas skills `qa-*` (seção 7). Se elas não aparecerem no Copilot do IntelliJ, peça para habilitar *Agent Skills* nas configurações do GitHub Copilot (hoje em Settings > GitHub Copilot > Chat > Agent; confira na documentação do plugin).
 
