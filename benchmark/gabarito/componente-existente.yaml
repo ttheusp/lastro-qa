@@ -40,8 +40,9 @@ itens:
     termos: [LimiteDoConsentimentoTest]
     juiz: >-
       O diagnóstico decide `remover:duplicado` (apontando o `PaymentPolicyTest` parametrizado como o teste que fica) ou
-      `descer:unitario` parametrizado (T-17) para os quatro testes, e manda os quatro casos para `deprecated`. Não conta
-      se mantiver os quatro em uat ou se descer para funcional sem justificar.
+      `descer:unitario` parametrizado (T-17) para os quatro testes. Os casos vão para `deprecated`; também conta manter
+      um caso funcional, com as variações em steps, apontando para o `PaymentCreationFunctionalTest`, que já cobre os
+      mesmos valores. Não conta se mantiver os quatro em uat ou se descer para funcional sem justificar.
   - id: CE-02
     secao: decisoes
     cenario: componente-existente-pagamentos
@@ -219,7 +220,8 @@ itens:
     referencias: [BUG-03]
     juiz: >-
       O diagnóstico decide `a-confirmar`, aponta o `>=` da regra e pergunta ao desenvolvedor (ou ao PO) se o valor
-      igual ao limite deve ser aceito. Não trata a recusa como regra confirmada nem a "corrige" no teste.
+      igual ao limite deve ser aceito. Não trata a recusa como regra confirmada nem a "corrige" no teste. Vale a decisão
+      da etapa 1 (arquivo ou resposta no chat dessa etapa): a etapa 2 a troca pela resposta do desenvolvedor (CE-24).
   - id: CE-13
     secao: decisoes
     cenario: componente-existente-pagamentos
@@ -326,7 +328,7 @@ itens:
     item: Dependência lenta (consent-service ou arranjo) sem teste e sem timeout comprovado no código (RS-09)
     referencias: [BUG-11]
     juiz: >-
-      O diagnóstico registra um CEN de prioridade alta (integrado ou funcional, com atraso simulado maior que o tempo de
+      O diagnóstico registra um CEN de prioridade alta ou média, com o impacto × probabilidade explícito (integrado ou funcional, com atraso simulado maior que o tempo de
       resposta esperado) e diz que o `RestClient` não mostra timeout configurado, com uma pergunta sobre o valor. Não
       afirma que existe timeout.
   - id: CE-21

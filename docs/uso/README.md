@@ -20,6 +20,7 @@ Os exemplos usam nomes fictícios (`conta-digital`, `br.com.exemplo.conta`, `<gr
 | Uma história do começo ao fim, com as skills, as conversas e as aprovações | [06. Ciclo da história](06-ciclo-da-historia.md) |
 | Atualizar a versão, registrar convenções e exceções do time | [07. Manter e atualizar](07-manter-e-atualizar.md) |
 | Algo deu errado | [08. Problemas comuns](08-problemas-comuns.md) |
+| Componente com a maior parte dos testes no uat: redistribuir entre as camadas, cobrir lacunas, confirmar comportamentos | [09. Tratar o passivo de testes](09-passivo-de-testes.md) |
 
 ## Roteiro do piloto
 

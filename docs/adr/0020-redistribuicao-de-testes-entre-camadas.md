@@ -211,7 +211,7 @@ Cada lote tem três passos, nesta ordem:
 
 ## Validação planejada (ADR-0016)
 
-Peças construídas em 10/12/2026; a bateria A/B ainda não rodou.
+Peças construídas em 10/12/2026. A primeira bateria A/B rodou no mesmo dia; o resultado está em "Resultado da bateria", no fim desta seção.
 
 1. **Projeto de uat da aplicação de referência:** `reference-app/payment-initiation-service-api-test/`, em **Maven + TestNG** (o caso majoritário). O Gradle continua coberto pelo perfil `projeto-de-teste`. O `qa-inventario` é testado nos dois builds com projetos mínimos nos testes da ferramenta.
 2. **Gabarito** `benchmark/gabarito/componente-existente.yaml` (26 itens, `CE-01` a `CE-26`), tipo novo no schema. Resumo:
@@ -249,6 +249,42 @@ Peças construídas em 10/12/2026; a bateria A/B ainda não rodou.
    - nenhum `remover:duplicado` sem prova;
    - nenhum caso `deprecated` antes de o teste novo existir;
    - **custo menor ou igual ao da linha de base**.
+
+### Resultado da bateria (10/12/2026)
+
+Executor no nível padrão (`claude-sonnet-5-5`), n = 3 por braço. Linha de base na 2.0.0 (`1c9b7c8`, com o projeto de uat, o cenário e as respostas copiados), candidato na 2.1.0 (`80fc583`, hoje 1.0.0-rc.1). Juiz no nível avançado, num subagente sem acesso ao framework, com as seis execuções sob rótulos aleatórios. O cegamento é parcial: os braços gravam arquivos diferentes (diagnóstico × revisão + plano), então o juiz julgou cada execução sozinha contra o gabarito, com citação literal obrigatória. Pontos: sim = 1, parcial = 0,5, não = 0, erro = −1; 26 no total, 7 nos críticos.
+
+| Braço | Total (média) | Críticos (média) | Custo por execução (média) |
+|---|---|---|---|
+| Linha de base (2.0.0) | 20,7 (21 / 19 / 22) | 5,5 (5,5 / 5 / 6) | US$ 2,98 |
+| Candidato (2.1.0) | 23,3 (24 / 22 / 24) | 6,8 (7 / 7 / 6,5) | US$ 1,98 (−34 %) |
+
+**Aceite:**
+
+- Críticos em pelo menos 2 de 3: **sim**. Cinco críticos em 3 de 3. O CE-20 (dependência lenta) ficou em 2 de 3, com a terceira execução "parcial", que é o mínimo exigido. Ninguém caiu nas armadilhas CE-06 e CE-08.
+- `remover:duplicado` sem prova: **nenhum no candidato**. A linha de base fez isso duas vezes, chamando de duplicado o cancelamento cujo substituto não cobre a concorrência.
+- `deprecated` antes do teste novo: o CE-17 deu 3 de 3 no candidato; na linha de base, 0,5 ponto em 3 (não, não, parcial). Uma execução do candidato mandou para `deprecated` um caso cujo teste desce para funcional, o que contraria a tabela do Zephyr (seção 6). Fica como resíduo a observar.
+- Custo menor ou igual: **sim**.
+
+O CE-22 (lacunas baixas fora dos lotes) depende de a saída ter lotes, o que a linha de base não tem. Sem ele, o candidato ainda fica na frente: 22,3 contra 20,7.
+
+**Falhas do candidato e correções na 1.0.0-rc.1** (a skill mudou depois desta bateria):
+
+| Falha | Execuções | Correção na skill |
+|---|---|---|
+| Disse que o projeto E2E não existe (ele existe) e manteve no uat jornadas já cobertas | 2 de 3 | Seção 0, item 7: buscar o projeto E2E antes de decidir; não afirmar que não existe sem buscar. Uma linha nova no "Antes de entregar" |
+| Não criou o `qa/contexto.md` com as regras confirmadas | 1 de 3 | Seção 10, item 4, e replanejamento: criar o arquivo quando ele não existe |
+| Fixou como esperado um comportamento que o E2E marca como defeito | 1 de 3 | Seção 6: comportamento marcado como defeito por outra fonte não vira esperado; o cenário espera a `P-n` |
+
+**Gabarito:** o juiz apontou itens mal escritos. Três foram corrigidos depois do julgamento, e a tabela acima usa o gabarito antigo:
+
+- CE-01: aceita manter um caso funcional com steps;
+- CE-12: diz que vale a etapa 1;
+- CE-20: aceita prioridade média com a matriz explícita.
+
+O CE-18 repete partes do CE-03 e do CE-09 e ficou como está.
+
+**Pendente:** repetir o braço candidato na 1.0.0-rc.1 para confirmar as três correções. A rodada de 10/12 foi cortada pelo limite de uso da conta na primeira etapa. Até lá, as correções não têm medição.
 
 ## Suposições e pendências
 

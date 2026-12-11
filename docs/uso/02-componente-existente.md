@@ -162,6 +162,7 @@ A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework
 
 - **Nada é migrado.** O lint pode apontar problemas nos testes antigos. Com `allow_failure`, eles aparecem sem travar o MR.
 - Para conhecer a saúde da suíte: `/qa-revisao-suite` numa pasta ou módulo. Ela devolve um relatório com severidade (bloqueante, importante, sugestão).
+- **A maior parte dos testes está no uat** e o time quer descer, cobrir o que falta e confirmar comportamentos? Siga o [09. Tratar o passivo de testes](09-passivo-de-testes.md): inventário sem IA, diagnóstico por escopo com a `qa-componente-existente` e lotes.
 - Para melhorar um teste antigo: `/qa-refatoracao-testes`, num MR separado. Ela refatora sem perder o que o teste verifica. Teste que codifica um comportamento duvidoso vira pergunta (`@Tag("a-confirmar")`), nunca "correção".
 - Desvio consciente de um inegociável (por exemplo, uma espera fixa que ainda não dá para trocar): registre em `.qa/local/excecoes.md` e marque no código com `qa-excecao: EXC-n` ([07](07-manter-e-atualizar.md)).
 
