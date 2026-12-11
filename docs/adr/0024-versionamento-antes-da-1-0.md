@@ -1,6 +1,6 @@
 # 0024 – Versionamento antes da 1.0: RCs no lastro-qa e no qa-kit
 
-- **Status:** Proposto
+- **Status:** Aceito em 10/12/2026
 - **Data:** 2026-12-10
 - **Origem:** briefing 8.6 (semver, changelog, owners); [ADR-0004](0004-distribuicao-e-sincronizacao-gitlab.md) (tags e regras de versão); [ADR-0021](0021-kit-de-qualidade-separado.md) §5 a §7 e pendências 1 a 4; decisões do mantenedor em 10/12/2026 (passo 0 da execução das etapas 2 a 5 do ADR-0021).
 
