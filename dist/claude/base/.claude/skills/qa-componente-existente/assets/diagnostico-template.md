@@ -10,7 +10,7 @@ aprovacao:                      # ADR-0022: preenchido só depois de uma aprova�
   por: ""
   data: ""
   versao: ""
-framework: 1.0.0-rc.1
+framework: 1.0.0-rc.2
 ---
 # Diagnóstico – <componente> – <escopo>
 
