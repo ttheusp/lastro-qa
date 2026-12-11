@@ -51,7 +51,7 @@ Subir para 3.0.0 e depois 4.0.0 em projetos que ninguém usa, com nomes que aind
 - O lastro-qa e o qa-kit saem como `1.0.0-rc.1`, `1.0.0-rc.2` e assim por diante. A **1.0.0 oficial** dos dois sai depois de duas condições: (a) o piloto com um time real e (b) a revisão dos nomes provisórios (seção 4).
 - Entre duas RCs, qualquer mudança é permitida, inclusive as que quebram compatibilidade. A disciplina do semver continua no CHANGELOG: cada item diz o que **seria** na versão estável (`quebra`, `novo`, `correção`), e toda quebra tem uma nota de migração, como o ADR-0004 exige de uma MAJOR.
 - A regra "o que vai sair numa MAJOR fica depreciado por uma MINOR" (ADR-0004, qa-kit/06) **não vale entre RCs**. A remoção pode ser direta, desde que a lista de quebras tenha sido aprovada pelo mantenedor (etapa 5 do ADR-0021). A 1.0.0 oficial nasce sem formas depreciadas.
-- Depois da 1.0.0 oficial, as regras do ADR-0004 (lastro-qa) e de [docs/qa-kit/06](../qa-kit/06-evoluir-e-dar-suporte.md) (qa-kit) voltam a valer integralmente.
+- Depois da 1.0.0 oficial, as regras do ADR-0004 (lastro-qa) e de `docs/06-evoluir-e-dar-suporte.md` do qa-kit (qa-kit) voltam a valer integralmente.
 
 ### 2. lastro-qa
 

@@ -14,7 +14,7 @@ O framework traz três templates de GitLab CI em `framework/ci/`. O time inclui 
 
 ## Como os jobs acham as ferramentas
 
-O `before_script` comum (`.qa-base` no componente, `.qa-api-test-base` no `-api-test`):
+O `before_script` comum (`.qa-framework-base` no componente, `.qa-api-test-base` no `-api-test`):
 
 1. instala o `git` se a imagem não tiver;
 2. se `QA_FRAMEWORK_DIR` estiver vazio, clona `QA_FRAMEWORK_REPO` na `QA_FRAMEWORK_REF` (`git clone --depth 1 --branch`) em `/tmp/qa-framework`;

@@ -72,18 +72,21 @@ Na rc.2 o framework **deixa de carregar o kit de testes, o build-logic e os perf
 | Jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes`, `qa:mutacao` no template do framework | Os mesmos jobs, no template `ci/qualidade.gitlab-ci.yml` do qa-kit. O framework fica com `qa-framework:check`, `qa:plano-aprovado` e `qa:mapa-sistema` |
 | `QaSync init --perfil`, `--sem-kit`, `--componente`, `--pacote` | Saíram. A opção é recusada (código de saída 2) com a mensagem de migração |
 
-**O `update` não apaga nada do seu build.** Ele tira `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` do lock (deixam de ser gerenciados) e imprime um AVISO apontando para esta seção. As pastas ficam onde estão, e o build continua compilando como antes até você migrar. O aviso se repete no `check` enquanto elas existirem. As chaves `kit=` e `perfil=` do `.qa/qa-framework.properties` também geram aviso (a chave é ignorada) e o `update` as remove do manifesto.
+> **Atenção: não rode o `update` com o `QaSync` da rc.1.** Ele não conhece a migração e **apaga `.qa/kit/`** (o kit sumiria do `dist/` da rc.2, e o que estiver igual ao lock é removido). Copie **antes** o `QaSync.java` da rc.2 para `.qa/bin/` (passo 2). Se já aconteceu, `git checkout -- .qa/kit` recupera. Quem usa `perfil=` não corre esse risco: a rc.1 aborta com "perfil desconhecido".
+
+**O `update` com o `QaSync` da rc.2 não apaga nada do seu build.** Ele tira `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` do lock (deixam de ser gerenciados) e imprime um AVISO apontando para esta seção. As pastas ficam onde estão, e o build continua compilando como antes até você migrar. O aviso se repete no `check` enquanto elas existirem. As chaves `kit=` e `perfil=` do `.qa/qa-framework.properties` também geram aviso (a chave é ignorada) e o `update` as remove do manifesto.
 
 **Passo a passo (num MR só):**
 
 1. **Publique o qa-kit na máquina**, no repositório dele: `.\gradlew.bat publishToMavenLocal`. Com repositório corporativo de artefatos, use o endereço dele no lugar do `mavenLocal` (`qaMavenUrl`, como nos perfis do qa-kit).
-2. **Atualize o framework:** copie o `QaSync.java` da rc.2 para `.qa/bin/`, rode `diff --para 1.0.0-rc.2` e `update --para 1.0.0-rc.2` (como no item 2). Leia o AVISO.
-3. **Troque o `includeBuild` do `settings.gradle.kts`.** Tire `includeBuild(".qa/kit")` e `includeBuild(".qa/build-logic")` (e o `pluginManagement { includeBuild(...) }`, se houver) e declare o `mavenLocal` **restrito ao grupo `qa.kit`**, para o plugin e para as dependências:
+2. **Atualize o framework:** copie o `tools/qa-sync/QaSync.java` da rc.2 para `.qa/bin/` **antes de qualquer `update`** (o da rc.1 apagaria `.qa/kit/`, veja o aviso acima), rode `diff --para 1.0.0-rc.2` e `update --para 1.0.0-rc.2` (como no item 2). Leia o AVISO.
+3. **Troque o `includeBuild` do `settings.gradle.kts`.** Tire `includeBuild(".qa/kit")` e `includeBuild(".qa/build-logic")` (e o `pluginManagement { includeBuild(...) }`, se houver) e declare o `mavenLocal`, **restrito** aos grupos `qa.*` para os plugins e ao grupo `qa.kit` para as dependências (um `includeGroup("qa.kit")` só no `pluginManagement` **não acha** os plugins, porque os marcadores deles ficam em grupos próprios):
 
 ```kotlin
 pluginManagement {
     repositories {
-        mavenLocal { content { includeGroup("qa.kit") } }
+        // O marcador de cada plugin fica num grupo com o ID dele (qa.spring-service, qa.java-conventions), fora do grupo qa.kit.
+        mavenLocal { content { includeGroupByRegex("qa\\..*") } }
         gradlePluginPortal()
         mavenCentral()
     }
@@ -118,7 +121,7 @@ variables:
 ```
 
    As variáveis `QA_TEST_SOURCES`, `QA_CONTRACT_*`, `QA_EXCEPTIONS_FILE` e `QA_MUTATION_THRESHOLD` passam a ser lidas pelo template do qa-kit, com os mesmos nomes. Tire do `.gitlab-ci.yml` as variáveis `DOCKER_*` do template antigo se o time as copiou.
-7. **Confira:** `.\gradlew.bat check` verde (o mesmo resultado de antes) e o pipeline com os cinco jobs de volta.
+7. **Confira:** `.\gradlew.bat check` verde na máquina (o mesmo resultado de antes) e o pipeline com os jobs do template do qa-kit presentes. **Atenção ao CI:** enquanto o qa-kit só existe no `mavenLocal` (ADR-0024), o runner **não resolve** `qa.kit:*`: o `qa:testes` e o `qa:mutacao` do template do qa-kit, e o `qa:api-test` que usa `qa.kit.kafka`, falham no GitLab. O `qa:lint-testes` e os de contrato não dependem disso. Até haver um repositório de artefatos (Nexus, Artifactory ou Package Registry), o time que usa o qa-kit tem duas saídas: **ficar na rc.1** (com `.qa/kit`, que o runner compila) ou migrar e desligar `QA_TESTES` e `QA_MUTACAO` aceitando a lacuna. A recomendação é a primeira, para times com CI de testes. Também: o template do qa-kit define variáveis globais do Docker-in-Docker (`DOCKER_HOST`, `DOCKER_TLS_CERTDIR`) que passam a valer para todos os jobs do pipeline.
 8. **Apague** `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml`, e as linhas `kit=` e `perfil=` do manifesto, se ainda estiverem lá. O AVISO do `check` some.
 9. **Pack:** se o build usa o qa-kit, o `packs=` do manifesto precisa do `qa-kit` (ele já era necessário na rc.1, para quem usava o kit). Rode o `update` de novo. O pack passa a ensinar as coordenadas `qa.kit:qa-kit-*` e o `mavenLocal`, em vez de `.qa/kit`.
 

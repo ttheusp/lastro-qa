@@ -7,6 +7,25 @@
 #       ref: 'v1.0.0-rc.2'
 #       file: '/framework/ci/qa-framework.gitlab-ci.yml'
 #   variables:
+#     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'   # clone das ferramentas na mesma tag
+#     QA_FRAMEWORK_REF: 'v1.0.0-rc.2'
+#
+# Os jobs ficam no stage "test" (existe por padrão no GitLab) e usam "needs" para a ordem. Nenhum job escreve fora
+# do pipeline: os relatórios saem como artefatos.
+#
+# | Job                  | Gate                                                        | Bloqueia?                    |
+# |----------------------|-------------------------------------------------------------|------------------------------|
+# | qa-framework:check   | Arquivos do framework sem drift e na versão do manifesto (ADR-0004) | sim (drift); versão nova só avisa |
+# | qa:mapa-sistema      | Mapa do sistema: schema + regras MAPA, drift código × mapa  | sim (ERRO)                   |
+# | qa:plano-aprovado    | Teste de história só com o plano aprovado (ADR-0022, N-01)  | sim (só em MR)               |
+#
+# Lint dos testes, contratos, testes com containers e mutação (qa:lint-testes, qa:contratos, qa:compat-contratos,
+# qa:testes, qa:mutacao) NÃO são deste template desde a 1.0.0-rc.2: são do template ci/qualidade.gitlab-ci.yml do
+# qa-kit (ADR-0021, etapa 3). Quem os usava precisa incluí-lo (guia docs/uso/07, "Migrar da 1.0.0-rc.1 para a
+# 1.0.0-rc.2"); sem isso os gates somem do pipeline sem erro. Os dois templates podem ser incluídos lado a lado:
+# os jobs ocultos têm nomes diferentes (.qa-framework-base aqui, .qa-base no qa-kit).
+
+variables:
   # Onde estão as ferramentas do framework (tools/). Vazio = clonar QA_FRAMEWORK_REPO na QA_FRAMEWORK_REF.
   QA_FRAMEWORK_DIR: ""
   QA_FRAMEWORK_REPO: ""
@@ -22,7 +41,7 @@
   QA_JDK_IMAGE: "eclipse-temurin:21-jdk"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
 
-.qa-base:
+.qa-framework-base:
   image: $QA_JDK_IMAGE
   stage: test
   cache:
@@ -55,7 +74,7 @@ qa-framework:check:
     - java "$CI_PROJECT_DIR/$QA_APP_DIR/.qa/bin/QaSync.java" check --repo "$CI_PROJECT_DIR/$QA_APP_DIR"
 
 qa:mapa-sistema:
-  extends: .qa-base
+  extends: .qa-framework-base
   needs: []
   script:
     - PATHS=""; for p in $QA_SYSTEM_MAP_PATHS; do [ -e "$QA_APP/$p" ] && PATHS="$PATHS $QA_APP/$p"; done
@@ -77,7 +96,7 @@ qa:mapa-sistema:
 # registrada. O plano é lido na branch do próprio MR (aprovação local, ADR-0022). Para manter o MR de plano do
 # ADR-0015 (plano lido na branch de destino), defina QA_PLANO_NA_BRANCH_DE_DESTINO: "sim".
 qa:plano-aprovado:
-  extends: .qa-base
+  extends: .qa-framework-base
   needs: []
   script:
     - git fetch --quiet origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"

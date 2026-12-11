@@ -67,10 +67,15 @@ O E2E do domínio está em `e2e-pagamentos/` ([README](e2e-pagamentos/README.md)
 ```bash
 # a partir da raiz do repositório, pasta tools/
 ./gradlew :system-map:run --args="render --out reference-app/system-map/payments/mapa-gerado.md reference-app/system-map reference-app/components"
-./gradlew :contracts:run --args="examples reference-app/components/payment-initiation-service/contracts/events/payments.status-changed.v1.schema.json"
 ./gradlew :evidence:run --args="check reference-app/components"            # evidências (regras EV) depois dos testes
 ./gradlew :evidence:run --args="matrix --plano reference-app/qa/historias/PAG-103/plano.md --out reference-app/qa/historias/PAG-103/matriz.md reference-app/components"
-./gradlew :test-lint:run --args="check --excecoes reference-app/.qa/local/excecoes.md reference-app/components"   # proibições 6.9
+```
+
+O lint dos testes (proibições 6.9) e a verificação de contratos **são do qa-kit** desde a 1.0.0-rc.2 (projeto à parte). Rode a partir do repositório dele, com caminho absoluto, por exemplo:
+
+```bash
+./gradlew :lint:run --args="check --excecoes <abs>/reference-app/.qa/local/excecoes.md <abs>/reference-app/components"
+./gradlew :contracts:run --args="examples <abs>/reference-app/components/payment-initiation-service/contracts/events/payments.status-changed.v1.schema.json"
 ```
 
 ## Mutação só nas classes alteradas (PIT)
@@ -85,4 +90,4 @@ Roda o PIT pela linha de comando contra os testes unitários do módulo (task do
 
 ## Pipeline (GitLab CI)
 
-[.gitlab-ci.yml](.gitlab-ci.yml) inclui o template [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml): lint dos testes, mapa, contratos, testes com containers, evidências + matriz, plano aprovado (MR) e mutação (MR).
+[.gitlab-ci.yml](.gitlab-ci.yml) inclui o template [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml): `qa-framework:check`, mapa do sistema e plano aprovado (MR). O lint dos testes, os contratos, os testes com containers e a mutação são do template de CI do qa-kit, que este pipeline não inclui (o `check` da aplicação depende do qa-kit no `mavenLocal`, que o runner não tem). A tarefa `mutacaoAlterada` da aplicação vem do `build-logic` próprio dela.

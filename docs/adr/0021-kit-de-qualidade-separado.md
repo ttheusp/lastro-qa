@@ -189,7 +189,7 @@ A fonte da verdade é a dependência no build, não o pack instalado. Com o pack
 
 ### 6. Correções feitas na extração
 
-Estas correções vêm da análise do código. As que mudam a API entram nas RCs do qa-kit; a forma antiga convive ou sai conforme a lista de quebras aprovada, e a remoção entra numa RC do qa-kit, com a lista de quebras aprovada pelo mantenedor ([ADR-0024](0024-versionamento-antes-da-1-0.md); antes era "a 2.0 do qa-kit") ([docs/qa-kit/06](../qa-kit/06-evoluir-e-dar-suporte.md)):
+Estas correções vêm da análise do código. As que mudam a API entram nas RCs do qa-kit; a forma antiga convive ou sai conforme a lista de quebras aprovada, e a remoção entra numa RC do qa-kit, com a lista de quebras aprovada pelo mantenedor ([ADR-0024](0024-versionamento-antes-da-1-0.md); antes era "a 2.0 do qa-kit") (`docs/06-evoluir-e-dar-suporte.md` do qa-kit):
 
 | # | Correção | Por quê |
 |---|---|---|
@@ -220,6 +220,7 @@ A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de ex
 - **Migração segura:** num repositório da rc.1, o `update` **não apaga** `.qa/kit`, `.qa/build-logic` nem `.qa/qa.versions.toml`: tira-os do lock e avisa (guia no [docs/uso/07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)). As chaves `kit=` e `perfil=` do manifesto viram aviso.
 - **`qa-api-test.gitlab-ci.yml`:** o lint vem do template de CI do qa-kit, incluído ao lado, com os outros jobs desligados por `QA_*`. Escolhido em vez de duplicar o job: o qa-kit já traz os desligadores, e o lastro-qa só documenta o `include` (D1).
 - **`docs/qa-kit/`** virou um ponteiro; a documentação técnica está no repositório do qa-kit.
+- **D4:** a regra não muda; o gate dela vira opcional. A verificação automática da N-05 (lint QL) só existe para quem inclui o template de CI do qa-kit; sem ele sobra o hook de espera fixa (extra `hooks`).
 - **`framework/em-espera/kit`** (`kit-evidence`) **fica** no lastro-qa: o qa-kit rc.1 não o recebeu.
 - A validação da etapa está em [docs/pesquisa/2026-12-11-validacao-adr-0021-etapa-3.md](../pesquisa/2026-12-11-validacao-adr-0021-etapa-3.md).
 
@@ -273,6 +274,6 @@ A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de ex
 4. **Donos e processo de contribuição** do qa-kit (briefing 8.6). Pergunta ao mantenedor.
    **10/12/2026:** o mantenedor deixou em aberto.
 5. **`system-map`** fica no lastro-qa. Reavaliar se outro consumidor aparecer (portal de arquitetura, catálogo de serviços).
-6. **Divergência já existente entre o ADR-0010 e o código:** o ADR fala em containers como beans com `@ServiceConnection` e em modo na chave de cache. O código publica propriedades num `PropertySource` e resolve o modo uma vez por JVM. A [documentação](../qa-kit/01-infra.md) descreve o código. O ADR-0010 ganha uma nota quando este for aceito.
+6. **Divergência já existente entre o ADR-0010 e o código:** o ADR fala em containers como beans com `@ServiceConnection` e em modo na chave de cache. O código publica propriedades num `PropertySource` e resolve o modo uma vez por JVM. A documentação (`docs/01-infra.md` do qa-kit) descreve o código. O ADR-0010 ganha uma nota quando este for aceito.
 7. **Os templates de CI nunca rodaram num GitLab real** ([docs/referencia/ci.md](../referencia/ci.md)). A divisão dos jobs entre os dois projetos herda esse risco.
 8. A etapa 1 supõe que os exemplos neutros mantêm a cobertura. É o que a bateria A/B do item 8 verifica antes do merge.

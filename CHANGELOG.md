@@ -12,12 +12,16 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 - **Quebra:** `tools/test-lint` e `tools/contracts` (lint do código de teste e validação de contratos) foram para o qa-kit, junto com a documentação `docs/qa-kit/` (agora um ponteiro).
 - **Quebra:** o `dist/` não traz mais `comum/kit`, `comum/build-logic`, `comum/perfis` nem o catálogo. O `QaSync` deixa de instalar `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml`.
 - **Quebra:** os jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes` e `qa:mutacao` saíram dos templates de CI do framework. Eles estão no template `ci/qualidade.gitlab-ci.yml` do qa-kit. **Quem não incluir esse template perde os cinco gates sem erro.** O framework fica com `qa-framework:check`, `qa:plano-aprovado` e `qa:mapa-sistema`.
+- **Correção:** o job oculto do template do framework passou de `.qa-base` para `.qa-framework-base`, para não colidir com o `.qa-base` do template do qa-kit quando os dois são incluídos.
+- **Quebra (CI):** enquanto o qa-kit só existe no `mavenLocal`, o runner do GitLab não resolve `qa.kit:*`: o `qa:testes` e o `qa:mutacao` do template do qa-kit (e o `qa:api-test` que usa `qa.kit.kafka`) falham. Times com CI de testes devem ficar na rc.1 até haver repositório de artefatos, ou desligar `QA_TESTES` e `QA_MUTACAO` e aceitar a lacuna. O guia de migração diz isso no passo 7.
 - **Quebra:** o `qa-api-test.gitlab-ci.yml` não roda mais o lint: o `qa:lint-testes` vem do template do qa-kit, incluído ao lado, com os outros jobs desligados (`QA_TESTES`, `QA_MUTACAO`, `QA_CONTRATOS`, `QA_COMPAT_CONTRATOS` em `"false"`). Escolhido em vez de duplicar o job porque o qa-kit já traz os desligadores `QA_*` e o lastro-qa continua sem depender dele (D1).
 
 ### QaSync
 
 - **Quebra:** as opções `--sem-kit`, `--perfil`, `--componente` e `--pacote` saíram. Usá-las termina com código 2 e uma mensagem que aponta o guia de migração.
 - **Novo (migração segura):** num repositório da rc.1, o `update` **não apaga** `.qa/kit/`, `.qa/build-logic/` nem `.qa/qa.versions.toml`: ele os tira do lock e imprime um AVISO com o guia. O `check` repete o aviso (sem falhar) enquanto as pastas existirem. As chaves `kit=` e `perfil=` do manifesto antigo geram aviso, são ignoradas e saem do manifesto no próximo `update`. Um arquivo do time em `.qa/kit/` que nunca esteve no lock não é apagado nem vira conflito.
+- **Atenção (quebra de procedimento):** quem roda o `update` com o `QaSync` **da rc.1** apaga `.qa/kit/` (o kit some do `dist/`). Copie antes o `QaSync.java` da rc.2 para `.qa/bin/`. Recuperação: `git checkout -- .qa/kit`.
+- **Correção:** os avisos do manifesto (`kit=`, `perfil=`) saem antes do plano, então não se perdem se o plano falhar.
 - **Novo:** testes no `QaSyncTest` para o repositório vindo da rc.1 com kit e perfil.
 
 ### Pack `qa-kit`

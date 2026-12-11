@@ -78,7 +78,7 @@ No `settings.gradle.kts`, além do nível 1, o plugin também sai do `mavenLocal
 ```kotlin
 pluginManagement {
     repositories {
-        mavenLocal { content { includeGroup("qa.kit") } }   // o plugin qa.java-conventions é do qa-kit
+        mavenLocal { content { includeGroupByRegex("qa\\..*") } }   // o plugin qa.java-conventions é do qa-kit (o marcador fica no grupo qa.java-conventions)
         mavenCentral()                                       // ou o repositório Maven da empresa
         gradlePluginPortal()
     }

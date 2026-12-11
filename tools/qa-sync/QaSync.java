@@ -158,9 +158,9 @@ public class QaSync {
         Manifest m = Manifest.read(repo.resolve(MANIFEST));
         String from = m.version;
         if (opts.containsKey("para")) m.version = opts.get("para");
+        m.warnings.forEach(w -> out.println("AVISO: " + w));   // antes do plano: se o plano falhar, o aviso não se perde
         Plan plan = plan(m);
         Lock lock = Lock.read(repo.resolve(LOCK));
-        plan.warnings.addAll(m.warnings);
         legacyWarning(lock).ifPresent(plan.warnings::add);
         plan.warnings.forEach(w -> out.println("AVISO: " + w));
         int code = apply(plan, lock, opts.containsKey("forcar"), write);
@@ -178,6 +178,7 @@ public class QaSync {
         if (!m.version.equals(lock.version)) {
             problems.add("o manifesto pede v" + m.version + ", mas o lock é da v" + lock.version + ": rode update");
         }
+        m.warnings.forEach(w -> out.println("AVISO: " + w));
         Plan plan = plan(m);
         Map<String, String> expected = plan.hashes();
         for (var e : expected.entrySet()) {
@@ -194,7 +195,6 @@ public class QaSync {
                 problems.add("sobrando:   " + old + " (não faz mais parte da versão; rode update)");
             }
         }
-        plan.warnings.addAll(m.warnings);
         legacyWarning(lock).ifPresent(plan.warnings::add);
         plan.warnings.forEach(w -> out.println("AVISO: " + w));
         newerVersion(m).ifPresent(v -> out.println("AVISO: existe a versão " + v + " do qa-framework (a atual é " + m.version + "). Rode update --para " + v + "."));
