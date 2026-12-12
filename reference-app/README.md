@@ -37,7 +37,7 @@ docker compose down -v               # derruba e apaga os dados
 
 ```bash
 ./gradlew check                              # unitário → integrado → funcional
-./gradlew check -PincluirBugsPlantados --continue   # inclui os testes que expõem os bugs plantados (falham de propósito)
+./gradlew check -PincluirBugsPlantados --continue   # inclui o teste de cada bug plantado (falham de propósito)
 ```
 
 Os testes integrados e funcionais usam só bibliotecas públicas (Spring Boot, Testcontainers, cliente Kafka). O suporte é da própria aplicação, em [apoio-de-teste/](apoio-de-teste/src/main/java/com/example/payments/apoio):
