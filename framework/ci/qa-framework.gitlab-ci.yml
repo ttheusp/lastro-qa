@@ -10,7 +10,7 @@
 #     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'   # clone das ferramentas na mesma tag
 #     QA_FRAMEWORK_REF: 'v1.0.0-rc.2'
 #
-# Os jobs ficam no stage "test" (existe por padrão no GitLab) e usam "needs" para a ordem. Nenhum job escreve fora
+# Os jobs ficam no stage "test" (existe por padrão no GitLab) e não dependem uns dos outros. Nenhum job escreve fora
 # do pipeline: os relatórios saem como artefatos.
 #
 # | Job                  | Gate                                                        | Bloqueia?                    |

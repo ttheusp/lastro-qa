@@ -16,7 +16,7 @@ a58250cd7827fa9c09f6db94e840002f2803b8e16fc75b53d2046b1cbf619a35  .claude/skills
 0ec223da529b055793bdcc11afb236ae1857e0bbe4278847f2b1b2bae57ca894  .claude/skills/qa-automacao/references/pack-kafka-padroes.md
 bf9aaff3a7caf2cbf1c4310a8975a4ce29cba7fc8841d8f2782dd621ad9a79c8  .claude/skills/qa-automacao/references/pack-postgresql-divergencias-embedded.md
 54904341678b0c6dd003c39aa96e97fdda9516b6f405195d9f54cfc49197a08f  .claude/skills/qa-automacao/references/pack-postgresql-padroes.md
-b6e9ddf63c43ee6b151cbad652d5f9af2b8fed7ee0260fe35faf47958b3e1759  .claude/skills/qa-automacao/references/pack-rest-api-padroes.md
+65cafabd3df17e69560f3d67e6dbc8194161cf0c290ce6bdd8dae652a27208fa  .claude/skills/qa-automacao/references/pack-rest-api-padroes.md
 5fa51a48a82ceb271cd9db664a2e973f0d19f58717ec24ddd084375503b787f4  .claude/skills/qa-componente-existente/SKILL.md
 f17d1ea605300347c7139da615958860d32b3e8932a4275dc3172d71c6505341  .claude/skills/qa-componente-existente/assets/diagnostico-template.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-componente-existente/references/escolha-de-camada.md
@@ -41,7 +41,7 @@ a58250cd7827fa9c09f6db94e840002f2803b8e16fc75b53d2046b1cbf619a35  .claude/skills
 0ec223da529b055793bdcc11afb236ae1857e0bbe4278847f2b1b2bae57ca894  .claude/skills/qa-planejar/references/pack-kafka-padroes.md
 bf9aaff3a7caf2cbf1c4310a8975a4ce29cba7fc8841d8f2782dd621ad9a79c8  .claude/skills/qa-planejar/references/pack-postgresql-divergencias-embedded.md
 54904341678b0c6dd003c39aa96e97fdda9516b6f405195d9f54cfc49197a08f  .claude/skills/qa-planejar/references/pack-postgresql-padroes.md
-b6e9ddf63c43ee6b151cbad652d5f9af2b8fed7ee0260fe35faf47958b3e1759  .claude/skills/qa-planejar/references/pack-rest-api-padroes.md
+65cafabd3df17e69560f3d67e6dbc8194161cf0c290ce6bdd8dae652a27208fa  .claude/skills/qa-planejar/references/pack-rest-api-padroes.md
 a22e4d7e850d1b99eceaa512db8055a3e20c515dda619743393da513e6935379  .claude/skills/qa-planejar/references/performance.md
 ec763ba41e7bc52b00cf290909ebd2e27a33542ae0f31aac66633d114769d42d  .claude/skills/qa-planejar/references/rastreabilidade.md
 4f93fca5a2163bcd2c72ab1c50ec2dfb8afa80727e20b64366fce104a6566e04  .claude/skills/qa-planejar/references/riscos-sistemicos.md
@@ -69,7 +69,7 @@ a58250cd7827fa9c09f6db94e840002f2803b8e16fc75b53d2046b1cbf619a35  .claude/skills
 0ec223da529b055793bdcc11afb236ae1857e0bbe4278847f2b1b2bae57ca894  .claude/skills/qa-revisao-suite/references/pack-kafka-padroes.md
 bf9aaff3a7caf2cbf1c4310a8975a4ce29cba7fc8841d8f2782dd621ad9a79c8  .claude/skills/qa-revisao-suite/references/pack-postgresql-divergencias-embedded.md
 54904341678b0c6dd003c39aa96e97fdda9516b6f405195d9f54cfc49197a08f  .claude/skills/qa-revisao-suite/references/pack-postgresql-padroes.md
-b6e9ddf63c43ee6b151cbad652d5f9af2b8fed7ee0260fe35faf47958b3e1759  .claude/skills/qa-revisao-suite/references/pack-rest-api-padroes.md
+65cafabd3df17e69560f3d67e6dbc8194161cf0c290ce6bdd8dae652a27208fa  .claude/skills/qa-revisao-suite/references/pack-rest-api-padroes.md
 efd5eb43f8e51759ac61bac1e6d06737849c5bdeb4e332f02be25b07184eb800  .claude/skills/qa-revisao-suite/references/revisao-suite.md
 4f93fca5a2163bcd2c72ab1c50ec2dfb8afa80727e20b64366fce104a6566e04  .claude/skills/qa-revisao-suite/references/riscos-sistemicos.md
 56d3b245a327ac85b3fcdb25623051424face03f83279a07be22a98821eb0d47  .github/agents/qa-revisor.agent.md

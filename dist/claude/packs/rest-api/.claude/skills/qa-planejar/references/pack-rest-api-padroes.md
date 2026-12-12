@@ -87,7 +87,7 @@ O filtro valida **toda resposta** dos testes funcionais contra o OpenAPI do comp
 
 Por isso o filtro **complementa** a comparação inteira do T-06, mas não a substitui: o filtro cuida da **estrutura e do formato**, a comparação cuida dos **valores**.
 
-**Para o contrato não ficar genérico**, ele passa por um *lint* de rigor (uma verificação de contratos que o time pode ligar no CI; o lint de rigor é do qa-kit, projeto à parte, e não é obrigatório). As regras são:
+**Para o contrato não ficar genérico**, confira estas regras na revisão do contrato (hoje não há ferramenta automática para elas):
 
 - todo `object` declara `properties`, `required` e `additionalProperties: false`;
 - todo campo está em `required` ou é marcado como opcional de propósito (com descrição);
