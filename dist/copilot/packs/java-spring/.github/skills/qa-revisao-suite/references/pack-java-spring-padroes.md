@@ -58,7 +58,7 @@ O projeto separado, que roda em uat depois do deploy do componente, segue o nome
 
   @Target(TYPE) @Retention(RUNTIME)
   @SpringBootTest @ImportTestcontainers(InfraDeTeste.class) @ActiveProfiles("test")
-  @Testcontainers(disabledWithoutDocker = true)   // sem Docker na máquina: pulado com aviso, nunca verde falso
+  @Testcontainers(disabledWithoutDocker = true)   // sem Docker: a classe é pulada e o build fica verde; confira os pulados
   public @interface TesteIntegrado { }
   ```
 

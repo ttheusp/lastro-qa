@@ -63,6 +63,11 @@ public final class EventosKafka implements AutoCloseable {
             leitor.ler();
             casam = leitor.queCasam(filtro);
         }
+        if (!casam.isEmpty()) {
+            // lê até o fim antes de contar: uma duplicata noutra partição também reprova
+            leitor.lerAteOFim();
+            casam = leitor.queCasam(filtro);
+        }
         if (casam.size() != 1) {
             throw new AssertionError("Esperava 1 evento em '%s' em até %s, mas casaram %d de %d lidos: %s"
                     .formatted(topico, prazo, casam.size(), leitor.lidos.size(), casam));
@@ -130,7 +135,11 @@ public final class EventosKafka implements AutoCloseable {
 
         private void lerAteOFim() {
             var fim = consumidor.endOffsets(consumidor.assignment());
+            Instant limite = Instant.now().plusSeconds(30);
             while (fim.entrySet().stream().anyMatch(e -> consumidor.position(e.getKey()) < e.getValue())) {
+                if (Instant.now().isAfter(limite)) {
+                    throw new IllegalStateException("Não consegui ler o tópico até o fim em 30 s: " + consumidor.assignment());
+                }
                 ler();
             }
         }

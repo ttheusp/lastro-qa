@@ -547,7 +547,7 @@ public class QaSync {
         return java.util.Optional.of(String.join(", ", found) + (found.size() == 1 ? " não é gerenciado" : " não são gerenciados")
                 + " pelo qa-framework desde a 1.0.0-rc.2 (o código de qualidade passou para o qa-kit, ADR-0021). O QaSync não apaga"
                 + " esses arquivos, porque o seu build pode ligá-los (includeBuild): eles continuam no disco, fora do lock, e ninguém"
-                + " os atualiza mais. Troque pelas dependências qa.kit:qa-kit-* e depois apague as pastas: veja " + MIGRATION_GUIDE + ".");
+                + " os atualiza mais. Troque o que o build liga por dependências do time (ou pelo qa-kit) e depois apague as pastas: veja " + MIGRATION_GUIDE + ".");
     }
 
     // ================================================================== aplicação

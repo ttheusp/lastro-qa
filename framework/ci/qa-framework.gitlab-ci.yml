@@ -21,8 +21,8 @@
 #
 # Lint dos testes, contratos, testes com containers e mutação (qa:lint-testes, qa:contratos, qa:compat-contratos,
 # qa:testes, qa:mutacao) NÃO são deste template desde a 1.0.0-rc.2: são do template ci/qualidade.gitlab-ci.yml do
-# qa-kit (ADR-0021, etapa 3). Quem os usava precisa incluí-lo (guia docs/uso/07, "Migrar da 1.0.0-rc.1 para a
-# 1.0.0-rc.2"); sem isso os gates somem do pipeline sem erro. Os dois templates podem ser incluídos lado a lado:
+# qa-kit (ADR-0021, etapa 3). Quem os usava cria os próprios jobs ou inclui o template do qa-kit (guia docs/uso/07,
+# "Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2"); sem isso os gates somem do pipeline sem erro. Os dois templates podem ser incluídos lado a lado:
 # os jobs ocultos têm nomes diferentes (.qa-framework-base aqui, .qa-base no qa-kit).
 
 variables:

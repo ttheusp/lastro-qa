@@ -78,6 +78,6 @@ O relatório fica em `build\reports\pitest\index.html`. Mutante que sobreviveu �
 
 ## 7. Antes de abrir o MR
 
-- [ ] `.\gradlew.bat check` verde.
+- [ ] `.\gradlew.bat check` verde **e sem testes pulados** por falta de Docker (um teste pulado não testou nada).
 - [ ] `@DisplayName` dos testes novos legível para quem não programa, começando pelos IDs dos CAs, e `@Tag` da história nas camadas altas.
 - [ ] Mutação (se o build tem a tarefa) rodada nas classes da história, e os sobreviventes lidos.

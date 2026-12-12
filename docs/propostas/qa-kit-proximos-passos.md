@@ -25,7 +25,7 @@ O esboço técnico de cada uma está em `docs/06-evoluir-e-dar-suporte.md` do qa
 | C7 | Nomes da API pública em português | Falta (é quebra: etapa 5) |
 | C8 | Testar os convention plugins com o Gradle TestKit | Falta |
 
-Capacidades novas, também da etapa 4: falha de rede no Kafka, providers MongoDB, Redis e Oracle, `qa-kit-http-stubs` e `qa-kit-contracts` em tempo de teste.
+Capacidades novas, também da etapa 4: falha de rede no Kafka, providers MongoDB, Redis e Oracle, `qa-kit-http-stubs` (`@DependenciasHttpSimuladas`), `qa-kit-contracts` em tempo de teste (`ContratoOpenApi`) e o módulo de evidência, que o CHANGELOG do qa-kit lista como fora da rc.1.
 
 ## 2. Etapa 5
 

@@ -41,7 +41,6 @@ Até haver um repositório corporativo do qa-kit, ele vive numa pasta git local 
   ```
 
 - **Quem vinha da 1.0.0-rc.1** e ligava `.qa/kit` por `includeBuild` precisa migrar: [guia 07, "Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2"](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
-- **A aplicação de referência** é o exemplo vivo: `reference-app/settings.gradle.kts` e `reference-app/gradle/libs.versions.toml`.
 
 ## Nomes
 
