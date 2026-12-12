@@ -18,7 +18,7 @@ dependencies {
     api("org.springframework.boot:spring-boot-test")
     api("org.springframework:spring-test")
     api("org.springframework.boot:spring-boot-testcontainers")
-    api("org.testcontainers:testcontainers-junit-jupiter")
+    api("org.junit.jupiter:junit-jupiter-api")
     api("org.testcontainers:testcontainers-postgresql")
     api("org.testcontainers:testcontainers-kafka")
     api("org.apache.kafka:kafka-clients")

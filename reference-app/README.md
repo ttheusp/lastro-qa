@@ -48,7 +48,7 @@ Os testes integrados e funcionais usam só bibliotecas públicas (Spring Boot, T
 | `@TesteIntegrado`, `@TesteFuncional` | A anotação de cada camada: `@SpringBootTest` com os containers |
 | `EventosKafka` | Publica e lê tópicos: espera um evento, ou prova que nenhum saiu numa janela |
 
-Sem Docker na máquina, essas classes são puladas e o build **fica verde mesmo assim**: confira os testes pulados. No CI (`CI=true`), a falta de Docker é erro.
+Sem Docker, essas classes **falham** ("Docker indisponível"): o build não fica verde sem ter testado. Para rodar só o resto de propósito, use `./gradlew check -PsemDocker`, que pula os integrados e funcionais e avisa no fim do build.
 
 Regras do arranjo simulado, em `components/settlement-simulator/src/main/resources/application.yml`:
 

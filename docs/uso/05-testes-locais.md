@@ -20,7 +20,7 @@ No projeto `<componente>-api-test`, o comando é só `.\gradlew.bat test`, com `
 
 O padrão do pack `java-spring`, quando o projeto ainda não tem suporte próprio, é o Testcontainers com os containers declarados uma vez e uma anotação por camada (exemplo: [apoio-de-teste/](../../reference-app/apoio-de-teste/src/main/java/com/example/payments/apoio)).
 
-- **Sem Docker na máquina**, esses testes são pulados, com o aviso no relatório. No CI, falta de Docker tem de ser erro, nunca teste pulado.
+- **Sem Docker na máquina**, o comportamento é o do suporte do projeto. O recomendado, e o da aplicação de referência, é o teste **falhar** com uma mensagem clara e só ser pulado a pedido (na aplicação de referência, `-PsemDocker`). No CI, falta de Docker tem de ser erro, nunca teste pulado.
 - **Projeto com infra embarcada** (ou com o qa-kit, que tem os dois modos): se passa no embarcado e falha em containers, vale o resultado dos containers. Cada pack lista as diferenças conhecidas (`pack-<pack>-divergencias-embedded.md`, nas referências das skills).
 
 **Docker com registry da empresa:** se a máquina não alcança o Docker Hub, configure o prefixo do registry interno uma vez, em `%USERPROFILE%\.testcontainers.properties`:

@@ -1,9 +1,9 @@
 package com.example.payments.apoio;
 
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.context.ImportTestcontainers;
 import org.springframework.core.annotation.AliasFor;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
@@ -14,15 +14,15 @@ import java.lang.annotation.Target;
 
 /**
  * Teste funcional e de contrato (caixa-preta pela API e pelos eventos, porta aleatória), com os containers de
- * {@link InfraDeTeste}. Sem Docker na máquina a classe é pulada; no CI a condição é desligada e a falta de Docker é erro.
+ * {@link InfraDeTeste}. Sem Docker a classe falha; com {@code -PsemDocker} é pulada ({@link ExigeDocker}).
  */
 @Documented
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
+@ExtendWith(ExigeDocker.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ImportTestcontainers(InfraDeTeste.class)
-@Testcontainers(disabledWithoutDocker = true)
 public @interface TesteFuncional {
 
     @AliasFor(annotation = SpringBootTest.class, attribute = "classes")

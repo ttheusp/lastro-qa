@@ -30,7 +30,7 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 
 ### reference-app
 
-- **Quebra (só do exemplo):** os testes deixaram de usar o kit. Usam Testcontainers e Spring Boot direto, com o suporte da própria aplicação no módulo `apoio-de-teste` (`InfraDeTeste`, `@TesteIntegrado`, `@TesteFuncional`, `EventosKafka`), no padrão do pack `java-spring`. Classes e métodos de teste não mudaram de nome, e o resultado é o mesmo da rc.1 (106 testes, 87 passam, 18 falham pelos bugs plantados, 1 pulado). Sem o modo embedded: os integrados e funcionais precisam de Docker.
+- **Quebra (só do exemplo):** os testes deixaram de usar o kit. Usam Testcontainers e Spring Boot direto, com o suporte da própria aplicação no módulo `apoio-de-teste` (`InfraDeTeste`, `@TesteIntegrado`, `@TesteFuncional`, `EventosKafka`), no padrão do pack `java-spring`. Classes e métodos de teste não mudaram de nome, e o resultado é o mesmo da rc.1 (106 testes, 87 passam, 18 falham pelos bugs plantados, 1 pulado). Sem o modo embedded: os integrados e funcionais precisam de Docker e **falham** sem ele; `./gradlew check -PsemDocker` os pula de propósito e avisa no fim do build.
 - **Novo:** o CI do repositório volta a rodar o `check` da aplicação, no job `app:testes`.
 
 ### Benchmark

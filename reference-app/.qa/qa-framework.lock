@@ -11,7 +11,7 @@ c266545913f2bdc6ca9bf963af2a0b55436c9e4a801dfb39888731933760a4bf  .claude/rules/
 515e1e36d80bd266cc69eca734e14447c85721362bc0442a5fde887f378be061  .claude/skills/qa-automacao/references/06-riscos-sistemicos.md
 2f7a132bfc37773e75cf731ae9bdda87d350451800f7e721bc366ecdf3d2fcec  .claude/skills/qa-automacao/references/07-contrato-no-produtor.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-automacao/references/escolha-de-camada.md
-7dabc6d041ece89d03eb9fb84ac37919b6b08c33ff8d443bef2223b92533a65e  .claude/skills/qa-automacao/references/pack-java-spring-padroes.md
+75775e1d36b10f32908699dc3555c16c352821b72fcbb4bf1f9f019af6274013  .claude/skills/qa-automacao/references/pack-java-spring-padroes.md
 a58250cd7827fa9c09f6db94e840002f2803b8e16fc75b53d2046b1cbf619a35  .claude/skills/qa-automacao/references/pack-kafka-divergencias-embedded.md
 0ec223da529b055793bdcc11afb236ae1857e0bbe4278847f2b1b2bae57ca894  .claude/skills/qa-automacao/references/pack-kafka-padroes.md
 bf9aaff3a7caf2cbf1c4310a8975a4ce29cba7fc8841d8f2782dd621ad9a79c8  .claude/skills/qa-automacao/references/pack-postgresql-divergencias-embedded.md
@@ -36,7 +36,7 @@ a65b08134463babdf0d217464edec35260ca91de516715bf1631e139853e56a6  .claude/skills
 5bbd9311155d14c3e739e74b75ce0d455550ce4d07fb23b6c1722cfedd970c3d  .claude/skills/qa-planejar/assets/historia-template.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-planejar/references/escolha-de-camada.md
 4ff6a703139d641fec0324de996b35d0ad9c007b263d041da4229d74d1544e4c  .claude/skills/qa-planejar/references/garantias-de-confianca.md
-7dabc6d041ece89d03eb9fb84ac37919b6b08c33ff8d443bef2223b92533a65e  .claude/skills/qa-planejar/references/pack-java-spring-padroes.md
+75775e1d36b10f32908699dc3555c16c352821b72fcbb4bf1f9f019af6274013  .claude/skills/qa-planejar/references/pack-java-spring-padroes.md
 a58250cd7827fa9c09f6db94e840002f2803b8e16fc75b53d2046b1cbf619a35  .claude/skills/qa-planejar/references/pack-kafka-divergencias-embedded.md
 0ec223da529b055793bdcc11afb236ae1857e0bbe4278847f2b1b2bae57ca894  .claude/skills/qa-planejar/references/pack-kafka-padroes.md
 bf9aaff3a7caf2cbf1c4310a8975a4ce29cba7fc8841d8f2782dd621ad9a79c8  .claude/skills/qa-planejar/references/pack-postgresql-divergencias-embedded.md
@@ -54,7 +54,7 @@ ff9aa27bfb0311d5318b64746ecf95d5716e0909788385dc05013f228deb1c9c  .claude/skills
 9a552969ac81948e3b8f38df62e32e38c322e35f65e2a592179ee88a0c4e6ccf  .claude/skills/qa-refatoracao-testes/references/04-dubles.md
 5b2e83e69e3a5de8c5c333ec474576ce927b5edb65c0dfb60c4e836bfcd6f6e4  .claude/skills/qa-refatoracao-testes/references/05-legibilidade-e-parametrizacao.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-refatoracao-testes/references/escolha-de-camada.md
-7dabc6d041ece89d03eb9fb84ac37919b6b08c33ff8d443bef2223b92533a65e  .claude/skills/qa-refatoracao-testes/references/pack-java-spring-padroes.md
+75775e1d36b10f32908699dc3555c16c352821b72fcbb4bf1f9f019af6274013  .claude/skills/qa-refatoracao-testes/references/pack-java-spring-padroes.md
 efd5eb43f8e51759ac61bac1e6d06737849c5bdeb4e332f02be25b07184eb800  .claude/skills/qa-refatoracao-testes/references/revisao-suite.md
 2a1fb78c0b340f7715ef7fd5141f3a26d17142c4b7ac678947ab45162f2943e5  .claude/skills/qa-revisao-suite/SKILL.md
 7d59264fd51787c240e6e6eb2a825b5f214652718ddb306758ef517f278b0610  .claude/skills/qa-revisao-suite/references/01-asercoes.md
@@ -64,7 +64,7 @@ efd5eb43f8e51759ac61bac1e6d06737849c5bdeb4e332f02be25b07184eb800  .claude/skills
 5b2e83e69e3a5de8c5c333ec474576ce927b5edb65c0dfb60c4e836bfcd6f6e4  .claude/skills/qa-revisao-suite/references/05-legibilidade-e-parametrizacao.md
 515e1e36d80bd266cc69eca734e14447c85721362bc0442a5fde887f378be061  .claude/skills/qa-revisao-suite/references/06-riscos-sistemicos.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-revisao-suite/references/escolha-de-camada.md
-7dabc6d041ece89d03eb9fb84ac37919b6b08c33ff8d443bef2223b92533a65e  .claude/skills/qa-revisao-suite/references/pack-java-spring-padroes.md
+75775e1d36b10f32908699dc3555c16c352821b72fcbb4bf1f9f019af6274013  .claude/skills/qa-revisao-suite/references/pack-java-spring-padroes.md
 a58250cd7827fa9c09f6db94e840002f2803b8e16fc75b53d2046b1cbf619a35  .claude/skills/qa-revisao-suite/references/pack-kafka-divergencias-embedded.md
 0ec223da529b055793bdcc11afb236ae1857e0bbe4278847f2b1b2bae57ca894  .claude/skills/qa-revisao-suite/references/pack-kafka-padroes.md
 bf9aaff3a7caf2cbf1c4310a8975a4ce29cba7fc8841d8f2782dd621ad9a79c8  .claude/skills/qa-revisao-suite/references/pack-postgresql-divergencias-embedded.md
