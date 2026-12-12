@@ -8,13 +8,12 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
-        // qa-kit 1.0.0-rc.N: só no mavenLocal (rode `./gradlew publishToMavenLocal` no repositório do qa-kit antes)
-        mavenLocal { content { includeGroup("qa.kit") } }
         mavenCentral()
     }
 }
 
 include(
+    "apoio-de-teste",
     "components:consent-service",
     "components:payment-initiation-service",
     "components:payment-status-processor",

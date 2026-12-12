@@ -1,6 +1,6 @@
 package com.example.payments.initiation.application;
 
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
+import com.example.payments.apoio.EventoRecebido;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.cfg.JsonNodeFeature;
@@ -27,15 +27,15 @@ final class EventosDoTopico {
 
     private EventosDoTopico() { }
 
-    static Predicate<ReceivedEvent> doConsentimento(String consentId) {
+    static Predicate<EventoRecebido> doConsentimento(String consentId) {
         return e -> consentId.equals(lerPayload(e).path("payment").path("consentId").asString(null));
     }
 
-    static Predicate<ReceivedEvent> doPagamento(String paymentId) {
+    static Predicate<EventoRecebido> doPagamento(String paymentId) {
         return e -> paymentId.equals(e.key());
     }
 
-    private static JsonNode lerPayload(ReceivedEvent e) {
+    private static JsonNode lerPayload(EventoRecebido e) {
         try {
             return JSON.readTree(e.payload() == null ? "{}" : e.payload());
         } catch (JacksonException naoJson) {

@@ -1,5 +1,8 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.dependencias.ArranjoSimulado;
 import com.example.payments.initiation.testsupport.dependencias.ConsentServiceSimulado;
@@ -16,14 +19,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
@@ -67,8 +64,7 @@ import static org.awaitility.Awaitility.await;
  *   <li>fora daqui: reenvio depois de uma recusa (P-8), mesma chave com corpo diferente e chaves diferentes (P-7).</li>
  * </ul>
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentIdempotencyFunctionalTest {
 
@@ -85,14 +81,11 @@ class PaymentIdempotencyFunctionalTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
     ApiDePagamentos api;
     PagamentosNoBanco banco;
     ConsentServiceSimulado consentService;
     ArranjoSimulado arranjo;
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
     ExecutorService paralelo;
 
     @BeforeEach
@@ -101,7 +94,7 @@ class PaymentIdempotencyFunctionalTest {
         banco = new PagamentosNoBanco(jdbc);
         consentService = ServicosSimulados.consentService();
         arranjo = ServicosSimulados.arranjo();
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
         paralelo = Executors.newFixedThreadPool(ENVIOS_SIMULTANEOS);
     }
 
@@ -131,7 +124,7 @@ class PaymentIdempotencyFunctionalTest {
         assertThat(banco.registrosComChave(pedido.chaveIdempotencia())).extracting(r -> r.get("id")).containsExactly(paymentId);
         assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").hasSize(1);
         // no máximo um evento do consentimento: se a criação publica (exatamente um) aguarda a P-12
-        eventos.assertNone(TOPICO, EventosDePagamento.segundoEvento(eventos,
+        eventos.garantirNenhum(TOPICO, EventosDePagamento.segundoEvento(eventos,
                 EventosDePagamento.doConsentimento(pedido.consentId())), JANELA_SEM_EVENTO);
     }
 
@@ -155,7 +148,7 @@ class PaymentIdempotencyFunctionalTest {
         String paymentId = (String) gravados.getFirst().get("id");
         assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").hasSize(1);
         assertThat(idsDasRespostasDeSucesso(respostas)).as("paymentId das respostas de sucesso").containsOnly(paymentId);
-        eventos.assertNone(TOPICO, EventosDePagamento.segundoEvento(eventos,
+        eventos.garantirNenhum(TOPICO, EventosDePagamento.segundoEvento(eventos,
                 EventosDePagamento.doConsentimento(pedido.consentId())), JANELA_SEM_EVENTO);
     }
 

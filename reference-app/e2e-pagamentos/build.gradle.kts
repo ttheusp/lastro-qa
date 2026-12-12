@@ -22,7 +22,7 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     val bom = platform(libs.spring.boot.bom)
     testImplementation(bom)
-    testImplementation(libs.qa.kit.kafka)
+    testImplementation(project(":apoio-de-teste"))
     testImplementation(libs.rest.assured)
     testImplementation(libs.jsonunit.assertj)
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -53,7 +53,6 @@ val e2eTest by tasks.registering(Test::class) {
         // quarentena explícita com prazo (ADR-0012), nunca @Disabled silencioso
         if (!incluirQuarentena) excludeTags("quarentena")
     }
-    systemProperty("junit.jupiter.extensions.autodetection.enabled", "true")
     systemProperty("e2e.ambiente", providers.gradleProperty("e2e.ambiente").getOrElse("local"))
     // o resultado depende do ambiente: nunca reaproveitar do cache do Gradle
     outputs.upToDateWhen { false }

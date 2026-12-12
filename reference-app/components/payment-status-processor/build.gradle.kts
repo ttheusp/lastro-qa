@@ -9,9 +9,7 @@ dependencies {
 }
 
 dependencies {
-    integrationTestImplementation(libs.qa.kit.infra)
-    integrationTestImplementation(libs.qa.kit.postgresql)
-    integrationTestImplementation(libs.qa.kit.kafka)
+    integrationTestImplementation(project(":apoio-de-teste"))
     // o schema do payments-db é do payment-initiation-service (store compartilhado): o teste aplica as migrações dele
     integrationTestImplementation("org.springframework.boot:spring-boot-starter-flyway")
     integrationTestImplementation("org.flywaydb:flyway-database-postgresql")

@@ -1,5 +1,6 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.contratos.Contratos;
 import com.example.payments.initiation.testsupport.dependencias.ArranjoSimulado;
@@ -23,9 +24,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -62,8 +60,7 @@ import static org.assertj.core.api.Assertions.within;
  *   <li>o evento publicado na criação (CEN-09) aguarda a P-12: os testes de criação não verificam o tópico.</li>
  * </ul>
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentCreationFunctionalTest {
 

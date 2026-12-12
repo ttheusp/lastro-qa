@@ -1,7 +1,6 @@
-# Pipeline de exemplo da aplicação de referência com os gates do qa-framework (Fase 4). Os gates de qualidade do
-# código (lint, contratos, testes com containers, mutação) são do template de CI do qa-kit, que um time inclui ao lado
-# deste (ci/qualidade.gitlab-ci.yml no repositório do qa-kit); a aplicação de referência não o inclui aqui porque o
-# qa-kit mora noutro repositório.
+# Pipeline de exemplo da aplicação de referência: os gates do qa-framework (Fase 4) e o job de testes do próprio time.
+# A aplicação não usa o qa-kit, então o job app:testes é escrito aqui. Lint dos testes, verificação de contratos e
+# mutação não rodam neste pipeline: o qa-kit (projeto à parte, opcional) tem um template com esses jobs.
 #
 # Num repositório de componente, o include aponta para o projeto do framework, na versão fixada:
 #
@@ -25,6 +24,32 @@ variables:
   # Mapa: snapshot do domínio + fragmentos de cada componente (num repositório de time: .qa/system-map).
   QA_SYSTEM_MAP_PATHS: "system-map components"
   QA_COMPONENT_DIRS: "components/consent-service components/payment-initiation-service components/payment-status-processor components/settlement-simulator"
-  # Atenção: o `./gradlew check` da aplicação (o antigo job qa:testes) não roda mais no CI deste repositório. Ela agora
-  # depende de qa.kit:qa-kit-* publicados no mavenLocal, e o runner não tem o qa-kit. Quando houver repositório de
-  # artefatos corporativo (ADR-0021, pendência 2), o job qa:testes do template do qa-kit volta a valer aqui.
+
+# Unitário → integrado → funcional, sempre com containers: CI=true torna a falta de Docker um erro, e não teste pulado.
+# Se o runner monta o socket do Docker, troque o service e DOCKER_HOST.
+app:testes:
+  image: $QA_JDK_IMAGE
+  stage: test
+  needs: []
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    CI: "true"
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    TESTCONTAINERS_HOST_OVERRIDE: "docker"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-home"
+  cache:
+    key: app-gradle
+    paths: [.gradle-home/caches/, .gradle-home/wrapper/]
+  script:
+    - cd "$CI_PROJECT_DIR/$QA_APP_DIR"
+    - chmod +x gradlew
+    - ./gradlew check --no-daemon
+  artifacts:
+    when: always
+    reports:
+      junit: [$QA_APP_DIR/**/build/test-results/**/TEST-*.xml]
+    paths:
+      - $QA_APP_DIR/**/build/reports/tests/

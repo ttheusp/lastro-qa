@@ -11,9 +11,7 @@ dependencies {
 }
 
 dependencies {
-    integrationTestImplementation(libs.qa.kit.infra)
-    integrationTestImplementation(libs.qa.kit.postgresql)
-    integrationTestImplementation(libs.qa.kit.kafka)
+    integrationTestImplementation(project(":apoio-de-teste"))
     integrationTestImplementation(libs.jsonunit.assertj)
     integrationTestImplementation("org.springframework.boot:spring-boot-starter-jdbc")
 }

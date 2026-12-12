@@ -1,5 +1,6 @@
 package com.example.payments.consent.application;
 
+import com.example.payments.apoio.TesteIntegrado;
 import com.example.payments.consent.ConsentServiceApplication;
 import com.example.payments.consent.api.ConsentResponse;
 import com.example.payments.consent.domain.Consent;
@@ -11,9 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.IntegrationTest;
-import qa.framework.kit.infra.UsesInfra;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
@@ -39,8 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * "agora" (daqui a 30 dias, T-15), para não depender do calendário. A consulta é a de {@code GET /consents/{id}}:
  * {@link ConsentService#get} + {@link ConsentResponse}, serializado pelo {@link JsonMapper} da própria aplicação.
  */
-@IntegrationTest(classes = ConsentServiceApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteIntegrado(classes = ConsentServiceApplication.class)
 class ConsentCreationIntegrationTest {
 
     private static final String UUID = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$";

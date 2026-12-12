@@ -1,5 +1,9 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.EventoRecebido;
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.factories.PagamentoTeste;
 import com.example.payments.initiation.testsupport.factories.Pagamentos;
@@ -16,15 +20,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -40,8 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * (aprovação PROVISÓRIA na validação noturna de 01/12/2026 – revisar). Cenários "a confirmar" (CEN-04, CEN-05, CEN-13)
  * não foram automatizados.
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 class PaymentCancellationFunctionalTest {
 
     private static final String TOPICO = "payments.status-changed.v1";
@@ -55,16 +51,13 @@ class PaymentCancellationFunctionalTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
     PagamentosNoBanco banco;
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
         banco = new PagamentosNoBanco(jdbc);
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
     }
 
     @AfterEach
@@ -107,7 +100,7 @@ class PaymentCancellationFunctionalTest {
         assertThat(banco.status(pagamento.id())).isEqualTo("CANCELLED");
 
         // então: evento inteiro (contrato payments.status-changed.v1)
-        ReceivedEvent evento = eventos.awaitOne(TOPICO, e -> pagamento.id().equals(e.key()), ESPERA_EVENTO);
+        EventoRecebido evento = eventos.esperarUm(TOPICO, e -> pagamento.id().equals(e.key()), ESPERA_EVENTO);
         assertThat(evento.headers()).containsEntry("eventType", "PaymentStatusChanged").containsEntry("eventVersion", "1");
         assertThatJson(evento.payload())
                 .withMatcher("instanteDoTeste", instanteEntre(inicio))
@@ -158,7 +151,7 @@ class PaymentCancellationFunctionalTest {
                         }
                         """.formatted(pagamento.id(), pagamento.status()));
         assertThat(banco.status(pagamento.id())).isEqualTo(pagamento.status());
-        eventos.assertNone(TOPICO, e -> pagamento.id().equals(e.key()), JANELA_SEM_EVENTO);
+        eventos.garantirNenhum(TOPICO, e -> pagamento.id().equals(e.key()), JANELA_SEM_EVENTO);
     }
 
     @Test

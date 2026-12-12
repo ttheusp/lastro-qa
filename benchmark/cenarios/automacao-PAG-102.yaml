@@ -1,5 +1,5 @@
-# Automação da camada integrada do PAG-102 (ADR-0021, item 8): linha de base e braço Y sem packs extras.
-# O braço Y é automacao-PAG-102-com-qa-kit.yaml; o braço X, automacao-PAG-102-sem-kit.yaml. Os três têm o mesmo prompt.
+# Automação da camada integrada do PAG-102, num time sem o qa-kit: a aplicação de referência usa Testcontainers e
+# Spring Boot direto, com o suporte de teste dela mesma (apoio-de-teste/).
 id: automacao-PAG-102
 grupo: desenvolvimento
 n: 1

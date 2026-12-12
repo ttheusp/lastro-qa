@@ -1,5 +1,6 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.contratos.Contratos;
 import com.example.payments.initiation.testsupport.dependencias.DependenciasHttpSimuladas;
@@ -14,9 +15,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
 
 import java.time.Instant;
 import java.util.List;
@@ -38,8 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p><b>Lacuna:</b> o contrato não tem exemplos de resposta; a comparação inteira usa o esperado montado no teste (caso
  * 21). As respostas de falha de dependência e do reenvio entram quando a P-8 e a P-11 forem respondidas.
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class CreatePaymentContractTest {
 

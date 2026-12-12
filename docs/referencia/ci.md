@@ -40,7 +40,7 @@ Job oculto, para o componente estender:
 
 O job `qa:evidencias` da `arquivo/v1.0.0` saiu: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
-**Migração da 1.0.0-rc.1:** quem incluía `qa-framework.gitlab-ci.yml` e contava com os cinco jobs que saíram precisa incluir também o template do qa-kit, senão o pipeline perde lint, contratos, testes e mutação **sem erro nenhum**. Passo a passo no [guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
+**Migração da 1.0.0-rc.1:** quem contava com os cinco jobs que saíram precisa criar os seus no pipeline (ou incluir o template do qa-kit), senão lint, contratos, testes e mutação somem **sem erro nenhum** ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
 
 ### Variáveis
 
@@ -71,9 +71,9 @@ O job `qa:evidencias` da `arquivo/v1.0.0` saiu: a evidência está em espera ([A
 | `qa-framework:check` | Sempre | Igual ao do componente | Sim |
 | `qa:api-test` | Disparo de outro pipeline (`pipeline`, `trigger`), *Run pipeline* manual (`web`) ou agendamento (`schedule`) | `./gradlew test -Pambiente=$QA_AMBIENTE` contra o ambiente que já está de pé. Sem Docker. Publica o relatório JUnit e `build/reports/tests/` | Sim |
 
-O lint deste projeto (`qa:lint-testes`) vem do template do qa-kit, incluído ao lado, com `QA_TESTES`, `QA_MUTACAO`, `QA_CONTRATOS` e `QA_COMPAT_CONTRATOS` em `"false"` (o cabeçalho do template mostra o `include`). Variáveis deste template: `QA_AMBIENTE` (`uat`), `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
+Este template não tem lint do código de teste. Quem adota o qa-kit pode incluir o template dele ao lado para o `qa:lint-testes`, com `QA_TESTES`, `QA_MUTACAO`, `QA_CONTRATOS` e `QA_COMPAT_CONTRATOS` em `"false"`. Variáveis deste template: `QA_AMBIENTE` (`uat`), `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
 
-**Risco:** um push no `-api-test` não roda a suíte (só o lint do qa-kit e o check). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
+**Risco:** um push no `-api-test` não roda a suíte (só o check e, se houver, o lint). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
 
 ## `qa-e2e.gitlab-ci.yml` (projeto E2E do domínio)
 
@@ -94,6 +94,6 @@ Variáveis: `QA_E2E_JORNADAS` (vazio = todas), `QA_E2E_AMBIENTE` (`uat`), `QA_E2
 | `qa-framework:ferramentas` | `tools/gradlew -p tools test`: testes de todas as ferramentas (incluindo QaSync e QaBuild) |
 | `qa-framework:dist` | `java tools/qa-build/QaBuild.java --verificar`: o `dist/` está em dia com `framework/` e `adapters/` |
 
-Inclui também `reference-app/.gitlab-ci.yml`, que aplica o template do componente à aplicação de referência com `QA_FRAMEWORK_DIR=$CI_PROJECT_DIR` (sem clone). O job `qa-framework:kit` e o `qa:testes` da aplicação de referência saíram: os TCKs do kit são do CI do qa-kit, e a aplicação de referência agora depende de `qa.kit:qa-kit-*` no `mavenLocal`, que o runner não tem. **Lacuna:** nenhum CI deste repositório roda mais o `./gradlew check` da aplicação de referência; ele é rodado à mão (e na validação de cada RC) até haver repositório de artefatos corporativo.
+Inclui também `reference-app/.gitlab-ci.yml`, que aplica o template do componente à aplicação de referência com `QA_FRAMEWORK_DIR=$CI_PROJECT_DIR` (sem clone) e roda o `check` dela no job `app:testes`, com Docker-in-Docker. Lint, contratos e mutação não rodam neste pipeline.
 
 **Fonte:** `framework/ci/qa-framework.gitlab-ci.yml`, `framework/ci/qa-api-test.gitlab-ci.yml`, `framework/ci/qa-e2e.gitlab-ci.yml`, `.gitlab-ci.yml` e `reference-app/.gitlab-ci.yml`.

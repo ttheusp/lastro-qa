@@ -2,9 +2,9 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, as versões são RCs** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): entre RCs uma quebra é permitida, e cada item diz o que seria numa versão estável (**quebra**, **novo** ou **correção**). A 1.0.0 oficial sai depois do piloto com um time real e da revisão dos nomes provisórios ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)).
 
-## [1.0.0-rc.2] - 2026-12-11
+## [1.0.0-rc.2] - 2026-12-12
 
-Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa **deixa de carregar o código do kit** e passa a consumir o **qa-kit 1.0.0-rc.1** (projeto à parte, grupo Maven provisório `qa.kit`, só no `mavenLocal`) como dependência. Entre RCs a quebra é permitida ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)): cada item abaixo diz se é **quebra**, **novo** ou **correção**. Quem está na rc.1 segue o guia [Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2](docs/uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
+Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa **deixa de carregar o código do kit**, que virou o **qa-kit** (projeto à parte e opcional). O framework não depende dele, e a reference-app também não. Entre RCs a quebra é permitida ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)): cada item abaixo diz se é **quebra**, **novo** ou **correção**. Quem está na rc.1 segue o guia [Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2](docs/uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
 
 ### Saiu do repositório
 
@@ -13,7 +13,7 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 - **Quebra:** o `dist/` não traz mais `comum/kit`, `comum/build-logic`, `comum/perfis` nem o catálogo. O `QaSync` deixa de instalar `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml`.
 - **Quebra:** os jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes` e `qa:mutacao` saíram dos templates de CI do framework. Eles estão no template `ci/qualidade.gitlab-ci.yml` do qa-kit. **Quem não incluir esse template perde os cinco gates sem erro.** O framework fica com `qa-framework:check`, `qa:plano-aprovado` e `qa:mapa-sistema`.
 - **Correção:** o job oculto do template do framework passou de `.qa-base` para `.qa-framework-base`, para não colidir com o `.qa-base` do template do qa-kit quando os dois são incluídos.
-- **Quebra (CI):** enquanto o qa-kit só existe no `mavenLocal`, o runner do GitLab não resolve `qa.kit:*`: o `qa:testes` e o `qa:mutacao` do template do qa-kit (e o `qa:api-test` que usa `qa.kit.kafka`) falham. Times com CI de testes devem ficar na rc.1 até haver repositório de artefatos, ou desligar `QA_TESTES` e `QA_MUTACAO` e aceitar a lacuna. O guia de migração diz isso no passo 7.
+- **Quebra (CI):** para ter de volta os testes, o lint, os contratos e a mutação no pipeline, o time cria os próprios jobs ou inclui o template do qa-kit (cujos jobs de teste não resolvem `qa.kit:*` num runner enquanto o qa-kit só existir no `mavenLocal`).
 - **Quebra:** o `qa-api-test.gitlab-ci.yml` não roda mais o lint: o `qa:lint-testes` vem do template do qa-kit, incluído ao lado, com os outros jobs desligados (`QA_TESTES`, `QA_MUTACAO`, `QA_CONTRATOS`, `QA_COMPAT_CONTRATOS` em `"false"`). Escolhido em vez de duplicar o job porque o qa-kit já traz os desligadores `QA_*` e o lastro-qa continua sem depender dele (D1).
 
 ### QaSync
@@ -30,19 +30,24 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 
 ### reference-app
 
-- **Quebra (só do exemplo):** o build usa `qa.kit:qa-kit-*:1.0.0-rc.1` do `mavenLocal` (restrito ao grupo `qa.kit`), sem `includeBuild`. O resultado dos testes é o mesmo da rc.1 (106 testes, 87 passam, 18 falham pelos bugs plantados, 1 pulado).
-- **Lacuna:** o CI deste repositório não roda mais o `check` da reference-app, porque ele depende do qa-kit no `mavenLocal`.
+- **Quebra (só do exemplo):** os testes deixaram de usar o kit. Usam Testcontainers e Spring Boot direto, com o suporte da própria aplicação no módulo `apoio-de-teste` (`InfraDeTeste`, `@TesteIntegrado`, `@TesteFuncional`, `EventosKafka`), no padrão do pack `java-spring`. Classes e métodos de teste não mudaram de nome, e o resultado é o mesmo da rc.1 (106 testes, 87 passam, 18 falham pelos bugs plantados, 1 pulado). Sem o modo embedded: os integrados e funcionais precisam de Docker.
+- **Novo:** o CI do repositório volta a rodar o `check` da aplicação, no job `app:testes`.
+
+### Benchmark
+
+- **Quebra:** sobra um cenário de automação (`automacao-PAG-102`), agora sobre a reference-app sem o kit. O `-sem-kit` ficou redundante e saiu; o `-com-qa-kit` saiu e é pendência do projeto qa-kit.
 
 ### Documentação
 
-- **Novo:** guia de migração rc.1 → rc.2 no [07](docs/uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
-- **Quebra:** os guias de uso 00 a 05, 07 e 08 não usam mais `--perfil` nem `.qa/kit`. Projeto novo copia o esqueleto do perfil `api` ou `projeto-de-teste` do qa-kit ([03](docs/uso/03-componente-novo.md), [04](docs/uso/04-projeto-de-teste-do-ambiente-integrado.md)).
+- **Novo:** parágrafo de migração rc.1 → rc.2 no [07](docs/uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
+- **Quebra:** os guias de uso 00 a 05, 07 e 08 não usam mais `--perfil` nem `.qa/kit`. Nenhum passo exige o qa-kit: o build é do time ([03](docs/uso/03-componente-novo.md), [04](docs/uso/04-projeto-de-teste-do-ambiente-integrado.md)).
 - **Novo:** `docs/referencia/kit.md` virou ponteiro para o qa-kit; as partes de lint e contratos do `ferramentas.md` e a de perfis, build-logic e catálogo do `perfis-e-packs.md` apontam para ele. A tabela de nomes provisórios continua em [perfis-e-packs](docs/referencia/perfis-e-packs.md#nomes-provisórios).
 - **Novo:** notas nos ADRs 0004, 0009, 0010, 0014 e 0021.
 
 ### Pendências conhecidas
 
-- O BOM Maven (etapa 4 do ADR-0021) ainda não existe. O caminho do plugin publicado em componente existente e o template de CI do qa-kit num GitLab real **não foram exercitados**.
+- As melhorias do qa-kit (etapas 4 e 5 do ADR-0021) passaram para o projeto dele: [próximos passos](docs/propostas/qa-kit-proximos-passos.md).
+- Os templates de CI do framework e o job `app:testes` **não foram exercitados** num GitLab real.
 - O `kit-evidence` continua em `framework/em-espera/` (o qa-kit rc.1 não o recebeu).
 
 ## [1.0.0-rc.1] - 2026-12-10

@@ -6,7 +6,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 
 /**
  * Os dois servidores WireMock (consent-service e arranjo), únicos por JVM e criados na primeira vez em que um contexto
- * anotado com {@link DependenciasHttpSimuladas} sobe. Infra compartilhada, como o banco e o broker do kit; os testes não
+ * anotado com {@link DependenciasHttpSimuladas} sobe. Infra compartilhada, como o banco e o broker de teste; os testes não
  * guardam estado aqui: eles registram stubs com os próprios IDs únicos.
  */
 public final class ServicosSimulados {

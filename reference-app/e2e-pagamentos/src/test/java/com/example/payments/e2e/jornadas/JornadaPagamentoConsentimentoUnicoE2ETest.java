@@ -1,5 +1,7 @@
 package com.example.payments.e2e.jornadas;
 
+import com.example.payments.apoio.EventoRecebido;
+import com.example.payments.apoio.EventosKafka;
 import com.example.payments.e2e.suporte.Acoes;
 import com.example.payments.e2e.suporte.Acoes.PagamentoCriado;
 import com.example.payments.e2e.suporte.ApiDoAmbiente;
@@ -15,9 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -45,11 +44,11 @@ class JornadaPagamentoConsentimentoUnicoE2ETest {
      */
     private static final Duration JANELA_SEM_CONSUMO = Duration.ofSeconds(5);
 
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
-        eventos = new KafkaEventStreamTestSupport(Ambiente.atual().kafkaBootstrapServers());
+        eventos = new EventosKafka(Ambiente.atual().kafkaBootstrapServers());
     }
 
     @AfterEach
@@ -85,7 +84,7 @@ class JornadaPagamentoConsentimentoUnicoE2ETest {
         assertThat(Dado.campo(consentimentoFinal.asString(), "updatedAt")).isGreaterThan(consentimento.atualizadoEm());
 
         // então: a mudança para SETTLED é publicada com a chave do pagamento
-        ReceivedEvent evento = eventos.awaitOne(Eventos.STATUS_CHANGED,
+        EventoRecebido evento = eventos.esperarUm(Eventos.STATUS_CHANGED,
                 Eventos.doPagamentoComStatus(criado.paymentId(), "SETTLED"), Ambiente.atual().esperaMaxima());
         assertThat(evento.key()).isEqualTo(criado.paymentId());
         assertThat(evento.headers()).containsEntry("eventType", "PaymentStatusChanged").containsEntry("eventVersion", "1")
@@ -116,7 +115,7 @@ class JornadaPagamentoConsentimentoUnicoE2ETest {
                         Esperados.texto(criado.criadoEm()), Esperados.AGORA));
 
         // então: a mudança para REJECTED é publicada com a chave do pagamento
-        ReceivedEvent evento = eventos.awaitOne(Eventos.STATUS_CHANGED,
+        EventoRecebido evento = eventos.esperarUm(Eventos.STATUS_CHANGED,
                 Eventos.doPagamentoComStatus(criado.paymentId(), "REJECTED"), Ambiente.atual().esperaMaxima());
         assertThat(evento.key()).isEqualTo(criado.paymentId());
         assertThat(evento.headers()).containsEntry("eventType", "PaymentStatusChanged").containsEntry("eventVersion", "1")

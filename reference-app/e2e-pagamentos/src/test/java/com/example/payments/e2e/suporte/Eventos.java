@@ -1,6 +1,6 @@
 package com.example.payments.e2e.suporte;
 
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
+import com.example.payments.apoio.EventoRecebido;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.function.Predicate;
@@ -15,12 +15,12 @@ public final class Eventos {
 
     private Eventos() { }
 
-    public static Predicate<ReceivedEvent> doPagamento(String paymentId) {
+    public static Predicate<EventoRecebido> doPagamento(String paymentId) {
         return e -> paymentId.equals(e.key());
     }
 
     /** Mudança de status do pagamento para o status dado (a chave é o paymentId). */
-    public static Predicate<ReceivedEvent> doPagamentoComStatus(String paymentId, String status) {
+    public static Predicate<EventoRecebido> doPagamentoComStatus(String paymentId, String status) {
         return e -> paymentId.equals(e.key()) && status.equals(JSON.readTree(e.payload()).path("payment").path("status").asString());
     }
 }

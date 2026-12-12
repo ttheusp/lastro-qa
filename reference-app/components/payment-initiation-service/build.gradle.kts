@@ -21,15 +21,11 @@ dependencies {
 
     testImplementation("org.mockito:mockito-core")
 
-    integrationTestImplementation(libs.qa.kit.infra)
-    integrationTestImplementation(libs.qa.kit.postgresql)
-    integrationTestImplementation(libs.qa.kit.kafka)
+    integrationTestImplementation(project(":apoio-de-teste"))
     integrationTestImplementation(libs.wiremock.standalone)
     integrationTestImplementation("org.springframework.boot:spring-boot-starter-jdbc")
 
-    functionalTestImplementation(libs.qa.kit.infra)
-    functionalTestImplementation(libs.qa.kit.postgresql)
-    functionalTestImplementation(libs.qa.kit.kafka)
+    functionalTestImplementation(project(":apoio-de-teste"))
     functionalTestImplementation(libs.rest.assured)
     functionalTestImplementation(libs.jsonunit.assertj)
     functionalTestImplementation(libs.json.schema.validator)

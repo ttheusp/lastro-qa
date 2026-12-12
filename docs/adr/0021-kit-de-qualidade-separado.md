@@ -224,6 +224,13 @@ A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de ex
 - **`framework/em-espera/kit`** (`kit-evidence`) **fica** no lastro-qa: o qa-kit rc.1 não o recebeu.
 - A validação da etapa está em [docs/pesquisa/2026-12-11-validacao-adr-0021-etapa-3.md](../pesquisa/2026-12-11-validacao-adr-0021-etapa-3.md).
 
+**Nota de 12/12/2026 (decisão do mantenedor).** Nenhum time usa o lastro-qa ainda, e o mantenedor vai começar a usá-lo **sem** o qa-kit. Com isso:
+
+- **O lado do lastro-qa está concluído na 1.0.0-rc.2.**
+- **A aplicação de referência não depende do qa-kit:** a D1 vale também para ela. Os testes usam Testcontainers e Spring Boot direto, com o suporte dela (`reference-app/apoio-de-teste`). Isso substitui, nas seções 1 e 7, "a aplicação de referência passa a consumir o qa-kit".
+- **As etapas 4 e 5 passam para o projeto qa-kit**, numa sessão própria: [próximos passos](../propostas/qa-kit-proximos-passos.md).
+- **O lastro-qa continua conhecendo o qa-kit** só pelo pack opcional. A validação com o qa-kit (braço Y do item 8) deixa de rodar aqui.
+
 ### 8. Validação (ADR-0016)
 
 - **Independência:** cada cenário do `benchmark/` roda em dois braços: (X) repositório **sem** o pack `qa-kit` e sem o kit no build, e (Y) **com** os dois. O gabarito aceita as duas formas de código. A régua é a do ADR-0016: cobertura, riscos, granularidade, invenção e usabilidade, com juiz cego que não sabe qual braço é qual.

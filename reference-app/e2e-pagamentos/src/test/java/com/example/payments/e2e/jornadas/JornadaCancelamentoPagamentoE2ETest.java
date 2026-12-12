@@ -1,5 +1,7 @@
 package com.example.payments.e2e.jornadas;
 
+import com.example.payments.apoio.EventoRecebido;
+import com.example.payments.apoio.EventosKafka;
 import com.example.payments.e2e.suporte.Acoes;
 import com.example.payments.e2e.suporte.Acoes.PagamentoCriado;
 import com.example.payments.e2e.suporte.Ambiente;
@@ -15,9 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -50,11 +49,11 @@ class JornadaCancelamentoPagamentoE2ETest {
      */
     private static final Duration JANELA_APOS_RESULTADO = Duration.ofSeconds(5);
 
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
-        eventos = new KafkaEventStreamTestSupport(Ambiente.atual().kafkaBootstrapServers());
+        eventos = new EventosKafka(Ambiente.atual().kafkaBootstrapServers());
     }
 
     @AfterEach
@@ -100,7 +99,7 @@ class JornadaCancelamentoPagamentoE2ETest {
         String atualizadoNoCancelamento = Acoes.emMicrossegundos(Dado.campo(cancelamento.asString(), "updatedAt"));
 
         // então: o arranjo responde (o resultado chega depois do cancelamento)
-        ReceivedEvent resultado = eventos.awaitOne(Eventos.SETTLEMENT_RESULT, Eventos.doPagamento(criado.paymentId()),
+        EventoRecebido resultado = eventos.esperarUm(Eventos.SETTLEMENT_RESULT, Eventos.doPagamento(criado.paymentId()),
                 Ambiente.atual().esperaMaxima());
         assertThat(resultado.headers()).containsKey("eventId");
         assertThatJson(resultado.payload())

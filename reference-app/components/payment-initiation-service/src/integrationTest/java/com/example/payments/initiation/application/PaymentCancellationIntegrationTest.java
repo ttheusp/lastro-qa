@@ -1,5 +1,8 @@
 package com.example.payments.initiation.application;
 
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteIntegrado;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.dependencias.DependenciasHttpSimuladas;
 import com.example.payments.initiation.testsupport.factories.PagamentoTeste;
@@ -10,13 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.IntegrationTest;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 
 import static com.example.payments.initiation.application.EventosDoTopico.JANELA_SEM_EVENTO;
 import static com.example.payments.initiation.application.EventosDoTopico.TOPICO;
@@ -36,8 +33,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
  * removida pelo teste), sem mudar o código de produção. A classe usa {@link DependenciasHttpSimuladas} só para
  * reaproveitar o contexto do Spring dos outros integrados (T-22); o cancelamento não chama dependência HTTP.
  */
-@IntegrationTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteIntegrado(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentCancellationIntegrationTest {
 
@@ -47,16 +43,13 @@ class PaymentCancellationIntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
     PagamentosNoBanco banco;
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
         banco = new PagamentosNoBanco(jdbc);
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
     }
 
     @AfterEach
@@ -81,7 +74,7 @@ class PaymentCancellationIntegrationTest {
             assertThat(banco.status(pagamento.id())).as("status no payments-db depois da falha no commit").isEqualTo("PENDING_SETTLEMENT");
 
             // então: nenhum evento de cancelamento
-            eventos.assertNone(TOPICO, EventosDoTopico.doPagamento(pagamento.id()), JANELA_SEM_EVENTO);
+            eventos.garantirNenhum(TOPICO, EventosDoTopico.doPagamento(pagamento.id()), JANELA_SEM_EVENTO);
         }
     }
 }

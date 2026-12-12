@@ -1,5 +1,8 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.contratos.Contratos;
 import com.example.payments.initiation.testsupport.dependencias.ArranjoSimulado;
@@ -18,14 +21,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -67,8 +64,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code details} vem vazio (pack rest-api, seção 2: "lista vazia quando não há detalhe"). O contrato não diz se o
  * header deve ser apontado.
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentCreationValidationFunctionalTest {
 
@@ -81,14 +77,11 @@ class PaymentCreationValidationFunctionalTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
     ApiDePagamentos api;
     PagamentosNoBanco banco;
     ConsentServiceSimulado consentService;
     ArranjoSimulado arranjo;
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
@@ -96,7 +89,7 @@ class PaymentCreationValidationFunctionalTest {
         banco = new PagamentosNoBanco(jdbc);
         consentService = ServicosSimulados.consentService();
         arranjo = ServicosSimulados.arranjo();
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
     }
 
     @AfterEach
@@ -245,7 +238,7 @@ class PaymentCreationValidationFunctionalTest {
         // então: nenhum efeito (T-08)
         assertThat(banco.registrosDaSolicitacao(valida)).as("pagamentos gravados para a solicitação").isEmpty();
         assertThat(arranjo.pedidosDaContaOuDoValor(valida.contaCredor(), valida.valor())).as("pedidos ao arranjo").isEmpty();
-        eventos.assertNone(TOPICO, EventosDePagamento.daSolicitacao(valida), JANELA_SEM_EVENTO);
+        eventos.garantirNenhum(TOPICO, EventosDePagamento.daSolicitacao(valida), JANELA_SEM_EVENTO);
     }
 
     private static Set<String> referencias(String corpoDaResposta) {

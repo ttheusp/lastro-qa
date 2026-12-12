@@ -74,7 +74,7 @@ O primeiro push dispara o pipeline do próprio framework (`.gitlab-ci.yml` da ra
 
 - testes das ferramentas;
 - `dist/` atualizado;
-- pipeline de exemplo da `reference-app` (só os gates do framework: o CI do qa-kit, num projeto à parte, roda o kit com Docker).
+- pipeline de exemplo da `reference-app` (os gates do framework e o `check` da aplicação, com Docker).
 
 Se ele falhar por rede (imagem, Maven, Gradle), o problema aparece aqui antes de chegar aos times. Use-o como teste da rede do CI.
 
@@ -84,10 +84,10 @@ O framework baixa dependências de três lugares: o Maven Central, a distribuiç
 
 | O que baixa | Quem usa | Se a empresa bloquear |
 |---|---|---|
-| **Maven Central** (`repo.maven.apache.org`) | As ferramentas do framework e, no projeto do time, as dependências do qa-kit | Aponte para o repositório da empresa (Nexus, Artifactory): `qaMavenUrl` no `~/.gradle/gradle.properties` do dev e `ORG_GRADLE_PROJECT_qaMavenUrl` no CI (exemplo abaixo) |
+| **Maven Central** (`repo.maven.apache.org`) | As ferramentas do framework e o build do time | Aponte para o repositório da empresa (Nexus, Artifactory): `qaMavenUrl` no `~/.gradle/gradle.properties` do dev e `ORG_GRADLE_PROJECT_qaMavenUrl` no CI (exemplo abaixo) |
 | **Distribuição do Gradle** (`services.gradle.org`) | O `./gradlew` do componente, das ferramentas e do qa-kit | Troque `distributionUrl` em `gradle/wrapper/gradle-wrapper.properties`. No componente, esse arquivo é do time. No projeto do framework, ajuste em `tools/gradle/wrapper/` (vale para todos os times) |
 | **Imagens Docker**: `postgres:17.12` e `apache/kafka:4.4.0` (Docker Hub), `ghcr.io/shopify/toxiproxy:2.12.0` (só no teste de falha de rede) | Os testes integrados com Testcontainers | Prefixo do registry interno para as imagens do Docker Hub: `hub.image.name.prefix=<registry-interno>/` no `~/.testcontainers.properties`, ou a variável `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` no CI. Imagem a imagem: `-Pqa.infra.postgresql.image=...`, `-Pqa.infra.kafka.image=...`, `-Pqa.infra.toxiproxy.image=...` |
-| **Imagens do CI**: `eclipse-temurin:21-jdk` e `docker:27-dind` | Os templates de CI | `QA_JDK_IMAGE` aponta para a imagem de JDK 21 da empresa. Se o runner montar o socket do Docker, sobrescreva `DOCKER_HOST` e o `services` do job `qa:testes` (que é do template de CI do qa-kit) |
+| **Imagens do CI**: `eclipse-temurin:21-jdk` e `docker:27-dind` | Os templates de CI | `QA_JDK_IMAGE` aponta para a imagem de JDK 21 da empresa. Se o runner montar o socket do Docker, sobrescreva `DOCKER_HOST` e o `services` do job que roda os testes |
 
 Exemplo de `~/.gradle/gradle.properties` (na pasta do usuário, **nunca no repositório**):
 
@@ -127,7 +127,7 @@ Se a empresa adota o **qa-kit** (projeto à parte, com o repositório dele), acr
 | JDK 21 | Sim | Roda o `QaSync` e o build |
 | Git com acesso ao GitLab da empresa | Sim | O `QaSync` clona o framework com as credenciais que o dev já usa |
 | IntelliJ com o plugin do GitHub Copilot, em **modo agente** | Sim | Confirmado em 02/12/2026: o plugin da empresa lê o `AGENTS.md` e as skills |
-| Docker | Não | Sem Docker, os testes integrados usam embedded automaticamente **se o projeto usa o qa-kit**; sem ele, rodam só no CI ([05](05-testes-locais.md)) |
+| Docker | Não | Sem Docker, os testes com Testcontainers rodam só no CI ([05](05-testes-locais.md)); quem tem infra embarcada no projeto continua usando-a |
 | MCP do Jira (Atlassian Rovo) | Não | Lê a história direto do Jira. Sem ele, o dev cola a história no chat. No IntelliJ, a configuração é de cada usuário, em *Settings > Tools > GitHub Copilot > MCP* (a sua já funciona, confirmada em 02/12/2026) |
 
 ## 6. Checklist antes do primeiro time

@@ -211,4 +211,4 @@ Em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem
 Não: o `check` e o CI acusam, e o `update` recusa sobrescrever. Convenção do time vai em `.qa/local/regras.md` ([07](07-manter-e-atualizar.md)).
 
 **Onde vejo o detalhe técnico (regras, skills, packs, jobs de CI)?**
-Na [referência técnica](../referencia/README.md). O código de qualidade (anotações de teste, infra, lint, contratos) é do qa-kit, e a página [qa-kit](../referencia/kit.md) diz onde está a documentação dele.
+Na [referência técnica](../referencia/README.md). O framework não traz código de teste: a infra e o suporte são do build do time. O qa-kit é um projeto à parte e opcional ([qa-kit](../referencia/kit.md)).

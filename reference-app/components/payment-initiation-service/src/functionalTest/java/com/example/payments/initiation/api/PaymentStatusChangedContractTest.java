@@ -1,5 +1,9 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.EventoRecebido;
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.factories.PagamentoTeste;
 import com.example.payments.initiation.testsupport.factories.Pagamentos;
@@ -20,14 +24,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -52,8 +50,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * mantenedor no MR de plano); o usuário pediu para seguir assim. A criação precisa do consent-service e do arranjo,
  * por isso a classe usa {@link DependenciasHttpSimuladas} (não muda o teste do cancelamento).
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentStatusChangedContractTest {
 
@@ -65,14 +62,11 @@ class PaymentStatusChangedContractTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
-    KafkaEventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
     }
 
     @AfterEach
@@ -90,7 +84,7 @@ class PaymentStatusChangedContractTest {
 
         // quando
         given().port(porta).when().post("/payments/{id}/cancel", pagamento.id()).then().statusCode(200);
-        ReceivedEvent evento = eventos.awaitOne("payments.status-changed.v1", e -> pagamento.id().equals(e.key()), Duration.ofSeconds(15));
+        EventoRecebido evento = eventos.esperarUm("payments.status-changed.v1", e -> pagamento.id().equals(e.key()), Duration.ofSeconds(15));
 
         // então
         List<Error> violacoes = schema().validate(evento.payload(), com.networknt.schema.InputFormat.JSON,
@@ -117,7 +111,7 @@ class PaymentStatusChangedContractTest {
         Response resposta = new ApiDePagamentos(porta).criar(pedido);
         assertThat(resposta.statusCode()).as("pré-condição: pagamento criado").isEqualTo(201);
         String paymentId = JsonMapper.builder().build().readTree(resposta.asString()).path("paymentId").asString();
-        ReceivedEvent evento = eventos.awaitOne("payments.status-changed.v1", e -> paymentId.equals(e.key()), Duration.ofSeconds(15));
+        EventoRecebido evento = eventos.esperarUm("payments.status-changed.v1", e -> paymentId.equals(e.key()), Duration.ofSeconds(15));
 
         // então: schema estrito (estrutura, tipos, formatos) + documento inteiro + headers
         List<Error> violacoes = schema().validate(evento.payload(), com.networknt.schema.InputFormat.JSON,

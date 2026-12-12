@@ -1,5 +1,8 @@
 package com.example.payments.initiation.application;
 
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteIntegrado;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.application.PaymentService.NewPayment;
 import com.example.payments.initiation.testsupport.dependencias.ArranjoSimulado;
@@ -16,13 +19,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.IntegrationTest;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -46,10 +43,9 @@ import static org.assertj.core.api.Assertions.catchThrowable;
  * assim, com a aprovação provisória.
  *
  * <p>Fora daqui: CEN-33 (o pagamento já está visível quando o arranjo recebe o pedido) aguarda a P-21; CEN-35 (Kafka
- * indisponível) aguarda a P-13 e exige Toxiproxy, que o kit não tem.
+ * indisponível) aguarda a P-13 e exige Toxiproxy, que o projeto ainda não tem.
  */
-@IntegrationTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteIntegrado(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentCreationIntegrationTest {
 
@@ -63,18 +59,15 @@ class PaymentCreationIntegrationTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
     PagamentosNoBanco banco;
     ArranjoSimulado arranjo;
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
         banco = new PagamentosNoBanco(jdbc);
         arranjo = ServicosSimulados.arranjo();
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
     }
 
     @AfterEach
@@ -101,7 +94,7 @@ class PaymentCreationIntegrationTest {
 
             // então: nada saiu para o pagamento que não existe (as duas verificações são reportadas juntas)
             SoftAssertions efeitos = new SoftAssertions();
-            efeitos.check(() -> eventos.assertNone(TOPICO, EventosDoTopico.doConsentimento(pedido.consentId()), JANELA_SEM_EVENTO));
+            efeitos.check(() -> eventos.garantirNenhum(TOPICO, EventosDoTopico.doConsentimento(pedido.consentId()), JANELA_SEM_EVENTO));
             efeitos.assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").isEmpty();
             efeitos.assertAll();
         }

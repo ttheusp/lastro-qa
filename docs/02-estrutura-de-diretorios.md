@@ -72,12 +72,13 @@ lastro-qa/
 │   └── codex/                        #   .agents/skills, resumo das regras no AGENTS.md, extras
 │
 ├── reference-app/                    # ★ APLICAÇÃO DE REFERÊNCIA fictícia (domínio de pagamentos)
-│   ├── settings.gradle.kts           #   Multi-projeto Gradle (Kotlin DSL); qa-kit do mavenLocal (grupo qa.kit)
+│   ├── settings.gradle.kts           #   Multi-projeto Gradle (Kotlin DSL), só com bibliotecas públicas
+│   ├── apoio-de-teste/               #   Suporte dos testes: containers, anotações de camada e leitura de tópicos
 │   ├── gradle/libs.versions.toml     #   Version catalog (ADR-0014)
 │   ├── build-logic/                  #   Convention plugins em Java
 │   ├── docker-compose.yml, docker/   #   Sobe tudo ("ambiente integrado" simulado)
 │   ├── scripts/smoke_test.py         #   Smoke test do Compose
-│   ├── .gitlab-ci.yml                #   Pipeline de exemplo com os gates do framework
+│   ├── .gitlab-ci.yml                #   Pipeline de exemplo: gates do framework e o job de testes
 │   ├── AGENTS.md, CLAUDE.md, .github/, .claude/   # Saída do sync (alvos copilot + claude), como num time real
 │   ├── .qa/                          #   Manifesto, lock, bin/, local/
 │   ├── historias/                    #   Histórias no formato Jira (PAG-100 a PAG-105)

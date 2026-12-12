@@ -29,7 +29,7 @@ Ordem sugerida. Cada passo aponta o guia e o que conferir antes de seguir.
 | # | Passo | Guia | Pronto quando |
 |---|---|---|---|
 | 1 | Hospedar o framework no GitLab da empresa, com a tag `v1.0.0-rc.2` | [00](00-levar-para-a-empresa.md) | O `git clone --branch v1.0.0-rc.2` funciona a partir da máquina da empresa |
-| 2 | Conferir a rede: Maven, distribuição do Gradle e imagens Docker | [00](00-levar-para-a-empresa.md#4-conferir-a-rede-da-empresa) | Um projeto criado com o perfil `api` do qa-kit roda `./gradlew check` na máquina da empresa |
+| 2 | Conferir a rede: Maven, distribuição do Gradle e imagens Docker | [00](00-levar-para-a-empresa.md#4-conferir-a-rede-da-empresa) | Um projeto do time roda `./gradlew check` (ou o equivalente) na máquina da empresa |
 | 3 | Instalar num componente real do time, num MR | [01](01-primeiro-uso.md) e [02](02-componente-existente.md) | O MR "Adota qa-framework 1.0.0-rc.2" foi aceito (ou, se já estava na `arquivo/v1.0.0`, o MR de atualização, [07](07-manter-e-atualizar.md#vindo-de-antes-da-10)) |
 | 4 | Conferir no IntelliJ que o Copilot segue o framework | [01](01-primeiro-uso.md#3-conferir-na-ide) | A pergunta de sanidade cita o qa-framework, e `/qa-` lista as skills |
 | 5 | Ligar os gates de CI, primeiro sem bloquear | [02](02-componente-existente.md#5-ligar-os-gates-de-ci) | O pipeline do MR roda os jobs `qa:*` |

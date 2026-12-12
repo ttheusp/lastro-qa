@@ -13,7 +13,7 @@ epos` |
 | `a fonte ... está na versão X, e o manifesto pede Y` | `--fonte` aponta para uma pasta local em outra versão | Use a URL do GitLab. Ela clona a tag certa |
 | `packs incompletos no manifesto: ...` | Um pack precisa de outro (por exemplo, `kafka` precisa de `rest-api`) | Acrescente o que a mensagem pede ([01, packs](01-primeiro-uso.md#1-escolher-alvos-e-packs)) |
 | `pack desconhecido`, `alvo desconhecido`, `extra desconhecido` | Nome digitado errado | A mensagem lista os valores válidos |
-| `a opção --perfil saiu na 1.0.0-rc.2` (ou `--sem-kit`, `--componente`, `--pacote`) | O `QaSync` não cria mais o esqueleto de build nem instala o kit | Tire a opção do comando. O esqueleto é o perfil do qa-kit, copiado à mão ([03](03-componente-novo.md#1-criar-o-repositório-framework--perfil-api-do-qa-kit)) |
+| `a opção --perfil saiu na 1.0.0-rc.2` (ou `--sem-kit`, `--componente`, `--pacote`) | O `QaSync` não cria mais o esqueleto de build nem instala o kit | Tire a opção do comando. O build é do time ([03](03-componente-novo.md#1-criar-o-repositório-build-do-time--framework)) |
 | `.qa/qa-framework.properties já existe. Use update.` | O framework já está instalado | `java .qa/bin/QaSync.java update` ([07](07-manter-e-atualizar.md)) |
 | AVISO `.qa/kit, .qa/build-logic, .qa/qa.versions.toml não são gerenciados` depois do `update` | O repositório veio da 1.0.0-rc.1: o `QaSync` não apaga essas pastas, só as tira do lock | Siga a [migração](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2). O aviso some quando você apagar as pastas |
 | `update` recusa e lista conflitos | Arquivo do framework editado à mão | [07, item 2](07-manter-e-atualizar.md#2-atualizar-para-uma-versão-nova-do-framework) |
@@ -37,12 +37,12 @@ epos` |
 |---|---|---|
 | `Could not resolve ...` ou timeout em `repo.maven.apache.org` | Maven Central bloqueado | `qaMavenUrl` no `~/.gradle/gradle.properties` ([00, item 4](00-levar-para-a-empresa.md#4-conferir-a-rede-da-empresa)) |
 | O `gradlew` não baixa o Gradle (`services.gradle.org`) | Distribuição do Gradle bloqueada | Troque `distributionUrl` em `gradle/wrapper/gradle-wrapper.properties` |
-| Testcontainers não acha Docker | Sem Docker na máquina | Normal no modo `auto`: os testes usam embedded. Se você forçou `-Pqa.infra.mode=containers`, suba o Docker ou tire a opção ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados-containers-ou-embedded)) |
-| Falha ao baixar `postgres` ou `apache/kafka` | Docker Hub bloqueado | `hub.image.name.prefix` no `~/.testcontainers.properties` ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados-containers-ou-embedded)) |
-| Teste pulado com "requer Docker" | `@RequiresDocker` no modo embedded | Esperado. Ele roda no CI ou com Docker |
-| Passa no embedded e falha em containers | Diferença entre a infra embarcada e a real | Vale o resultado dos containers. Veja as divergências do pack |
+| Testcontainers não acha Docker, ou os testes integrados aparecem pulados | Sem Docker na máquina | Suba o Docker. No CI, falta de Docker tem de ser erro ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)) |
+| Falha ao baixar `postgres` ou `apache/kafka` | Docker Hub bloqueado | `hub.image.name.prefix` no `~/.testcontainers.properties` ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)) |
+| (qa-kit) Teste pulado com "requer Docker" | `@RequiresDocker` no modo embedded | Esperado. Ele roda no CI ou com Docker |
+| Passa na infra embarcada e falha em containers | Diferença entre a infra embarcada e a real | Vale o resultado dos containers. Veja as divergências do pack |
 | `AmbienteConfiguradoTest` falha em uat | Falta a variável do ambiente (`UAT_API_BASE_URL`...) | Defina na sessão ou no CI ([04](04-projeto-de-teste-do-ambiente-integrado.md#2-rodar-na-máquina-ambiente-local)) |
-| O plugin `qa.java-conventions` falha ao criar `integrationTest` | O módulo já tem esse source set, de outro plugin | [02, item 3](02-componente-existente.md#3-ligar-o-qa-kit-e-as-convenções-opcional-em-níveis) |
+| O plugin `qa.java-conventions` falha ao criar `integrationTest` | O módulo já tem esse source set, de outro plugin | (qa-kit) [02, item 3](02-componente-existente.md#3-ligar-o-qa-kit-e-as-convenções-opcional-em-níveis) |
 | `Could not resolve qa.kit:qa-kit-...` ou plugin `qa.java-conventions`/`qa.spring-service` não encontrado | O qa-kit não está publicado na máquina, ou o `mavenLocal` não está no `settings.gradle.kts` | No repositório do qa-kit, `.\gradlew.bat publishToMavenLocal`. Confira o `mavenLocal` no `settings.gradle.kts`: no `dependencyResolutionManagement` restrito ao grupo `qa.kit`; no `pluginManagement`, aos grupos `qa.*` (`includeGroupByRegex("qa\\..*")`), porque o marcador do plugin não fica no grupo `qa.kit` ([02, nível 1](02-componente-existente.md#nível-1-as-dependências-do-qa-kit)) |
 | Testes TestNG param de rodar depois do nível 2 | As convenções põem os testes na JUnit Platform | Volte o módulo para o nível 1 |
 | `mutacaoAlterada`: `git ... falhou` | A base `origin/main` não existe no clone | `git fetch origin main`, ou `-Pqa.mutacao.base=<branch>` |

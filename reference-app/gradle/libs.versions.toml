@@ -6,7 +6,6 @@
 spring-boot = "4.2.0"
 jsonunit = "6.4.1"
 rest-assured = "7.0.0"
-qa-kit = "1.0.0-rc.1"
 json-schema-validator = "3.0.9"
 # WireMock 3.13.2 (standalone: Jetty e Jackson 2 sombreados, sem conflito com o Jackson 3 do Boot 4.2). O 4.0.0 ainda é beta. Verificado em 01/12/2026.
 wiremock = "3.13.2"
@@ -20,9 +19,6 @@ spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gra
 jsonunit-assertj = { module = "net.javacrumbs.json-unit:json-unit-assertj", version.ref = "jsonunit" }
 json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
 rest-assured = { module = "io.rest-assured:rest-assured", version.ref = "rest-assured" }
-qa-kit-infra = { module = "qa.kit:qa-kit-infra", version.ref = "qa-kit" }
-qa-kit-postgresql = { module = "qa.kit:qa-kit-postgresql", version.ref = "qa-kit" }
-qa-kit-kafka = { module = "qa.kit:qa-kit-kafka", version.ref = "qa-kit" }
 pitest-command-line = { module = "org.pitest:pitest-command-line", version.ref = "pitest" }
 pitest-junit5-plugin = { module = "org.pitest:pitest-junit5-plugin", version.ref = "pitest-junit5" }
 wiremock-standalone = { module = "org.wiremock:wiremock-standalone", version.ref = "wiremock" }

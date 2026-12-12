@@ -34,11 +34,11 @@ public class JavaConventionsPlugin implements Plugin<Project> {
         });
 
         var integrationTest = testLayer(project, "integrationTest",
-                "Testes integrados: componente + infra (qa.infra.mode).", "test");
+                "Testes integrados: componente + infra (containers).", "test");
         testLayer(project, "functionalTest",
                 "Testes funcionais e de contrato do produtor: caixa-preta pela API e pelos eventos.", integrationTest);
 
-        // JUnit Platform; extensões do kit por autodetecção; testes que expõem bug plantado ficam fora do
+        // JUnit Platform; testes que expõem bug plantado ficam fora do
         // check por padrão e rodam com -PincluirBugsPlantados (aplicação de referência / benchmark).
         boolean incluirBugs = project.hasProperty("incluirBugsPlantados");
         project.getTasks().withType(Test.class).configureEach(t -> {
@@ -47,7 +47,11 @@ public class JavaConventionsPlugin implements Plugin<Project> {
                     o.excludeTags("expoe-bug-plantado");
                 }
             });
-            t.systemProperty("junit.jupiter.extensions.autodetection.enabled", "true");
+            // No CI, falta de Docker é erro, e não teste pulado (as anotações de camada usam disabledWithoutDocker).
+            if ("true".equalsIgnoreCase(System.getenv("CI"))) {
+                t.systemProperty("junit.jupiter.conditions.deactivate",
+                        "org.testcontainers.junit.jupiter.TestcontainersExtension");
+            }
         });
 
         registerMutation(project, incluirBugs ? "" : "expoe-bug-plantado");
@@ -107,11 +111,6 @@ public class JavaConventionsPlugin implements Plugin<Project> {
             t.setTestClassesDirs(layer.getOutput().getClassesDirs());
             t.setClasspath(layer.getRuntimeClasspath());
             t.shouldRunAfter(project.getTasks().named(runsAfter));
-            // repassa o modo de infra (ADR-0010): -Pqa.infra.mode=containers|embedded|auto
-            Object mode = project.findProperty("qa.infra.mode");
-            if (mode != null) {
-                t.systemProperty("qa.infra.mode", mode);
-            }
         });
         project.getTasks().named("check").configure(check -> check.dependsOn(task));
         return name;

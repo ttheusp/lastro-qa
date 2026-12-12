@@ -1,8 +1,8 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.EventoRecebido;
+import com.example.payments.apoio.EventosKafka;
 import com.example.payments.initiation.testsupport.factories.PedidoDePagamentoTeste;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.EventStreamTestSupport.ReceivedEvent;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,7 +31,7 @@ final class EventosDePagamento {
     private EventosDePagamento() { }
 
     /** Evento de um pagamento do consentimento informado. */
-    static Predicate<ReceivedEvent> doConsentimento(String consentId) {
+    static Predicate<EventoRecebido> doConsentimento(String consentId) {
         return e -> consentId != null && consentId.equals(pagamento(e).path("consentId").asString(null));
     }
 
@@ -39,19 +39,19 @@ final class EventosDePagamento {
      * Evento que a solicitação do teste pode ter gerado: mesmo consentId ou mesmo valor. O valor precisa ser único por
      * teste ({@code PedidosDePagamento.validoComValorUnico}).
      */
-    static Predicate<ReceivedEvent> daSolicitacao(PedidoDePagamentoTeste pedido) {
+    static Predicate<EventoRecebido> daSolicitacao(PedidoDePagamentoTeste pedido) {
         return doConsentimento(pedido.consentId()).or(e -> mesmoValor(pagamento(e).path("amount"), pedido.valor()));
     }
 
     /**
      * Casa com qualquer evento que satisfaça {@code filtro} quando já há MAIS DE UM evento que o satisfaz: usado com
-     * {@code assertNone} para provar "no máximo um evento" sem decidir se a criação publica (P-12).
+     * {@code garantirNenhum} para provar "no máximo um evento" sem decidir se a criação publica (P-12).
      */
-    static Predicate<ReceivedEvent> segundoEvento(EventStreamTestSupport eventos, Predicate<ReceivedEvent> filtro) {
-        return e -> filtro.test(e) && eventos.drain(TOPICO).stream().filter(filtro).count() > 1;
+    static Predicate<EventoRecebido> segundoEvento(EventosKafka eventos, Predicate<EventoRecebido> filtro) {
+        return e -> filtro.test(e) && eventos.lidos(TOPICO).stream().filter(filtro).count() > 1;
     }
 
-    private static JsonNode pagamento(ReceivedEvent e) {
+    private static JsonNode pagamento(EventoRecebido e) {
         try {
             return JSON.readTree(Objects.requireNonNullElse(e.payload(), "{}")).path("payment");
         } catch (JacksonException payloadQueNaoEJson) {

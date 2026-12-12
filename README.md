@@ -48,7 +48,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | Hospedar o framework no GitLab da sua empresa (necessário para os gates de CI) | [00](docs/uso/00-levar-para-a-empresa.md) |
 | Primeiro uso num repositório | [01](docs/uso/01-primeiro-uso.md) |
 | Componente que já existe (Gradle ou Maven, JUnit ou TestNG) | [02](docs/uso/02-componente-existente.md) |
-| Componente novo (esqueleto de build do qa-kit) | [03](docs/uso/03-componente-novo.md) |
+| Componente novo | [03](docs/uso/03-componente-novo.md) |
 | Projeto de teste do ambiente integrado (`<componente>-api-test`) | [04](docs/uso/04-projeto-de-teste-do-ambiente-integrado.md) |
 | Testes na máquina, com ou sem Docker | [05](docs/uso/05-testes-locais.md) |
 | Uma história do começo ao fim | [06](docs/uso/06-ciclo-da-historia.md) |
@@ -64,7 +64,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | 5 skills | Planejar, automatizar, revisar, refatorar, mapear (tabela abaixo) | [framework/skills](framework/skills) |
 | Packs de tecnologia | `java-spring`, `rest-api`, `kafka`, `postgresql`, `oracle`, `mongodb`, `redis` | [framework/packs](framework/packs) |
 | Pack opcional `qa-kit` | Ensina o agente a escrever com o qa-kit, só se o build do projeto o declara | [framework/packs/qa-kit](framework/packs/qa-kit) |
-| Templates de CI | Gates do GitLab: plano aprovado, mapa do sistema, drift do framework (os de qualidade do código são do template do qa-kit) | [framework/ci](framework/ci) |
+| Templates de CI | Gates do GitLab: plano aprovado, mapa do sistema, drift do framework (o job de testes é do time) | [framework/ci](framework/ci) |
 | Extras opcionais | Agent revisor só de leitura (`qa-revisor`) e hook que bloqueia `Thread.sleep` em teste | [framework/extras](framework/extras) |
 
 ### Skills
@@ -93,7 +93,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 ## Aplicação de referência
 
-[reference-app/](reference-app) é um domínio **fictício** de pagamentos com consentimento: 4 componentes Spring Boot, contratos OpenAPI e de eventos, mapa do sistema, bugs plantados e catalogados e uma pasta de testes ruins de propósito. Ela serve de exemplo canônico e de banco de prova das skills: o gabarito fica em [benchmark/](benchmark), fora da pasta avaliada. Ela **consome o qa-kit** como qualquer time (`qa.kit:qa-kit-*` do `mavenLocal`): para rodar o `./gradlew check` dela, publique antes o qa-kit na sua máquina (`./gradlew publishToMavenLocal` no repositório do qa-kit).
+[reference-app/](reference-app) é um domínio **fictício** de pagamentos com consentimento: 4 componentes Spring Boot, contratos OpenAPI e de eventos, mapa do sistema, bugs plantados e catalogados e uma pasta de testes ruins de propósito. Ela serve de exemplo canônico e de banco de prova das skills: o gabarito fica em [benchmark/](benchmark), fora da pasta avaliada. Ela **não depende do qa-kit**: os testes usam Testcontainers e Spring Boot direto, com o suporte da própria aplicação, e rodam com `./gradlew check` (precisa de Docker).
 
 ## Contribuir
 

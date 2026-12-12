@@ -58,7 +58,7 @@ java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-e
 
 Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0-rc.2` com as credenciais do Git que você já usa.
 
-O `init` instala só o framework de IA. **Projeto novo** (componente ou projeto de teste) copia também o esqueleto de build do **qa-kit** ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)); as opções `--perfil`, `--componente`, `--pacote` e `--sem-kit` do `init` saíram na 1.0.0-rc.2. Repositório que usava o kit da rc.1: [migração no guia 07](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
+O `init` instala só o framework de IA. O build é do time, também em **projeto novo** ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)); as opções `--perfil`, `--componente`, `--pacote` e `--sem-kit` do `init` saíram na 1.0.0-rc.2. Repositório que usava o kit da rc.1: [migração no guia 07](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
 
 ### O que aparece no repositório
 

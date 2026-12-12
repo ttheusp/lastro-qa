@@ -1,5 +1,8 @@
 package com.example.payments.initiation.api;
 
+import com.example.payments.apoio.EventosKafka;
+import com.example.payments.apoio.InfraDeTeste;
+import com.example.payments.apoio.TesteFuncional;
 import com.example.payments.initiation.PaymentInitiationApplication;
 import com.example.payments.initiation.testsupport.dependencias.ArranjoSimulado;
 import com.example.payments.initiation.testsupport.dependencias.ConsentServiceSimulado;
@@ -17,14 +20,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
-import qa.framework.kit.infra.FunctionalTest;
-import qa.framework.kit.infra.Infra;
-import qa.framework.kit.infra.UsesInfra;
-import qa.framework.kit.kafka.EventStreamTestSupport;
-import qa.framework.kit.kafka.KafkaEventStreamTestSupport;
 
 import java.util.function.BiConsumer;
 import java.util.stream.Stream;
@@ -52,8 +49,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </ul>
  * "Conexão recusada" é simulada por requisição com o reset da conexão (a URL da dependência vale para o contexto todo).
  */
-@FunctionalTest(classes = PaymentInitiationApplication.class)
-@UsesInfra({Infra.POSTGRESQL, Infra.KAFKA})
+@TesteFuncional(classes = PaymentInitiationApplication.class)
 @DependenciasHttpSimuladas
 class PaymentDependenciesFunctionalTest {
 
@@ -63,14 +59,11 @@ class PaymentDependenciesFunctionalTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Value("${spring.kafka.bootstrap-servers}")
-    String bootstrapServers;
-
     ApiDePagamentos api;
     PagamentosNoBanco banco;
     ConsentServiceSimulado consentService;
     ArranjoSimulado arranjo;
-    EventStreamTestSupport eventos;
+    EventosKafka eventos;
 
     @BeforeEach
     void prepara() {
@@ -78,7 +71,7 @@ class PaymentDependenciesFunctionalTest {
         banco = new PagamentosNoBanco(jdbc);
         consentService = ServicosSimulados.consentService();
         arranjo = ServicosSimulados.arranjo();
-        eventos = new KafkaEventStreamTestSupport(bootstrapServers);
+        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
     }
 
     @AfterEach
@@ -111,7 +104,7 @@ class PaymentDependenciesFunctionalTest {
         // então: nenhum efeito
         assertThat(banco.registrosDaSolicitacao(pedido)).as("pagamentos gravados para a solicitação").isEmpty();
         assertThat(arranjo.pedidosDaConta(pedido.contaCredor())).as("pedidos de liquidação com a conta do credor").isEmpty();
-        eventos.assertNone(TOPICO, EventosDePagamento.daSolicitacao(pedido), JANELA_SEM_EVENTO);
+        eventos.garantirNenhum(TOPICO, EventosDePagamento.daSolicitacao(pedido), JANELA_SEM_EVENTO);
     }
 
     static Stream<Named<BiConsumer<ArranjoSimulado, String>>> falhasDoArranjo() {
@@ -138,7 +131,7 @@ class PaymentDependenciesFunctionalTest {
         api.criar(pedido);
 
         // então: todo evento da solicitação é de um pagamento gravado
-        eventos.assertNone(TOPICO,
+        eventos.garantirNenhum(TOPICO,
                 EventosDePagamento.doConsentimento(pedido.consentId()).and(e -> !banco.existe(e.key())),
                 JANELA_SEM_EVENTO);
     }

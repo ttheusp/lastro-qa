@@ -152,9 +152,9 @@ Convenções usadas na tabela:
 - **Funcional local:**
   - WireMock para o consent-service e o arranjo, com atraso, 5xx e conexão recusada. É usado em CEN-23, CEN-27, CEN-28 e CEN-29.
   - Os stubs usam os exemplos dos contratos consumidos, ou são validados contra cópias de `consents-api.yaml` e `settlement-api.yaml` em `contracts/consumidos/` (pack rest-api, seção 6). **Lacuna:** o schema `Consent` não tem exemplo.
-  - Para provar que um evento **não** saiu, a ausência é verificada pela porta `EventStreamTestSupport` depois de confirmar que a requisição terminou.
+  - Para provar que um evento **não** saiu, a ausência é verificada pelo `EventosKafka` (apoio-de-teste) depois de confirmar que a requisição terminou.
 - **Integrado:**
-  - CEN-35 exige Docker (Toxiproxy) e é pulado no modo embedded, com aviso.
+  - CEN-35 exige Docker (Toxiproxy); sem Docker, é pulado com aviso.
   - CEN-36 mora no consent-service: o plano daquele componente recebe o cenário, e o time precisa ser avisado.
 - **`payment-initiation-service-api-test` (uat), CEN-37:**
   - precisa de massa própria: consentimento criado e autorizado pelo teste, com IDs únicos;

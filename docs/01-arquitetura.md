@@ -116,14 +116,14 @@ Este repositório não contém nada interno (regra 2.8). O que é interno, como 
 |---|---|---|---|
 | Drift dos arquivos gerenciados (`qa-framework:check`) | 5 | Sim | — |
 | Validação do mapa do sistema (schema + referências) | 3 | Sim | job `qa:mapa-sistema` (`tools/system-map`) |
-| Validação de contrato no produtor e compatibilidade com a última tag | 4 | Sim | jobs `qa:contratos` e `qa:compat-contratos` do **template de CI do qa-kit** (regras CC) |
-| Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | job `qa:mutacao` do template do qa-kit (task `mutacaoAlterada` do plugin do qa-kit) |
-| Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | job `qa:lint-testes` do template do qa-kit (regras QL) |
-| Testes integrados sempre com Testcontainers no CI | 3 | Sim | job `qa:testes` do template do qa-kit (`CI=true`) |
+| Validação de contrato no produtor e compatibilidade com a última tag | 4 | Sim | não há gate no framework; jobs `qa:contratos` e `qa:compat-contratos` do **template de CI do qa-kit** (opcional, regras CC) |
+| Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | tarefa `mutacaoAlterada` do build do time (ex.: a aplicação de referência) ou job `qa:mutacao` do template do qa-kit |
+| Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | hook QaGuard no editor; o job `qa:lint-testes` só existe no template do qa-kit (opcional, regras QL) |
+| Testes integrados sempre com Testcontainers no CI | 3 | Sim | job de testes do time com `CI=true` (ex.: `app:testes` da aplicação de referência) ou `qa:testes` do template do qa-kit |
 | Evidência conforme o modelo + matriz de rastreabilidade | 4 | — | **Em espera** ([ADR-0017](adr/0017-evidencia-em-espera.md)): o job `qa:evidencias` saiu do template principal |
 | Teste de história só com o plano aprovado (ADR-0015, ADR-0018) | 4 | Sim | job `qa:plano-aprovado` (`tools/evidence gate-plano`): `@Tag("<CHAVE>")` exige `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado |
 
-O template do framework (`qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado`) fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml); os gates de qualidade do código de teste (linhas "qa-kit" acima) vêm do template do qa-kit, incluído ao lado. Cada job está descrito na [referência de CI](referencia/ci.md).
+O template do framework (`qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado`) fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml); os demais gates de qualidade do código de teste são do pipeline do time (quem adota o qa-kit inclui o template dele ao lado). Cada job está descrito na [referência de CI](referencia/ci.md).
 
 ## 10. O que esta arquitetura não decide
 

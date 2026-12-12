@@ -33,6 +33,23 @@ python -I scripts/smoke_test.py      # jornada JOR-001 + rejeição pelo arranjo
 docker compose down -v               # derruba e apaga os dados
 ```
 
+## Testes
+
+```bash
+./gradlew check                              # unitário → integrado → funcional
+./gradlew check -PincluirBugsPlantados --continue   # inclui os testes que expõem os bugs plantados (falham de propósito)
+```
+
+Os testes integrados e funcionais usam só bibliotecas públicas (Spring Boot, Testcontainers, cliente Kafka). O suporte é da própria aplicação, em [apoio-de-teste/](apoio-de-teste/src/main/java/com/example/payments/apoio):
+
+| Classe | Para quê |
+|---|---|
+| `InfraDeTeste` | Os containers (PostgreSQL e Kafka) em campos estáticos: sobem uma vez por JVM |
+| `@TesteIntegrado`, `@TesteFuncional` | A anotação de cada camada: `@SpringBootTest` com os containers |
+| `EventosKafka` | Publica e lê tópicos: espera um evento, ou prova que nenhum saiu numa janela |
+
+Sem Docker na máquina, essas classes são puladas. No CI (`CI=true`), a falta de Docker é erro.
+
 Regras do arranjo simulado, em `components/settlement-simulator/src/main/resources/application.yml`:
 
 - valor terminado em `,99` → rejeitado (`INSUFFICIENT_FUNDS`);
@@ -44,6 +61,7 @@ Regras do arranjo simulado, em `components/settlement-simulator/src/main/resourc
 
 ```text
 reference-app/
+├── apoio-de-teste/       # suporte dos testes: containers, anotações de camada e leitura de tópicos
 ├── build-logic/          # convention plugins (Java): qa.java-conventions, qa.spring-service
 ├── gradle/libs.versions.toml
 ├── components/<nome>/
@@ -71,12 +89,7 @@ O E2E do domínio está em `e2e-pagamentos/` ([README](e2e-pagamentos/README.md)
 ./gradlew :evidence:run --args="matrix --plano reference-app/qa/historias/PAG-103/plano.md --out reference-app/qa/historias/PAG-103/matriz.md reference-app/components"
 ```
 
-O lint dos testes (proibições 6.9) e a verificação de contratos **são do qa-kit** desde a 1.0.0-rc.2 (projeto à parte). Rode a partir do repositório dele, com caminho absoluto, por exemplo:
-
-```bash
-./gradlew :lint:run --args="check --excecoes <abs>/reference-app/.qa/local/excecoes.md <abs>/reference-app/components"
-./gradlew :contracts:run --args="examples <abs>/reference-app/components/payment-initiation-service/contracts/events/payments.status-changed.v1.schema.json"
-```
+O lint dos testes (proibições 6.9) e a verificação automática de contratos não fazem parte do lastro-qa: o qa-kit (projeto à parte, opcional) os tem.
 
 ## Mutação só nas classes alteradas (PIT)
 
@@ -90,4 +103,4 @@ Roda o PIT pela linha de comando contra os testes unitários do módulo (task do
 
 ## Pipeline (GitLab CI)
 
-[.gitlab-ci.yml](.gitlab-ci.yml) inclui o template [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml): `qa-framework:check`, mapa do sistema e plano aprovado (MR). O lint dos testes, os contratos, os testes com containers e a mutação são do template de CI do qa-kit, que este pipeline não inclui (o `check` da aplicação depende do qa-kit no `mavenLocal`, que o runner não tem). A tarefa `mutacaoAlterada` da aplicação vem do `build-logic` próprio dela.
+[.gitlab-ci.yml](.gitlab-ci.yml) inclui o template [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml) (`qa-framework:check`, mapa do sistema e plano aprovado no MR) e define o job `app:testes`, que roda o `check` com Docker-in-Docker. A tarefa `mutacaoAlterada` vem do `build-logic` da aplicação. Não testado num GitLab real.
