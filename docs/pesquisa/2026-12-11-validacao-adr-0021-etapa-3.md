@@ -191,6 +191,7 @@ Pedido do mantenedor em 13/12: a regra de 12/12 ("sem Docker o build falha; `-Ps
 | `CI=true` sem Docker | Falha: "CI=true exige containers (Testcontainers), mas o Docker não está disponível nesta máquina." |
 | `-Pinfra=containers` sem Docker | Falha com a mensagem equivalente |
 | `@SoComDocker` no embedded (teste temporário, depois removido) | Pulado com `AVISO` e o motivo |
+| e2e contra o Docker Compose (`SIMULATOR_RESULT_DELAY=8s`, `-PincluirBugsPlantados`) | 3 jornadas, 1 falha, a do bug plantado do cancelamento, como na rc.1 |
 
 O PostgreSQL do zonky subiu nesta máquina Windows sem instalar o Visual C++ Redistributable. **Não testados:** Linux e macOS.
 
