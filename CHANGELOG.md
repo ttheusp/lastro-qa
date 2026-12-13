@@ -36,8 +36,8 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 
 ### Regras, packs e skills
 
-- **Novo (quebra de comportamento do agente):** regra **T-28** e item **RV-28**: um teste que falha porque expõe um defeito **fica no `check`**; tirar (tag excluída, `@Disabled`, `assumeTrue`) só com aprovação humana registrada. A N-06 e a `qa-automacao` citam a regra; antes a skill sugeria marcar o teste com `@Tag("defeito-<ID>")`, e o agente copiava a convenção do projeto de tirar essa tag do `check`.
-- **Correção (quebra em relação às versões anteriores desta RC):** o pack `java-spring` volta a ensinar os **mesmos testes com Testcontainers ou embedded** (briefing, seção 7.2): um suporte pequeno no projeto escolhe o modo e o CI força containers. Saem o "sem Docker: pulado" e o "não construa um mecanismo de troca". Os packs `kafka`, `postgresql`, `mongodb` e `redis` foram alinhados; o `oracle` continua só Testcontainers.
+- **Novo (quebra de comportamento do agente):** regra **T-28** e item **RV-28**: um teste que falha porque expõe um defeito **fica no `check`**; tirar (tag excluída, `@Disabled`, `assumeTrue`) só com exceção aprovada em `.qa/local/excecoes.md`. A N-06 e a `qa-automacao` citam a regra; antes a skill sugeria marcar o teste com `@Tag("defeito-<ID>")`, e o agente copiava a convenção do projeto de tirar essa tag do `check`.
+- **Correção (quebra em relação às versões anteriores desta RC):** o pack `java-spring` volta a ensinar os **mesmos testes com Testcontainers ou embedded** (briefing, seção 7.2): um suporte pequeno no projeto escolhe o modo e o CI força containers. Saem o "sem Docker: pulado" e o "não construa um mecanismo de troca". Os packs `kafka`, `postgresql`, `mongodb` e `redis` foram alinhados; o `oracle` continua só Testcontainers. Exceção: suporte que o projeto já usa e que não tem embedded não é reescrito por causa de uma história.
 
 ### Benchmark
 

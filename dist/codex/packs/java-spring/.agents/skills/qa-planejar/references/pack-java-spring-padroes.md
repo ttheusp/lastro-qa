@@ -74,9 +74,10 @@ O projeto separado, que roda em uat depois do deploy do componente, segue o nome
       private static boolean usarContainers() {
           boolean ci = "true".equalsIgnoreCase(System.getenv("CI"));
           String modo = ci ? "containers" : System.getProperty("infra", "auto");   // auto | containers | embedded
-          if (modo.equals("embedded")) return false;
-          boolean docker = DockerClientFactory.instance().isDockerAvailable();
+          if (!List.of("auto", "containers", "embedded").contains(modo)) throw new IllegalStateException("infra inválida: " + modo);
+          boolean docker = !modo.equals("embedded") && DockerClientFactory.instance().isDockerAvailable();
           if (!docker && modo.equals("containers")) throw new IllegalStateException("Este modo exige Docker, e ele não está disponível.");
+          if (!docker) System.out.println("AVISO: testes com infra EMBEDDED");
           return docker;
       }
   }
@@ -86,6 +87,7 @@ O projeto separado, que roda em uat depois do deploy do componente, segue o nome
   public @interface TesteIntegrado { }
   ```
 
+  - Se a subida falhar, guarde o erro e repita a mesma mensagem nas classes seguintes, sem subir tudo de novo.
   - O build repassa a escolha para a JVM do teste (no Gradle, `-Pinfra=...` vira `systemProperty("infra", ...)`) e mostra no console que rodou em embedded e o que foi pulado.
   - **O que o embedded não reproduz** (os itens marcados **Não** no `divergencias-embedded.md` de cada pack, como falha de rede) é **pulado com aviso visível** nesse modo, por uma anotação do suporte com `ExecutionCondition` que diz o motivo. No CI ele roda.
   - **Sem embedded fiel** (Oracle): só containers; sem Docker, pulado com aviso.

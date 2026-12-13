@@ -11,14 +11,15 @@ import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.Map;
 
 /**
  * PostgreSQL e Kafka dos testes integrados e funcionais, nos dois modos de {@link ModoDeInfra}: Testcontainers, com as
  * versões do docker-compose, ou embedded (zonky, PostgreSQL de verdade, e o broker do spring-kafka-test). A diferença
  * entre os modos fica toda aqui; os testes não mudam. A infra sobe uma vez por JVM, na primeira classe que precisar.
+ * Se a subida falha, as classes seguintes recebem o mesmo erro, sem tentar de novo.
  * Quem usa: as anotações {@link TesteIntegrado} e {@link TesteFuncional}. A classe de teste não declara infra.
+ * Os endereços daqui têm precedência sobre as {@code properties} do {@code @SpringBootTest}.
  */
 public final class InfraDeTeste implements BeforeAllCallback, ApplicationContextInitializer<ConfigurableApplicationContext> {
 
@@ -29,11 +30,12 @@ public final class InfraDeTeste implements BeforeAllCallback, ApplicationContext
     private record Conexoes(String jdbcUrl, String usuario, String senha, String kafka) { }
 
     private static Conexoes conexoes;
+    private static RuntimeException falha;
 
     @Override
     public void beforeAll(ExtensionContext contexto) {
-        // falha antes de o Spring carregar o contexto, com a mensagem do modo e não com "Failed to load ApplicationContext"
-        ModoDeInfra.atual();
+        // sobe antes de o Spring carregar o contexto: a falha aparece com a própria mensagem, não como "Failed to load ApplicationContext"
+        conexoes();
     }
 
     @Override
@@ -52,8 +54,16 @@ public final class InfraDeTeste implements BeforeAllCallback, ApplicationContext
     }
 
     private static synchronized Conexoes conexoes() {
+        if (falha != null) {
+            throw new IllegalStateException("A infra de teste não subiu: " + falha.getMessage(), falha);
+        }
         if (conexoes == null) {
-            conexoes = ModoDeInfra.atual() == ModoDeInfra.CONTAINERS ? containers() : embedded();
+            try {
+                conexoes = ModoDeInfra.atual() == ModoDeInfra.CONTAINERS ? containers() : embedded();
+            } catch (RuntimeException e) {
+                falha = e;
+                throw e;
+            }
         }
         return conexoes;
     }
@@ -62,28 +72,47 @@ public final class InfraDeTeste implements BeforeAllCallback, ApplicationContext
         // quem remove os containers no fim da JVM é o Ryuk, do Testcontainers
         var postgres = new PostgreSQLContainer(POSTGRES_IMAGE);
         var kafka = new KafkaContainer(KAFKA_IMAGE).withEnv("KAFKA_NUM_PARTITIONS", String.valueOf(PARTICOES));
-        postgres.start();
-        kafka.start();
+        try {
+            postgres.start();
+            kafka.start();
+        } catch (RuntimeException e) {
+            kafka.stop();
+            postgres.stop();
+            throw e;
+        }
         return new Conexoes(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword(), kafka.getBootstrapServers());
     }
 
     private static Conexoes embedded() {
+        EmbeddedPostgres postgres = postgresEmbedded();
+        var kafka = new EmbeddedKafkaKraftBroker(1, PARTICOES);
         try {
-            EmbeddedPostgres postgres = EmbeddedPostgres.builder().start();
-            var kafka = new EmbeddedKafkaKraftBroker(1, PARTICOES);
             kafka.afterPropertiesSet();
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                kafka.destroy();
-                try {
-                    postgres.close();
-                } catch (IOException ignorada) {
-                    // a JVM está encerrando
-                }
-            }));
-            return new Conexoes(postgres.getJdbcUrl("postgres", "postgres"), "postgres", "postgres", kafka.getBrokersAsString());
-        } catch (IOException e) {
-            throw new UncheckedIOException("Falha ao subir o PostgreSQL embedded. No Windows, confira o Visual C++ "
+        } catch (RuntimeException e) {
+            fechar(postgres);
+            throw new IllegalStateException("Falha ao subir o Kafka embedded.", e);
+        }
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            kafka.destroy();
+            fechar(postgres);
+        }));
+        return new Conexoes(postgres.getJdbcUrl("postgres", "postgres"), "postgres", "postgres", kafka.getBrokersAsString());
+    }
+
+    private static EmbeddedPostgres postgresEmbedded() {
+        try {
+            return EmbeddedPostgres.builder().start();
+        } catch (IOException | RuntimeException e) {
+            throw new IllegalStateException("Falha ao subir o PostgreSQL embedded. No Windows, confira o Visual C++ "
                     + "Redistributable (ver o README, seção Testes).", e);
+        }
+    }
+
+    private static void fechar(EmbeddedPostgres postgres) {
+        try {
+            postgres.close();
+        } catch (IOException ignorada) {
+            // a JVM está encerrando ou a subida já falhou
         }
     }
 }

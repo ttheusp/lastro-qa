@@ -66,7 +66,7 @@
 
 > **Nota de 11/12/2026 (etapa 3 do [ADR-0021](0021-kit-de-qualidade-separado.md), lastro-qa 1.0.0-rc.2):** o código da infra de teste (`kit-infra`, `kit-postgresql`, o modo `auto`/`containers`/`embedded`) **mora no qa-kit**, consumido como `qa.kit:qa-kit-*`. A decisão de containers × embedded segue valendo. Ver [ADR-0021](0021-kit-de-qualidade-separado.md) e [docs/referencia/kit.md](../referencia/kit.md).
 >
-> **Nota de 13/12/2026 (pedido do mantenedor):** o requisito da seção 7.2 vale para o lastro-qa **sem** o qa-kit. O pack `java-spring` ensina o agente a criar um suporte pequeno com os dois modos, e a aplicação de referência o implementa (`reference-app/apoio-de-teste`, `-Pinfra=auto|containers|embedded`, `CI=true` força containers). Chegou a valer, em 12/12, "sem Docker o build falha": estava errado e saiu antes de qualquer distribuição.
+> **Nota de 13/12/2026 (pedido do mantenedor):** o requisito da seção 7.2 vale para o lastro-qa **sem** o qa-kit. O pack `java-spring` ensina o agente a criar um suporte pequeno com os dois modos, e a aplicação de referência o implementa (`reference-app/apoio-de-teste`, `-Pinfra=auto|containers|embedded`, `CI=true` força containers). Chegou a valer, em 12/12, "sem Docker o build falha": estava errado e saiu antes de qualquer distribuição. Uma exceção: se o projeto já tem um suporte de teste sem o modo embedded, o agente não o reescreve por causa de uma história; sem Docker, esses testes ficam para o CI e o resumo diz isso.
 
 ## Suposições e pendências
 

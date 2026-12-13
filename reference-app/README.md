@@ -61,6 +61,8 @@ Os mesmos testes rodam com Testcontainers ou com embedded ([ADR-0010](../docs/ad
 | `./gradlew check -Pinfra=containers` | Containers; sem Docker, falha |
 | `CI=true` | Sempre containers; sem Docker, falha |
 
+No modo `auto`, o Gradle não sabe que o Docker voltou: um teste que passou no embedded fica `UP-TO-DATE`. Para repeti-lo em containers, use `--rerun-tasks`.
+
 O que o embedded **não** reproduz (se passar no embedded e falhar em containers, vale containers):
 
 - falha de rede (Toxiproxy) no banco ou no Kafka: não existe no embedded. Um teste assim leva `@SoComDocker` e é pulado com aviso; nenhum teste da aplicação precisa disso hoje;

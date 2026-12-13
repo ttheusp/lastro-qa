@@ -231,7 +231,7 @@ A etapa 1 já entrega R2 e R3 e não depende da 2: dá para fazê-la antes de ex
 - **As etapas 4 e 5 passam para o projeto qa-kit**, numa sessão própria: [próximos passos](../propostas/qa-kit-proximos-passos.md).
 - **O lastro-qa continua conhecendo o qa-kit** só pelo pack opcional. A validação com o qa-kit (braço Y do item 8) deixa de rodar aqui.
 
-**Nota de 13/12/2026.** Sem o qa-kit, o requisito 7.2 do briefing (os mesmos testes com Testcontainers ou embedded) tinha ficado só no kit. Ele volta para o lastro-qa como capacidade, coerente com a D4: o pack `java-spring` ensina o suporte com os dois modos e a aplicação de referência o implementa ([ADR-0010](0010-testcontainers-e-embedded.md)). Substitui, na tabela da seção 3, as linhas "Mesmo teste com Testcontainers **ou** embedded" e "Pular o teste que só faz sentido com Docker".
+**Nota de 13/12/2026.** Sem o qa-kit, o requisito 7.2 do briefing (os mesmos testes com Testcontainers ou embedded) tinha ficado só no kit. Ele volta para o lastro-qa como capacidade, coerente com a D4: o pack `java-spring` ensina o suporte com os dois modos e a aplicação de referência o implementa ([ADR-0010](0010-testcontainers-e-embedded.md)). Substitui, na tabela da seção 3, as linhas "Mesmo teste com Testcontainers **ou** embedded" e "Pular o teste que só faz sentido com Docker"; na linha da infra reutilizada (T-22), no lugar de containers como beans vale uma infra única por JVM, como no pack.
 
 ### 8. Validação (ADR-0016)
 

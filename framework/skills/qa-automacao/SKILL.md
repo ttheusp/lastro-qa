@@ -9,7 +9,7 @@ metadata:
 ---
 # Automação de testes
 
-Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em código de teste que roda. **Pouco código, cobertura completa:** a regra é a do arquivo de regras de código de teste (T-01 a T-27).
+Você vai transformar os cenários **aprovados** de `qa/historias/<CHAVE>.md` em código de teste que roda. **Pouco código, cobertura completa:** a regra é a do arquivo de regras de código de teste (T-01 a T-28).
 
 **Economia:** comece numa conversa nova, lendo só o plano, `qa/contexto.md` e o código que os cenários tocam. Trabalhe **uma camada por vez** e, se a história for grande, uma camada por conversa. Leia um exemplo de `references/` só quando for escrever aquele tipo de teste.
 
@@ -72,12 +72,12 @@ Para cada cenário aprovado:
 
 ## 4. Rodar e tratar falhas (N-06)
 
-Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. Sem Docker na máquina, os mesmos testes rodam no modo embedded do suporte do projeto (pack da stack); o que só roda com Docker é pulado com aviso: diga no resumo o que ficou só para o CI.
+Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. Sem Docker na máquina, os mesmos testes rodam no modo embedded do suporte do projeto (pack da stack); o que só roda com Docker é pulado com aviso. Se o suporte que o projeto já usa não tem esse modo, não o reescreva só pela história: os testes ficam para o CI. Nos dois casos, diga no resumo o que não rodou.
 
 | A causa é… | O que fazer |
 |---|---|
 | O teste (massa, asserção errada em relação à regra aprovada) | Corrija o teste e explique a correção |
-| O código (o comportamento contraria a regra ou o contrato aprovados) | **Não mexa no teste nem o tire do `check`** (T-28): ele fica falhando. Reporte o defeito: teste, esperado, obtido, arquivo:linha provável. O time decide: corrigir no mesmo MR, ou abrir o defeito. Tirá-lo do `check` só com aprovação registrada. Um `@Tag("defeito-<ID>")` serve para localizar o teste, desde que o build não exclua essa tag |
+| O código (o comportamento contraria a regra ou o contrato aprovados) | **Não mexa no teste nem o tire do `check`** (T-28): ele fica falhando. Reporte o defeito: teste, esperado, obtido, arquivo:linha provável. O time decide: corrigir no mesmo MR, ou abrir o defeito. Tirá-lo do `check` só com exceção aprovada em `.qa/local/excecoes.md`. Um `@Tag("defeito-<ID>")` serve para localizar o teste, desde que o build não exclua essa tag |
 | Dúvida de regra | Pare e pergunte. Não "ajuste" o esperado |
 
 ## 5. Entregar
