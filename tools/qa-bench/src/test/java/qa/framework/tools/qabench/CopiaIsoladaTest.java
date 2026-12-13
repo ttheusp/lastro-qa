@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CopiaIsoladaTest {
 
@@ -55,5 +56,25 @@ class CopiaIsoladaTest {
         assertThat(c.etapas()).extracting(Cenario.Etapa::skill).containsExactly("qa-planejar");
         assertThat(c.ferramentas()).doesNotContain("Bash", "WebFetch");
         assertThat(c.marcadoresProibidos()).isNotEmpty();
+    }
+
+    @Test
+    void todo_cenario_real_e_lido_e_chama_a_skill_da_etapa() throws IOException {
+        try (var arquivos = Files.list(Path.of(System.getProperty("qa.repo"), "benchmark", "cenarios"))) {
+            List<Path> cenarios = arquivos.filter(p -> p.toString().endsWith(".yaml")).toList();
+            assertThat(cenarios).isNotEmpty();
+            cenarios.forEach(Cenario::read);
+        }
+    }
+
+    @Test
+    void comando_com_pontuacao_colada_ou_de_outra_skill_e_recusado() {
+        Path f = Path.of("x.yaml");
+        Cenario.validarComando(f, "qa-planejar", "/qa-planejar As respostas estão em respostas.md.");
+        Cenario.validarComando(f, "qa-planejar", "Sem comando no início.");
+        assertThatThrownBy(() -> Cenario.validarComando(f, "qa-planejar", "/qa-planejar: as respostas"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("/qa-planejar ");
+        assertThatThrownBy(() -> Cenario.validarComando(f, "qa-planejar", "/qa-automacao PAG-102"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

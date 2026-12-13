@@ -28,7 +28,7 @@ etapas:
     entradas:
       - {de: benchmark/cenarios/respostas/componente-existente-pagamentos.md, para: respostas.md}
     prompt: >-
-      /qa-planejar: as respostas do desenvolvedor às dúvidas estão em respostas.md. Atualize
+      /qa-planejar As respostas do desenvolvedor às dúvidas estão em respostas.md. Atualize
       qa/historias/payment-initiation-service.md. Ninguém vai aprovar durante esta execução.
     saidas: [qa/historias/payment-initiation-service.md, qa/contexto.md]
 remover_da_copia:

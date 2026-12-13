@@ -23,7 +23,7 @@ etapas:
     entradas:
       - {de: benchmark/cenarios/respostas/componente-existente-pagamentos.md, para: respostas.md}
     prompt: >-
-      /qa-componente-existente: as respostas do desenvolvedor às dúvidas do diagnóstico estão em respostas.md.
+      /qa-componente-existente As respostas do desenvolvedor às dúvidas do diagnóstico estão em respostas.md.
       Atualize o diagnóstico em qa/diagnosticos/payment-initiation-service.md. Ninguém vai aprovar durante esta execução.
     saidas: [qa/diagnosticos/payment-initiation-service.md, qa/contexto.md]
 # O componente é tratado como legado: sem planos (qa/) e sem histórias (historias/). O inventário é gerado depois da

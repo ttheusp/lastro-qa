@@ -48,8 +48,10 @@ public record Cenario(
                 for (JsonNode en : e.path("entradas")) {
                     entradas.add(new Entrada(en.path("de").asString(), en.path("para").asString()));
                 }
-                etapas.add(new Etapa(e.path("skill").asString(), e.path("prompt").asString().strip(), texts(e.path("saidas")),
-                        entradas));
+                String skill = e.path("skill").asString();
+                String prompt = e.path("prompt").asString().strip();
+                validarComando(file, skill, prompt);
+                etapas.add(new Etapa(skill, prompt, texts(e.path("saidas")), entradas));
             }
             var subs = new ArrayList<Substituicao>();
             for (JsonNode s : root.path("substituir_na_copia")) {
@@ -67,6 +69,24 @@ public record Cenario(
                     texts(root.path("packs_adicionais")), texts(root.path("sem_ia")));
         } catch (IOException e) {
             throw new UncheckedIOException("Falha ao ler o cenário " + file, e);
+        }
+    }
+
+    private static final Pattern COMANDO = Pattern.compile("^/([A-Za-z0-9_-]+)(?:\\s|$)");
+
+    /**
+     * Um prompt que começa com "/" precisa ser exatamente "/<skill da etapa>" seguido de espaço: "/qa-planejar:"
+     * não é reconhecido como comando, e a etapa roda sem a skill e sem aviso.
+     */
+    static void validarComando(Path file, String skill, String prompt) {
+        if (!prompt.startsWith("/")) {
+            return;
+        }
+        var m = COMANDO.matcher(prompt);
+        if (!m.find() || !m.group(1).equals(skill)) {
+            throw new IllegalArgumentException(file + ": o prompt da etapa " + skill + " precisa começar com \"/" + skill
+                    + " \" (sem pontuação colada ao nome), senão a skill não é carregada: "
+                    + prompt.substring(0, Math.min(60, prompt.length())));
         }
     }
 
