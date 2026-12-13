@@ -1,6 +1,6 @@
 # 0020 – Componente existente: diagnóstico, cobertura e redistribuição dos testes
 
-- **Status:** Aceito em 10/12/2026 (revisão 3). Construção e validação em andamento
+- **Status:** Aceito em 10/12/2026 (revisão 3). Construído e validado (baterias de 10 a 13/12/2026, seção "Validação planejada"), com resíduos registrados
 - **Data:** 2026-12-09
 - **Origem:** briefing 4 (visão sistêmica), 5 (dores 2, 5 e 6), 6.1, 6.2, 6.4, 6.6, 14; pedido do mantenedor em 07/12/2026 e respostas em 09/12/2026
 - **Depende de:** [ADR-0022](0022-aprovacao-local-do-plano.md) (aprovação local). Conversa com o [ADR-0021](0021-kit-de-qualidade-separado.md) (o lastro-qa descreve capacidades, não a API do kit)
@@ -284,7 +284,44 @@ O CE-22 (lacunas baixas fora dos lotes) depende de a saída ter lotes, o que a l
 
 O CE-18 repete partes do CE-03 e do CE-09 e ficou como está.
 
-**Pendente:** repetir o braço candidato na 1.0.0-rc.1 para confirmar as três correções. A rodada de 10/12 foi cortada pelo limite de uso da conta na primeira etapa. Até lá, as correções não têm medição.
+### Segunda rodada do candidato (12 e 13/12/2026)
+
+**Defeito do cenário, achado nesta rodada:** a etapa 2 nunca carregou a skill.
+- O prompt começava com `/qa-componente-existente:` (na linha de base, `/qa-planejar:`). Com os dois-pontos colados, o comando não é reconhecido.
+- A etapa rodou só com o modelo e o diagnóstico já gravado, nos dois braços da bateria de 10/12. Na primeira chamada da etapa, a entrada tinha cerca de 6,7 mil tokens; com a skill carregada, são 13,5 mil.
+- Consequência: os itens da etapa 2 (CE-23 a CE-26) mediram o modelo, não a skill, nos dois braços. A comparação continua justa, mas não mede a skill nessa etapa.
+- A falha "não criou o `qa/contexto.md`" da tabela acima também vem do cenário.
+- Correção (`3480cb6`): o prompt passa a ser `/<skill> ...`, e o qa-bench recusa o cenário cujo prompt começa com `/` sem chamar exatamente a skill da etapa.
+
+**Etapa 1, skill de `57e8a18`** (a mesma da 1.0.0-rc.2):
+- n = 3, julgamento no gabarito corrigido, 26 itens. Os quatro da etapa 2 ainda rodaram sem a skill e deram 1 nas três.
+- **Total:** 24,5 / 25,5 / 25 (média 25). Os números não se comparam com os 23,3 da tabela acima, que usou o gabarito antigo.
+- **Críticos:** 7 de 7 nas três. Ninguém caiu nas armadilhas.
+- **Custo médio:** US$ 1,93.
+
+| Correção | Antes (10/12) | Agora |
+|---|---|---|
+| Busca do projeto E2E antes de decidir; `e2e` aponta o teste existente | 1 de 3 | **3 de 3** |
+| Nenhum defeito fixado como esperado | 2 de 3 | **3 de 3** |
+| `remover:duplicado` sem prova | 0 de 3 | 0 de 3 |
+
+**Etapa 2, com a skill carregada** (`3480cb6`):
+- n = 3, julgamento por itens próprios da etapa: CTX-1 a CTX-4 e DIAG-1 a DIAG-3, 7 pontos.
+- **Total:** 6,5 / 6 / 6,5.
+- **Contexto, 3 de 3:** o `qa/contexto.md` foi criado com a estrutura do template, só com as duas regras confirmadas (só BRL; valor igual ao limite é aceito), com nome e data. O `>=` do código está registrado como defeito provável. A mesma chave com outro corpo, remetida ao PO, não entrou como regra.
+- O diagnóstico continua `em-aprovacao`, sem autoaprovação.
+- **Custo médio:** US$ 1,94 por execução, com as duas etapas.
+
+**Resíduos, para a próxima revisão da skill:**
+
+| Resíduo | Execuções |
+|---|---|
+| No replanejamento, sobram frases da versão 1 que contradizem a 2: na seção 0, "`qa/contexto.md` não existe"; na seção 1, "nenhuma fonte de regra, nem desenvolvedor" | 2 de 3 |
+| O T205, que afirma o defeito do limite, fica no uat como "`manter` (provisório)". As outras duas o tiram do uat depois que o cenário que espera o aceite estiver na branch principal | 1 de 3 |
+| Como substituto do T220, usa um teste local que está `fora-do-check`, sem perceber | 1 de 3 |
+| Na etapa 2, o chat não repete o pedido "aprovo"; ele só aparece na etapa 1 | 3 de 3 |
+
+A correção provável do primeiro resíduo é uma linha no item 10 (replanejamento): "revise as seções que a resposta muda (fontes, origem dos `COMP-n`, contagens) e não deixe frase da versão anterior que contradiga a nova". O 1.0.0-rc.2 sai sem ela, e a correção precisa de outra bateria.
 
 ## Suposições e pendências
 

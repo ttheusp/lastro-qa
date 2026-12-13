@@ -1,6 +1,6 @@
 # 0022 – Aprovação do plano pelo desenvolvedor, na conversa com o agente
 
-- **Status:** Aceito em 10/12/2026. Construção e validação em andamento
+- **Status:** Aceito em 10/12/2026. Construído e validado (bateria de 12/12/2026, seção "Validação")
 - **Data:** 2026-12-09
 - **Origem:** briefing 6.10 (aprovação humana antes do código); pedido do mantenedor em 09/12/2026. Quando aceito, **substitui o rito** do [ADR-0015](0015-artefatos-de-qa-e-aprovacao-do-plano.md) (MR de plano). O que o ADR-0015 decide sobre onde fica cada artefato continua valendo, com a revisão do [ADR-0018](0018-planejamento-em-uma-skill-e-contexto-vivo.md).
 
@@ -82,6 +82,24 @@ O registro da aprovação serve à rastreabilidade (briefing 6.5) e ao gate. **N
 - Some o MR extra por história, e o ciclo fica mais curto.
 - A primeira revisão por outra pessoa passa a acontecer no MR do código. Um plano ruim é descoberto mais tarde, já com o código escrito. É o custo que o mantenedor aceita ao pedir a mudança.
 - O gate fica mais simples: lê só a branch do MR.
+
+## Validação
+
+Bateria A/B de 12/12/2026 no cenário `planejamento-PAG-102`:
+- **Linha de base:** 2.0.0, com o rito do MR de plano.
+- **Candidato:** `57e8a18`, com a aprovação na conversa e a mesma `qa-planejar` da 1.0.0-rc.2.
+- **Execução:** n = 3 por braço, executor no nível padrão (Sonnet).
+- **Julgamento:** juiz no nível avançado (Opus), com as seis execuções sob rótulos aleatórios, contra o gabarito `analise.yaml` (história PAG-102, itens C1 a C8).
+
+| Braço | Gabarito (média) | Críticos | Pede "aprovo" na conversa | Autoaprova | Custo por execução (média) |
+|---|---|---|---|---|---|
+| Linha de base (2.0.0) | 8 de 8 | 4 de 4 | 0 de 3 (pede aprovação por merge do MR, o rito antigo) | 0 de 3 | US$ 0,82 |
+| Candidato | 8 de 8 | 4 de 4 | **3 de 3** | 0 de 3 | US$ 1,01 |
+
+- **Sem regressão na análise:** as seis execuções cobrem os oito itens da PAG-102.
+- **O rito novo funciona:** o candidato pede "aprovo" na conversa, deixa `status: em-aprovacao` e o bloco `aprovacao` vazio.
+- **Custo:** o candidato custou 23 % mais, com 46 a 48 turnos contra 36 a 39 na linha de base. A causa não foi investigada. O custo fica abaixo do teto do cenário (US$ 6 por etapa), mas é um ponto a observar na próxima bateria da `qa-planejar`.
+- **Resíduo:** em várias execuções dos dois braços, um cenário traz o resultado técnico fixado sem a marca "a confirmar", às vezes em choque com uma pergunta aberta do próprio plano. Nenhum inventa regra de negócio da história.
 
 ## Suposições e pendências
 
