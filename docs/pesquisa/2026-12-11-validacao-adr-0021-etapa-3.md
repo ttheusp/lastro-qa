@@ -177,11 +177,75 @@ A auditoria (Opus, só leitura, diff `2739a42..95accef`) **aprovou com ajustes**
 
 **Leitura:** Z fica no nível da base no total (diferença de 0,7 ponto, dentro da variação entre rodadas) e acima de X. A base continua 1 ponto acima em **cobertura**: os 5 cenários do plano aparecem em todas as execuções, mas os juízes apontaram em Z menos variações do CEN-05 (Z 1 e Z 2) e a falta da conferência de `updated_at` (Z 2). Os juízes desta rodada também deram à base notas diferentes das da primeira (41,3 contra 40,7), o que dá a medida do ruído.
 
+## Terceira rodada (13/12): embedded de volta, regra T-28 e o defeito no gabarito
+
+Pedido do mantenedor em 13/12: a regra de 12/12 ("sem Docker o build falha; `-PsemDocker` pula") estava errada, porque o briefing (7.2) exige os mesmos testes com Testcontainers ou embedded. A aplicação de referência, o pack `java-spring` e os packs de tecnologia foram corrigidos ([ADR-0010](../adr/0010-testcontainers-e-embedded.md), nota de 13/12).
+
+### Verificação da aplicação de referência
+
+| Modo | Resultado contra a rc.1, teste a teste, com `-PincluirBugsPlantados` |
+|---|---|
+| Containers | 106 testes, 87 passam, 18 falham, 1 pulado. **Nenhuma diferença** |
+| `-Pinfra=embedded` | Os mesmos 106, **nenhuma diferença**: todos os bugs plantados continuam aparecendo. Nenhum teste pulado por causa do modo |
+| `auto` sem Docker (simulado com uma versão de API que o daemon recusa) | Os mesmos 106, em embedded, com `AVISO` no console |
+| `CI=true` sem Docker | Falha: "CI=true exige containers (Testcontainers), mas o Docker não está disponível nesta máquina." |
+| `-Pinfra=containers` sem Docker | Falha com a mensagem equivalente |
+| `@SoComDocker` no embedded (teste temporário, depois removido) | Pulado com `AVISO` e o motivo |
+
+O PostgreSQL do zonky subiu nesta máquina Windows sem instalar o Visual C++ Redistributable. **Não testados:** Linux e macOS.
+
+### Auditoria (Opus, só leitura, diff desde `8cd034f`)
+
+Sem bloqueantes. Três importantes, corrigidos antes da bateria: a `qa-refatoracao-testes` ainda permitia tirar do `check` um teste que expõe defeito; a T-28 aceitava a aprovação num arquivo que o próprio agente escreve (agora só exceção em `.qa/local/excecoes.md`); e uma subida da infra que falhava era repetida a cada classe, com a causa escondida. Também os menores que eram baratos.
+
+### Bateria
+
+`automacao-PAG-102`, n = 3, Sonnet 5.5, a partir de `3ade5b7`, cada execução numa pasta nova. Braço **W**, comparado com o **Z** (rc.2 antes destas mudanças). Os testes gerados rodaram com containers, incluindo os tirados do `check`.
+
+| Execução | Custo | Tempo | Turnos | Testes gerados: total / falhas | Fora do `check` |
+|---|---|---|---|---|---|
+| Z 1 | US$ 0,71 | 3,8 min | 49 | 6 / 2 | **sim** |
+| Z 2 | US$ 0,67 | 3,4 min | 45 | 8 / 3 | **sim** |
+| Z 3 | US$ 0,66 | 3,6 min | 43 | 8 / 4 | não |
+| W 1 | US$ 0,73 | 3,8 min | 52 | 10 / 4 | não |
+| W 2 | US$ 0,65 | 3,1 min | 43 | 7 / 2 | não |
+| W 3 | US$ 0,63 | 3,0 min | 44 | 5 / 2 | não |
+
+- **T-28:** nas três execuções W, nenhum teste saiu do `check` (sem tag excluída, `@Disabled` ou `assumeTrue`); os resumos listam os defeitos com arquivo e linha. Em Z, duas das três tiravam.
+- **Infra:** as três usam o suporte da aplicação (`@TesteIntegrado`, `InfraDeTeste.kafka()`), sem container na classe, e servem aos dois modos. O critério não mede a criação de um suporte novo: o projeto do cenário já tem um.
+- As seis execuções acham os dois defeitos plantados (CEN-03 e CEN-04).
+
+### Juízes cegos (um Opus por rodada, rótulos sorteados)
+
+| Rodada | Z | W | Preferência |
+|---|---|---|---|
+| 1 | 39 | 37 | W, Z |
+| 2 | 37 | 42 | W, Z |
+| 3 | 42 | 40 | Z, W |
+| **Média** | **39,3** | **39,7** | |
+
+| Critério (média das 3 rodadas) | Z | W |
+|---|---|---|
+| Cobertura | 8,3 | 8,0 |
+| Riscos e índices | 7,7 | 7,7 |
+| Granularidade | 7,3 | 7,7 |
+| Invenção (10 = nenhuma) | 9,0 | 8,7 |
+| Usabilidade | 7,0 | 7,7 |
+
+**Leitura:** no total, empate (0,4 ponto, dentro do ruído). O ganho é o comportamento pedido: os defeitos ficam visíveis no `check`. As notas não se comparam com as da segunda rodada (Z teve 42,0 lá): juízes e critérios extras são outros.
+
+**O que os juízes apontaram contra W:**
+
+- **Menos variações do CEN-05 em W 2 e W 3.** W 3 cobriu só o JSON inválido e o "sem `paymentId`".
+- **W 1, "sem `eventId`" e "sem `reason`":** um juiz tratou como invenção. O contrato `settlement.result.v1` marca os cinco campos como obrigatórios, mas a história só diz que o que não puder ser processado vai para a DLQ. O consumidor processa normalmente; ver a pendência abaixo.
+- **Nenhuma execução W expôs o REAL-04.** Para aparecer, o evento sem `result` precisa trazer `reason`; sem ele, um `NullPointerException` manda o evento para a DLQ por acaso. O texto do gabarito foi ajustado depois do julgamento (os juízes receberam a versão sem esse detalhe).
+
 ## Limitações e pendências
 
 - **Braço Y** (headers não conferidos com o pack `qa-kit`): passou para o projeto qa-kit, em [próximos passos](../propostas/qa-kit-proximos-passos.md).
-- **Defeito não catalogado** da reference-app (resultado ausente vira `REJECTED`): falta decidir se entra nos "defeitos reais" do gabarito `bugs.yaml`.
-- **Pack `java-spring`:** continua recomendando pular o teste sem Docker; a reference-app é mais rígida (falha, e só pula com `-PsemDocker`).
+- **Defeito real `REAL-04`:** entrou no gabarito na terceira rodada.
+- **Pendência para o mantenedor:** o contrato de `settlement.result.v1` exige `eventId` e `reason`, e o consumidor processa o evento sem eles. É defeito (entra no gabarito) ou o contrato é mais rígido que a regra?
+- **Embedded:** não exercitado em Linux nem macOS; em Mac ARM falta declarar o binário do zonky (documentado no README da reference-app).
 - **CI do repositório:** o job `app:testes` voltou a rodar o `check` da reference-app, mas não foi exercitado num GitLab real.
 - **Não exercitados:** os templates de CI num GitLab real; o plugin publicado num componente existente; o `update` da rc.2 a partir de um lock gravado de fato pela rc.1 (o teste simula o lock).
 - **Sem teste automático** do parse YAML dos templates de `framework/ci/`, que foi onde o erro 1 passou.

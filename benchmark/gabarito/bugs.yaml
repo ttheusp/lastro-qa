@@ -172,7 +172,7 @@ itens:
     categoria: defeito-real
     componente: payment-status-processor
     onde: "`PaymentStatusUpdater.apply`"
-    item: "Um resultado de liquidação **sem `result` ou com valor desconhecido** vira `REJECTED` e é publicado, em vez de ir para a DLQ"
+    item: "Um resultado de liquidação **sem `result` ou com valor desconhecido**, com `reason` preenchido, vira `REJECTED` e é publicado, em vez de ir para a DLQ (sem `reason`, cai na DLQ só por acaso, por um `NullPointerException`)"
     achado_por: "automação da PAG-102 (Sonnet 5.5, 1.0.0-rc.2), variação \"sem result\" do CEN-05"
   # ---------------------------------------------------------------- riscos de desenho
   - id: RD-01
