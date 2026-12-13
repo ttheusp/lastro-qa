@@ -31,6 +31,7 @@ As validações da Fase 4 acharam defeitos que **não foram plantados**. Por dec
 | **REAL-02** | payment-initiation-service | `PaymentService` (cancelamento) | O evento de cancelamento é publicado **dentro da transação**: se o commit falha, o evento já saiu (mesmo padrão do BUG-05, no cancelamento) | CEN-12 da PAG-103 (automação, Opus e Sonnet) |
 | **REAL-03** | consent-service | `CreateConsentRequest` | O valor máximo `0,00` é aceito (201), contra a PAG-100 Regra 3 ("maior que zero") | refatoração (Sonnet, 2ª e 4ª rodadas), mapa |
 | **REAL-04** | payment-status-processor | `PaymentStatusUpdater.apply` | Um resultado de liquidação **sem `result` ou com valor desconhecido**, com `reason` preenchido, vira `REJECTED` e é publicado, em vez de ir para a DLQ (sem `reason`, cai na DLQ só por acaso, por um `NullPointerException`) | automação da PAG-102 (Sonnet 5.5, 1.0.0-rc.2), variação "sem result" do CEN-05 |
+| **REAL-05** | payment-status-processor | `SettlementResultListener.onMessage` | Um evento sem campo obrigatório do contrato `settlement.result.v1` é processado e publicado, em vez de ir para a DLQ (CEN-05 da PAG-102): **sem `eventId`**, com qualquer resultado, ou **sem a chave `reason`** num `SETTLED` (num `REJECTED` sem `reason`, cai na DLQ só por acaso, por um `NullPointerException`) | automação da PAG-102 (Sonnet 5.5, 1.0.0-rc.2), variações "sem eventId" e "sem reason" do CEN-05 |
 
 ## Riscos de desenho (não são bugs de código, mas o framework deve apontar)
 

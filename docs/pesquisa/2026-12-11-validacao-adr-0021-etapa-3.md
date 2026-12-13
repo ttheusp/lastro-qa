@@ -75,6 +75,7 @@ O limite de uso da conta interrompeu a primeira rodada: a terceira execução de
 
 - As nove execuções **compilam e rodam**, e as nove acham os **dois defeitos plantados** do processor (CEN-04: resultado sobrescreve pagamento cancelado; CEN-03: sem deduplicação por `eventId`).
 - A terceira falha, onde há, é a variante "evento sem `eventId` → DLQ". A história não diz quais campos são obrigatórios; os juízes a trataram como invenção, igual nos três braços.
+  - *Nota de 13/12:* a decisão mudou depois. O contrato `settlement.result.v1` marca `eventId` e `reason` como obrigatórios e o plano aprovado (CEN-05) manda para a DLQ o "evento sem campo obrigatório": é o defeito real `REAL-05`, e o teste que exige a DLQ acerta. As notas dos juízes não foram recalculadas.
 - **Braço X:** zero símbolos da API do qa-kit (lista D2) nas três execuções.
 
 ### Juízes cegos (0 a 10, um Opus por rodada)
@@ -154,6 +155,7 @@ A auditoria (Opus, só leitura, diff `2739a42..95accef`) **aprovou com ajustes**
 - As três acham os **dois defeitos plantados** (CEN-03 e CEN-04) e conferem os **headers** `eventType` e `eventVersion`.
 - A terceira falha de Z 2 (`sem eventId`) é um **erro do próprio teste gerado** (`NullPointerException` num `Map.of` com valor nulo). Os juízes leram só o nome do teste que falhou e não viram.
 - As duas falhas a mais de Z 3 são a variante `sem eventId` (suposição, como nos outros braços) e `sem result`, que expõe um **defeito não plantado e não catalogado**: o `PaymentStatusUpdater` trata qualquer resultado diferente de `SETTLED`, inclusive ausente, como `REJECTED` e publica, em vez de mandar para a DLQ.
+  - *Nota de 13/12:* a decisão mudou depois. O contrato `settlement.result.v1` marca `eventId` e `reason` como obrigatórios e o plano aprovado (CEN-05) manda para a DLQ o "evento sem campo obrigatório": é o defeito real `REAL-05`, e o teste que exige a DLQ acerta. Na variante `sem eventId` de Z 3, portanto, não era suposição; a de Z 2 continua sendo erro do teste.
 - Z 1 e Z 2 marcaram os testes que falham com a tag que os tira do `check` (a convenção da reference-app, que o benchmark renomeia para `fora-do-check`). Os juízes descontaram.
 
 **Defeito achado pela bateria no suporte novo** (corrigido em `90f764b`): o `EventosKafka` falhava com "Tópico sem partições" ao ler um tópico que o componente só cria ao publicar; o kit antigo esperava até 30 s. Os testes gerados foram executados **com a correção** e **incluindo os marcados fora do `check`**, e é essa execução que os juízes receberam. A execução dos agentes não foi repetida: eles não rodam testes, e a API do suporte não mudou.
@@ -239,13 +241,14 @@ Sem bloqueantes. Três importantes, corrigidos antes da bateria: a `qa-refatorac
 
 - **Menos variações do CEN-05 em W 2 e W 3.** W 3 cobriu só o JSON inválido e o "sem `paymentId`".
 - **W 1, "sem `eventId`" e "sem `reason`":** um juiz tratou como invenção. O contrato `settlement.result.v1` marca os cinco campos como obrigatórios, mas a história só diz que o que não puder ser processado vai para a DLQ. O consumidor processa normalmente; ver a pendência abaixo.
+  - *Nota de 13/12:* a decisão mudou depois. O contrato `settlement.result.v1` marca `eventId` e `reason` como obrigatórios e o plano aprovado (CEN-05) manda para a DLQ o "evento sem campo obrigatório": é o defeito real `REAL-05`, e o teste que exige a DLQ acerta. A nota de invenção dada a W 1 estaria subestimada; não foi recalculada.
 - **Nenhuma execução W expôs o REAL-04.** Para aparecer, o evento sem `result` precisa trazer `reason`; sem ele, um `NullPointerException` manda o evento para a DLQ por acaso. O texto do gabarito foi ajustado depois do julgamento (os juízes receberam a versão sem esse detalhe).
 
 ## Limitações e pendências
 
 - **Braço Y** (headers não conferidos com o pack `qa-kit`): passou para o projeto qa-kit, em [próximos passos](../propostas/qa-kit-proximos-passos.md).
 - **Defeito real `REAL-04`:** entrou no gabarito na terceira rodada.
-- **Pendência para o mantenedor:** o contrato de `settlement.result.v1` exige `eventId` e `reason`, e o consumidor processa o evento sem eles. É defeito (entra no gabarito) ou o contrato é mais rígido que a regra?
+- **Defeito real `REAL-05`:** decidido em 13/12 que o evento sem `eventId` ou `reason`, processado em vez de ir para a DLQ, entra no gabarito. Nenhuma bateria nova foi rodada por isso.
 - **Embedded:** não exercitado em Linux nem macOS; em Mac ARM falta declarar o binário do zonky (documentado no README da reference-app).
 - **CI do repositório:** o job `app:testes` voltou a rodar o `check` da reference-app, mas não foi exercitado num GitLab real.
 - **Não exercitados:** os templates de CI num GitLab real; o plugin publicado num componente existente; o `update` da rc.2 a partir de um lock gravado de fato pela rc.1 (o teste simula o lock).

@@ -25,6 +25,7 @@ Mesma tarefa nos três braços: `qa-automacao` da camada integrada do payment-st
 
 - Os três braços **compilam e rodam**. Os três falham **exatamente** nos dois defeitos plantados do processor: o resultado sobrescreve um pagamento cancelado (CEN-04) e não há deduplicação por `eventId` (CEN-03).
 - A linha de base falha também numa variante extra do CEN-05 (evento sem `eventId` → DLQ). A história não decide esse comportamento; o juiz classificou a falha como invenção.
+  - *Nota de 13/12:* a decisão mudou depois. O contrato `settlement.result.v1` marca `eventId` e `reason` como obrigatórios e o plano aprovado (CEN-05) manda para a DLQ o "evento sem campo obrigatório": é o defeito real `REAL-05`, e o teste que exige a DLQ acerta. As notas dos juízes não foram recalculadas.
 - **Braço X:** zero símbolos da API do kit no código gerado (critério de aceite do item 8). A linha "Suporte de teste" registrou "Testcontainers direto", lida do build.
 - **Braço Y:** a linha "Suporte de teste" registrou "qa-kit (infra, eventos)", também lida do build, e o código usa o kit como os testes existentes.
 

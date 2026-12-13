@@ -42,6 +42,7 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 ### Benchmark
 
 - **Novo:** `REAL-04` no gabarito: resultado de liquidação ausente ou desconhecido vira `REJECTED` e é publicado.
+- **Novo:** `REAL-05` no gabarito: evento sem `eventId` (ou `SETTLED` sem `reason`), obrigatórios no contrato, é processado em vez de ir para a DLQ.
 - **Quebra:** sobra um cenário de automação (`automacao-PAG-102`), agora sobre a reference-app sem o kit. O `-sem-kit` ficou redundante e saiu; o `-com-qa-kit` saiu e é pendência do projeto qa-kit.
 
 ### Documentação
