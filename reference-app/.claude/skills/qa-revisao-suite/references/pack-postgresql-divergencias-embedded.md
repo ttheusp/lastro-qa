@@ -8,3 +8,5 @@
 | Windows | Via Docker | Nativo. **Pode exigir o Visual C++ 2013 Redistributable** | Sem o redistributable, o embedded não sobe: registre como pré-requisito |
 | Isolamento e locks | Idênticos ao PostgreSQL | Idênticos (é PostgreSQL real) | Nenhum |
 | Falha de rede (latência, banco inacessível) | Toxiproxy entre o componente e o banco (módulo `toxiproxy` do Testcontainers) | **Não existe** | Teste de falha de rede só com Docker |
+
+**Regra:** um teste que depende de algo marcado **Não existe**, ou de extensão que os binários não trazem, é **pulado com aviso visível** no modo embedded, pela anotação de "só com Docker" do suporte do projeto (pack `java-spring`), e roda no CI.

@@ -26,7 +26,7 @@ O agente produz o relatório, e **o humano aprova** (N-09).
 
 ## 2. Qualidade do código de teste
 
-As regras T-01 a T-27 estão em `nucleo/regras/codigo-de-teste-java.md`. Cite o ID em cada achado.
+As regras T-01 a T-28 estão em `nucleo/regras/codigo-de-teste-java.md`. Cite o ID em cada achado.
 
 | ID | Verificação | Regras |
 |---|---|---|
@@ -53,6 +53,7 @@ As regras T-01 a T-27 estão em `nucleo/regras/codigo-de-teste-java.md`. Cite o 
 | **RV-25** | Mutation testing (PIT) no código alterado: cada mutante sobrevivente foi analisado. Ou foi morto com uma asserção nova, ou foi justificado como equivalente |
 | **RV-26** | A cobertura de linha não é usada como argumento de qualidade. Linhas cobertas sem verificação são apontadas |
 | **RV-27** | Contrato: o payload inteiro é validado contra o schema estrito e comparado com o exemplo (ADR-0008) |
+| **RV-28** | Nenhum teste que expõe um defeito foi tirado do `check` (tag excluída pelo build, `@Disabled`, `assumeTrue`, filtro) sem aprovação humana registrada | T-28, N-06 |
 
 ## 4. Performance da suíte
 

@@ -23,7 +23,7 @@ Aplique estas regras a todo código de teste. Cada regra tem um ID para ser cita
 | Preparação por teste | `@BeforeEach` | `@BeforeMethod` |
 | Parametrização (T-17) | `@ParameterizedTest` + `@MethodSource`/`@CsvSource` | `@DataProvider` |
 | Classificação ou filtro (T-19) | `@Tag("…")` | `groups = {"…"}` |
-| Desligar teste | `@Disabled("motivo + prazo")` | `@Test(enabled = false)` + comentário com motivo e prazo |
+| Desligar teste (nunca um que expõe defeito sem aprovação, T-28) | `@Disabled("motivo + prazo")` | `@Test(enabled = false)` + comentário com motivo e prazo |
 | Ordem e dependência (**proibidas**, T-12) | `@TestMethodOrder` | `dependsOnMethods`, `priority` |
 
 ## Estrutura e legibilidade
@@ -71,6 +71,8 @@ Aplique estas regras a todo código de teste. Cada regra tem um ID para ser cita
   - **Efeito observável aqui** (resposta, banco, evento publicado): a asserção é sobre o efeito. Se o dado devolvido por um stub foi gravado, isso **já prova** a chamada: não repita com `verify`.
   - **Efeito em outro sistema** (devolver um recurso, notificar um parceiro): a chamada **é** o efeito. Aí, verificar a interação é o certo: o corpo esperado fica no stub (T-25) e o teste confere quantas vezes ele foi chamado, numa linha com o mesmo matcher (`verify(exactly(1), postRequestedFor(...).withRequestBody(equalToJson(esperado)))`).
   - `verify` também serve para "**não** chamou" e "chamou N vezes" quando isso é a regra (ex.: no acerto do cache, não consulta a origem).
+
+- **T-28 Teste que expõe um defeito fica no `check`.** Quando o teste falha porque o código contraria a regra ou o contrato aprovados, ele continua rodando e falhando. Não o tire do `check` (tag que o build exclui, `@Disabled`, `@Test(enabled = false)`, `assumeTrue`, outro source set ou filtro) **sem aprovação humana registrada** (quem, quando e por quê, no plano da história ou em `.qa/local/excecoes.md`). O defeito vai para o resumo com a evidência: teste, esperado, obtido e arquivo:linha provável. A convenção do projeto de excluir testes do `check` vale para o que o time já marcou; **não autoriza o agente a excluir os testes que ele escreveu**.
 
 ## Dublês
 

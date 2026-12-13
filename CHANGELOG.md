@@ -30,11 +30,18 @@ Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa *
 
 ### reference-app
 
-- **Quebra (só do exemplo):** os testes deixaram de usar o kit. Usam Testcontainers e Spring Boot direto, com o suporte da própria aplicação no módulo `apoio-de-teste` (`InfraDeTeste`, `@TesteIntegrado`, `@TesteFuncional`, `EventosKafka`), no padrão do pack `java-spring`. Classes e métodos de teste não mudaram de nome, e o resultado é o mesmo da rc.1 (106 testes, 87 passam, 18 falham pelos bugs plantados, 1 pulado). Sem o modo embedded: os integrados e funcionais precisam de Docker e **falham** sem ele; `./gradlew check -PsemDocker` os pula de propósito e avisa no fim do build.
+- **Quebra (só do exemplo):** os testes deixaram de usar o kit. Usam Testcontainers e Spring Boot direto, com o suporte da própria aplicação no módulo `apoio-de-teste` (`InfraDeTeste`, `@TesteIntegrado`, `@TesteFuncional`, `EventosKafka`), no padrão do pack `java-spring`. Classes e métodos de teste não mudaram de nome, e o resultado é o mesmo da rc.1 (106 testes, 87 passam, 18 falham pelos bugs plantados, 1 pulado). Como na rc.1, rodam com Testcontainers ou, sem Docker, com embedded (PostgreSQL zonky 17.12 e Kafka do `spring-kafka-test`); `-Pinfra=auto|containers|embedded` escolhe, `CI=true` força containers e `@SoComDocker` pula, com aviso, o que o embedded não reproduz.
+- **Correção (suporte):** ler um tópico que o componente só cria ao publicar falhava com "Tópico sem partições"; o leitor agora espera até 30 s.
 - **Novo:** o CI do repositório volta a rodar o `check` da aplicação, no job `app:testes`.
+
+### Regras, packs e skills
+
+- **Novo (quebra de comportamento do agente):** regra **T-28** e item **RV-28**: um teste que falha porque expõe um defeito **fica no `check`**; tirar (tag excluída, `@Disabled`, `assumeTrue`) só com aprovação humana registrada. A N-06 e a `qa-automacao` citam a regra; antes a skill sugeria marcar o teste com `@Tag("defeito-<ID>")`, e o agente copiava a convenção do projeto de tirar essa tag do `check`.
+- **Correção (quebra em relação às versões anteriores desta RC):** o pack `java-spring` volta a ensinar os **mesmos testes com Testcontainers ou embedded** (briefing, seção 7.2): um suporte pequeno no projeto escolhe o modo e o CI força containers. Saem o "sem Docker: pulado" e o "não construa um mecanismo de troca". Os packs `kafka`, `postgresql`, `mongodb` e `redis` foram alinhados; o `oracle` continua só Testcontainers.
 
 ### Benchmark
 
+- **Novo:** `REAL-04` no gabarito: resultado de liquidação ausente ou desconhecido vira `REJECTED` e é publicado.
 - **Quebra:** sobra um cenário de automação (`automacao-PAG-102`), agora sobre a reference-app sem o kit. O `-sem-kit` ficou redundante e saiu; o `-com-qa-kit` saiu e é pendência do projeto qa-kit.
 
 ### Documentação

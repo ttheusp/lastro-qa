@@ -23,7 +23,7 @@ Você vai produzir um **relatório de revisão** para o revisor humano. Você **
 Para cada classe de teste:
 
 1. Leia a classe de produção que ela exercita. Um teste só pode ser julgado diante do comportamento real. Exemplo: um teste que "codifica" um bug como se fosse o comportamento correto.
-2. Aplique **todas** as linhas do checklist (`references/revisao-suite.md`): RV-01 a RV-05, RV-10 a RV-24, RV-25 a RV-27, RV-30 a RV-34 e RV-40 a RV-44, citando a regra T correspondente.
+2. Aplique **todas** as linhas do checklist (`references/revisao-suite.md`): RV-01 a RV-05, RV-10 a RV-24, RV-25 a RV-28, RV-30 a RV-34 e RV-40 a RV-44, citando a regra T correspondente.
 3. **Procure o que o teste NÃO verifica.** É o achado mais valioso:
    - comportamento da história sem teste;
    - risco do checklist RS sem cenário;

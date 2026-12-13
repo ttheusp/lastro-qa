@@ -73,12 +73,12 @@ Para cada cenário aprovado:
 
 ## 4. Rodar e tratar falhas (N-06)
 
-Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. Sem Docker na máquina, rode o que o suporte do projeto permitir (embedded, se houver) e diga no resumo o que ficou só para o CI.
+Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`. Sem Docker na máquina, os mesmos testes rodam no modo embedded do suporte do projeto (pack da stack); o que só roda com Docker é pulado com aviso: diga no resumo o que ficou só para o CI.
 
 | A causa é… | O que fazer |
 |---|---|
 | O teste (massa, asserção errada em relação à regra aprovada) | Corrija o teste e explique a correção |
-| O código (o comportamento contraria a regra ou o contrato aprovados) | **Não mexa no teste.** Reporte o defeito: esperado, obtido, arquivo:linha provável. Combine com o time: corrigir no mesmo MR, ou abrir o defeito e marcar o teste com `@Tag("defeito-<ID>")` com o motivo (**nunca** `@Disabled` silencioso, RV-43) |
+| O código (o comportamento contraria a regra ou o contrato aprovados) | **Não mexa no teste nem o tire do `check`** (T-28): ele fica falhando. Reporte o defeito: teste, esperado, obtido, arquivo:linha provável. O time decide: corrigir no mesmo MR, ou abrir o defeito. Tirá-lo do `check` só com aprovação registrada. Um `@Tag("defeito-<ID>")` serve para localizar o teste, desde que o build não exclua essa tag |
 | Dúvida de regra | Pare e pergunte. Não "ajuste" o esperado |
 
 ## 5. Entregar
@@ -92,6 +92,7 @@ Rode a camada que você mexeu, por exemplo `./gradlew :<modulo>:functionalTest`.
 ## Antes de entregar, confira
 
 - [ ] Nenhum teste de cenário não aprovado ou "a confirmar".
+- [ ] Nenhum teste seu foi tirado do `check` (T-28): os que expõem defeito continuam falhando e estão no resumo, mesmo que o projeto tenha uma tag que o build exclui.
 - [ ] Todo teste fora do unitário tem `@DisplayName` com os IDs e `@Tag` da história, e uma asserção que pode falhar.
 - [ ] Nas camadas altas, um teste por fluxo; nenhum teste existe só para verificar um campo que outro teste do mesmo fluxo já produz.
 - [ ] Resposta comparada inteira, numa asserção, contra um esperado reutilizável; nenhum campo dinâmico fora da comparação.

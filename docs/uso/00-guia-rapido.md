@@ -187,7 +187,7 @@ Planeje os testes da PAG-123 seguindo .github/skills/qa-planejar/SKILL.md.
 ## Perguntas frequentes
 
 **Preciso de Docker?**
-Não. Sem Docker, os testes integrados e funcionais usam a infra embarcada (PostgreSQL e Kafka). No CI, sempre Testcontainers ([05](05-testes-locais.md)).
+Não para rodar os testes, se o suporte do projeto tiver o modo embedded (é o que o framework ensina): sem Docker eles usam PostgreSQL e Kafka embedded. No CI, sempre Testcontainers ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)).
 
 **O agente pode escrever teste antes da aprovação do plano?**
 Não (N-01). Se ele tentar, responda "siga o qa-framework: N-01". O CI também barra: o `qa:plano-aprovado` recusa teste com `@Tag("PAG-123")` sem o plano aprovado (com quem aprovou, a data e a versão) na branch do MR.

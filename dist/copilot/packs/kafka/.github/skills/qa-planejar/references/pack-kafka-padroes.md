@@ -15,6 +15,8 @@
 - **Payload inteiro** com JsonUnit (T-06) e headers verificados.
 - **Consumo assíncrono:** verifique o **efeito** (banco, evento de saída) com Awaitility. Para afirmar que algo não aconteceu, confirme antes que o evento foi consumido, e então verifique (`06-riscos-sistemicos.md`).
 
+O leitor e os testes são os mesmos com Testcontainers ou com o broker embedded: só o endereço do broker muda, e quem o entrega é o suporte do projeto (pack `java-spring`).
+
 ## Cenários obrigatórios por consumidor (checklist RS)
 
 | Cenário | Regra | Camada |

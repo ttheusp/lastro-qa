@@ -48,24 +48,53 @@ O projeto separado, que roda em uat depois do deploy do componente, segue o nome
 
 ## Integrado e funcional local
 
-- **Infra compartilhada, nunca por classe.** Siga o suporte que o projeto já usa (`qa/contexto.md`, linha "Suporte de teste"; com o `qa-kit`, o pack `qa-kit`). Sem suporte próprio, o padrão público (Spring Boot 4, Testcontainers 2) é **uma classe de declaração com os containers em campos estáticos**, importada com `@ImportTestcontainers` por uma anotação da camada:
+- **Infra compartilhada, nunca por classe.** Siga o suporte que o projeto já usa (`qa/contexto.md`, linha "Suporte de teste"; com o `qa-kit`, o pack `qa-kit`).
+- **Os mesmos testes rodam com Testcontainers ou com embedded.** Quem escolhe é o suporte, nunca o teste: com Docker, containers; sem Docker, embedded; **no CI, sempre containers**, e sem Docker o build falha. Nada de duplicar classe de teste por modo, e nunca H2.
+- **Sem suporte próprio, crie-o uma vez**, pequeno, só com a infra que o componente usa, e registre no resumo. O padrão público (Spring Boot 4, Testcontainers 2) é um inicializador de contexto que sobe a infra uma vez por JVM e publica as propriedades:
 
   ```java
-  interface InfraDeTeste {   // campos estáticos: os containers sobem uma vez por JVM, mesmo com mais de um contexto
-      @ServiceConnection PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:<versão da produção>");   // org.testcontainers.postgresql
-      @ServiceConnection KafkaContainer KAFKA = new KafkaContainer("apache/kafka:<versão>");                        // org.testcontainers.kafka
+  public final class InfraDeTeste implements ApplicationContextInitializer<ConfigurableApplicationContext> {
+      private static Map<String, Object> propriedades;   // uma vez por JVM, mesmo com mais de um contexto
+
+      @Override
+      public void initialize(ConfigurableApplicationContext contexto) {
+          contexto.getEnvironment().getPropertySources().addFirst(new MapPropertySource("infraDeTeste", propriedades()));
+      }
+
+      private static synchronized Map<String, Object> propriedades() {
+          if (propriedades == null) {
+              // containers(): PostgreSQLContainer e KafkaContainer, com as versões da produção
+              // embedded():   EmbeddedPostgres (zonky) e EmbeddedKafkaKraftBroker (spring-kafka-test)
+              // as duas devolvem spring.datasource.url/username/password e spring.kafka.bootstrap-servers
+              propriedades = usarContainers() ? containers() : embedded();
+          }
+          return propriedades;
+      }
+
+      private static boolean usarContainers() {
+          boolean ci = "true".equalsIgnoreCase(System.getenv("CI"));
+          String modo = ci ? "containers" : System.getProperty("infra", "auto");   // auto | containers | embedded
+          if (modo.equals("embedded")) return false;
+          boolean docker = DockerClientFactory.instance().isDockerAvailable();
+          if (!docker && modo.equals("containers")) throw new IllegalStateException("Este modo exige Docker, e ele não está disponível.");
+          return docker;
+      }
   }
 
   @Target(TYPE) @Retention(RUNTIME)
-  @SpringBootTest @ImportTestcontainers(InfraDeTeste.class) @ActiveProfiles("test")
-  @Testcontainers(disabledWithoutDocker = true)   // sem Docker: pulada, com o build verde; se isso engana, falhe e pule só a pedido
+  @SpringBootTest @ContextConfiguration(initializers = InfraDeTeste.class) @ActiveProfiles("test")
   public @interface TesteIntegrado { }
   ```
 
+  - O build repassa a escolha para a JVM do teste (no Gradle, `-Pinfra=...` vira `systemProperty("infra", ...)`) e mostra no console que rodou em embedded e o que foi pulado.
+  - **O que o embedded não reproduz** (os itens marcados **Não** no `divergencias-embedded.md` de cada pack, como falha de rede) é **pulado com aviso visível** nesse modo, por uma anotação do suporte com `ExecutionCondition` que diz o motivo. No CI ele roda.
+  - **Sem embedded fiel** (Oracle): só containers; sem Docker, pulado com aviso.
+  - Alinhe os binários embedded à versão maior da produção (BOM `io.zonky.test.postgres:embedded-postgres-binaries-bom`).
+  - Exemplo completo, com o leitor de eventos: o módulo `apoio-de-teste` da aplicação de referência do lastro-qa.
   - Todas as classes da camada usam a **mesma** anotação, para o contexto também ser reaproveitado (T-22). Containers como `@Bean` numa `@TestConfiguration` vivem **por contexto**: cada contexto diferente sobe outro conjunto.
   - **Funcional:** a mesma ideia, com `@SpringBootTest(webEnvironment = RANDOM_PORT)` e a mesma `InfraDeTeste`, numa anotação própria da camada.
   - **Não** declare containers na classe de teste (`@Container`, estático ou não, `@Bean` ou `@DynamicPropertySource` próprios), nem `@SpringBootTest` direto: use a anotação da camada.
-- **Sem Docker e sem embedded no projeto:** o teste é pulado na máquina e roda no CI. No CI, pulado é defeito do pipeline: desative a condição na tarefa de teste quando `CI=true` (`systemProperty("junit.jupiter.conditions.deactivate", "org.testcontainers.junit.jupiter.TestcontainersExtension")`), e a falta de Docker vira erro. Não construa um mecanismo de troca entre containers e embedded só para a história: registre a lacuna no resumo (T-23).
+- **O suporte que o projeto já usa não tem embedded:** não o reescreva só por causa de uma história. Sem Docker, o teste é pulado com aviso, roda no CI, e a lacuna vai para o resumo.
 - **Cache de contexto (RV-31):**
   - evite `@MockitoBean`/`@MockBean` variando entre classes;
   - prefira WireMock para as dependências HTTP;

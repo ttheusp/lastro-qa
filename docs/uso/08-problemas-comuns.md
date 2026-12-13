@@ -37,7 +37,8 @@ epos` |
 |---|---|---|
 | `Could not resolve ...` ou timeout em `repo.maven.apache.org` | Maven Central bloqueado | `qaMavenUrl` no `~/.gradle/gradle.properties` ([00, item 4](00-levar-para-a-empresa.md#4-conferir-a-rede-da-empresa)) |
 | O `gradlew` não baixa o Gradle (`services.gradle.org`) | Distribuição do Gradle bloqueada | Troque `distributionUrl` em `gradle/wrapper/gradle-wrapper.properties` |
-| Testcontainers não acha Docker, ou os testes integrados aparecem pulados | Sem Docker na máquina | Suba o Docker. No CI, falta de Docker tem de ser erro ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)) |
+| Testcontainers não acha Docker, ou os testes integrados aparecem pulados | Sem Docker, e o suporte do projeto não tem modo embedded (ou o teste só roda com Docker) | Suba o Docker, ou veja o modo embedded em [05](05-testes-locais.md#2-a-infra-dos-testes-integrados). No CI, falta de Docker tem de ser erro |
+| O PostgreSQL embedded não sobe no Windows | Falta o Visual C++ Redistributable | Peça a instalação, ou rode com Docker |
 | Falha ao baixar `postgres` ou `apache/kafka` | Docker Hub bloqueado | `hub.image.name.prefix` no `~/.testcontainers.properties` ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)) |
 | (qa-kit) Teste pulado com "requer Docker" | `@RequiresDocker` no modo embedded | Esperado. Ele roda no CI ou com Docker |
 | Passa na infra embarcada e falha em containers | Diferença entre a infra embarcada e a real | Vale o resultado dos containers. Veja as divergências do pack |

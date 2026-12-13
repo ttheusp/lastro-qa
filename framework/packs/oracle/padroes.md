@@ -1,6 +1,6 @@
 # Pack oracle: padrões de teste com Oracle
 
-- **Não há embedded fiel.** Os testes integrados com Oracle usam **só Testcontainers** (imagem Oracle Free, ex.: `gvenzl/oracle-free`, com a versão alinhada à produção, que é desconhecida). Sem Docker, eles são **pulados com aviso visível** (`@Testcontainers(disabledWithoutDocker = true)` ou o equivalente do suporte do projeto), e no CI sempre rodam (ADR-0010).
+- **Não há embedded fiel.** Os testes integrados com Oracle usam **só Testcontainers** (imagem Oracle Free, ex.: `gvenzl/oracle-free`, com a versão alinhada à produção, que é desconhecida). Sem Docker, eles são **pulados com aviso visível** (pela anotação de "só com Docker" do suporte do projeto, pack `java-spring`), e no CI sempre rodam (ADR-0010).
 - **Nunca** use H2 em "modo Oracle" como substituto: a compatibilidade é parcial e dá falsa confiança.
 - Os mesmos princípios do pack `postgresql` valem para:
   - migrações no teste;

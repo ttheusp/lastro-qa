@@ -2,7 +2,7 @@
 
 O que o dev roda antes de abrir o MR. Os comandos são os do **build do time**: o framework não traz código de teste. Os exemplos abaixo usam as camadas `test`, `integrationTest` e `functionalTest` em Gradle, como na [aplicação de referência](../../reference-app); se o projeto usa outros nomes ou Maven, valem os dele.
 
-**Pré-requisitos:** JDK 21 e, para os testes com Testcontainers, Docker.
+**Pré-requisitos:** JDK 21. Docker é o preferido para os testes integrados; sem ele, o suporte do projeto usa infra embedded.
 
 ## 1. Os comandos
 
@@ -18,10 +18,19 @@ No projeto `<componente>-api-test`, o comando é só `.\gradlew.bat test`, com `
 
 ## 2. A infra dos testes integrados
 
-O padrão do pack `java-spring`, quando o projeto ainda não tem suporte próprio, é o Testcontainers com os containers declarados uma vez e uma anotação por camada (exemplo: [apoio-de-teste/](../../reference-app/apoio-de-teste/src/main/java/com/example/payments/apoio)).
+Os mesmos testes rodam com **Testcontainers** (preferido) ou com **embedded** (para quem não tem Docker), e quem troca é o suporte do projeto, não o teste:
 
-- **Sem Docker na máquina**, o comportamento é o do suporte do projeto. O recomendado, e o da aplicação de referência, é o teste **falhar** com uma mensagem clara e só ser pulado a pedido (na aplicação de referência, `-PsemDocker`). No CI, falta de Docker tem de ser erro, nunca teste pulado.
-- **Projeto com infra embarcada** (ou com o qa-kit, que tem os dois modos): se passa no embarcado e falha em containers, vale o resultado dos containers. Cada pack lista as diferenças conhecidas (`pack-<pack>-divergencias-embedded.md`, nas referências das skills).
+| Situação | Infra |
+|---|---|
+| Máquina com Docker | Containers |
+| Máquina sem Docker | Embedded, com aviso no console |
+| CI | **Sempre containers**; sem Docker, o build falha |
+
+O pack `java-spring` ensina o agente a criar esse suporte quando o projeto não tem; a [aplicação de referência](../../reference-app/README.md#com-ou-sem-docker) é o exemplo, com `-Pinfra=auto|containers|embedded`. O qa-kit, opcional, tem os mesmos dois modos.
+
+- **O que o embedded não reproduz** (ex.: falha de rede) é pulado com aviso nesse modo e roda no CI. Cada pack lista as diferenças (`pack-<pack>-divergencias-embedded.md`, nas referências das skills). Se passa no embedded e falha em containers, vale o resultado dos containers.
+- **Sem embedded fiel** (Oracle): só containers; sem Docker, o teste é pulado com aviso.
+- **Projeto com suporte sem embedded:** sem Docker, esses testes ficam para o CI.
 
 **Docker com registry da empresa:** se a máquina não alcança o Docker Hub, configure o prefixo do registry interno uma vez, em `%USERPROFILE%\.testcontainers.properties`:
 
@@ -78,6 +87,6 @@ O relatório fica em `build\reports\pitest\index.html`. Mutante que sobreviveu �
 
 ## 7. Antes de abrir o MR
 
-- [ ] `.\gradlew.bat check` verde **e sem testes pulados** por falta de Docker (um teste pulado não testou nada).
+- [ ] `.\gradlew.bat check` verde. Testes pulados por falta de Docker não testaram nada: confira que o CI os roda. Teste que expõe defeito continua no `check`, falhando, até o time decidir (T-28).
 - [ ] `@DisplayName` dos testes novos legível para quem não programa, começando pelos IDs dos CAs, e `@Tag` da história nas camadas altas.
 - [ ] Mutação (se o build tem a tarefa) rodada nas classes da história, e os sobreviventes lidos.

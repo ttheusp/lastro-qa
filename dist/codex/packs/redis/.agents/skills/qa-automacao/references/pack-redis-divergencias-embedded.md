@@ -6,4 +6,4 @@
 | Linux e macOS | A da imagem | Binários que exigem **OpenSSL 3** em runtime | Falha ao subir se a máquina não tiver OpenSSL 3 |
 | Indisponibilidade simulada | Parar o container ou usar Toxiproxy | Parar o servidor embedded | Falha de rede só com Docker |
 
-Recomendação: se o uso de Redis for só cache simples, o embedded atende. Para lock, scripts Lua ou comandos novos, o teste só roda com Docker: sem ele, é pulado com aviso visível (`@Testcontainers(disabledWithoutDocker = true)` ou o equivalente do suporte do projeto).
+Recomendação: se o uso de Redis for só cache simples, o embedded atende. Um teste que depende de lock, script Lua ou comando que o embedded não tem é **pulado com aviso visível** no modo embedded, pela anotação de "só com Docker" do suporte do projeto (pack `java-spring`), e roda no CI.

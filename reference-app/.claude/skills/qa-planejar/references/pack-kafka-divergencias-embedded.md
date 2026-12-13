@@ -11,4 +11,4 @@
 | Configuração do broker | Via variáveis de ambiente da imagem | Via `brokerProperties` | Mantenha as duas configurações alinhadas no suporte de teste |
 | Criação automática de tópico | Conforme a imagem | Conforme as `brokerProperties` | Crie os tópicos explicitamente nos testes |
 
-**Regra:** um teste que depende de algo marcado **Não** só roda com Docker: sem ele, é pulado com aviso visível (`@Testcontainers(disabledWithoutDocker = true)` ou o equivalente do suporte do projeto).
+**Regra:** um teste que depende de algo marcado **Não** é **pulado com aviso visível** no modo embedded, pela anotação de "só com Docker" do suporte do projeto (pack `java-spring`), e roda no CI.

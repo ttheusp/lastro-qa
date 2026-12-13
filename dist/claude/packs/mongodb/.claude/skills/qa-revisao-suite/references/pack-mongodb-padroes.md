@@ -11,5 +11,5 @@
 - **Concorrência (RS-02):**
   - `@Version` (lock otimista) ou `findAndModify` condicional (`status` no filtro);
   - teste as duas escritas concorrentes e o resultado das operações condicionais (`modifiedCount = 0`).
-- **Transações multidocumento** exigem replica set. No modo embedded, isso precisa de configuração explícita (veja as divergências). Testes que dependem disso e não rodarem no embedded só rodam com Docker: sem ele, é pulado com aviso visível (`@Testcontainers(disabledWithoutDocker = true)` ou o equivalente do suporte do projeto).
+- **Transações multidocumento** exigem replica set. No modo embedded, isso precisa de configuração explícita (veja as divergências). Um teste que depende disso e não roda no embedded é **pulado com aviso visível** no modo embedded, pela anotação de "só com Docker" do suporte do projeto (pack `java-spring`), e roda no CI.
 - **Consultas com dados discriminantes:** o documento que deveria aparecer **e** o que não deveria.

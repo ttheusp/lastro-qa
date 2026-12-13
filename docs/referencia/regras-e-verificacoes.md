@@ -5,7 +5,7 @@
 | Família | O que é | Quem aplica | Fonte |
 |---|---|---|---|
 | [N-01 a N-09](#n-inegociáveis) | Inegociáveis do núcleo | Todas as skills; gates do CI | `framework/nucleo/nucleo.md`, seção 1 |
-| [T-01 a T-27](#t-código-de-teste-java) | Regras de código de teste Java | `qa-automacao`, `qa-refatoracao-testes`, `qa-revisao-suite` | `framework/nucleo/regras/codigo-de-teste-java.md` |
+| [T-01 a T-28](#t-código-de-teste-java) | Regras de código de teste Java | `qa-automacao`, `qa-refatoracao-testes`, `qa-revisao-suite` | `framework/nucleo/regras/codigo-de-teste-java.md` |
 | [RV-01 a RV-44](#rv-revisão-da-suíte) | Checklist de revisão da suíte | `qa-revisao-suite`, `qa-refatoracao-testes` | `framework/conhecimento/checklists/revisao-suite.md` |
 | [RS-01 a RS-16](#rs-riscos-sistêmicos) | Checklist de riscos sistêmicos | `qa-planejar`, `qa-mapa-sistema`, `qa-revisao-suite` | `framework/conhecimento/checklists/riscos-sistemicos.md` |
 | [PF-01 a PF-09](#pf-performance) | Checklist de atenção a performance | `qa-planejar` | `framework/conhecimento/checklists/performance.md` |
@@ -47,7 +47,7 @@ O que um gate verifica: N-01 (`qa:plano-aprovado`) e parte da N-05 (o hook QaGua
 | Rastreabilidade e evidência | T-19 (`@Tag` da história e IDs no `@DisplayName`, sem código extra), T-20 (evidência só com a ferramenta do projeto) |
 | Eficácia e performance da suíte | T-21 (mutação), T-22 (suíte rápida) |
 
-T-23 a T-27 entraram na `arquivo/v2.0.0` ([ADR-0019](../adr/0019-codigo-de-teste-enxuto.md)). A fonte traz também a tabela de equivalência JUnit 5 × TestNG. Exemplos bons e ruins: `framework/conhecimento/exemplos/01` a `07`.
+T-28 (teste que expõe defeito fica no `check`) entrou na 1.0.0-rc.2. T-23 a T-27 entraram na `arquivo/v2.0.0` ([ADR-0019](../adr/0019-codigo-de-teste-enxuto.md)). A fonte traz também a tabela de equivalência JUnit 5 × TestNG. Exemplos bons e ruins: `framework/conhecimento/exemplos/01` a `07`.
 
 ## RV: revisão da suíte
 
@@ -55,7 +55,7 @@ T-23 a T-27 entraram na `arquivo/v2.0.0` ([ADR-0019](../adr/0019-codigo-de-teste
 |---|---|
 | 1. Cobertura de requisitos | RV-01 a RV-05 |
 | 2. Qualidade do código de teste | RV-10 a RV-24 (cada uma aponta as regras T que verifica) |
-| 3. Eficácia | RV-25 a RV-27 (mutação, cobertura sem verificação, contrato) |
+| 3. Eficácia | RV-25 a RV-28 (mutação, cobertura sem verificação, contrato, teste com defeito mantido no `check`) |
 | 4. Performance da suíte | RV-30 a RV-34 |
 | 5. Flakiness (ambiente integrado e E2E) | RV-40 a RV-44 |
 

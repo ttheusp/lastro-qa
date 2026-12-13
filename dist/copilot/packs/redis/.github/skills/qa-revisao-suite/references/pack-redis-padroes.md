@@ -1,5 +1,6 @@
 # Pack redis: padrões de teste com Redis
 
+- **Redis de verdade nos testes integrados** (Testcontainers ou embedded, pelo suporte de teste do projeto, com os mesmos testes nos dois modos; pack `java-spring`). Ver `divergencias-embedded.md`.
 - **Cache (PF-07):** teste os quatro comportamentos:
   - *miss* → busca na origem e grava;
   - *hit* → não busca na origem (verifique pelo efeito, ex.: o WireMock não recebeu a chamada);

@@ -127,7 +127,7 @@ Se a empresa adota o **qa-kit** (projeto à parte, com o repositório dele), acr
 | JDK 21 | Sim | Roda o `QaSync` e o build |
 | Git com acesso ao GitLab da empresa | Sim | O `QaSync` clona o framework com as credenciais que o dev já usa |
 | IntelliJ com o plugin do GitHub Copilot, em **modo agente** | Sim | Confirmado em 02/12/2026: o plugin da empresa lê o `AGENTS.md` e as skills |
-| Docker | Não | Sem Docker, os testes com Testcontainers rodam só no CI ([05](05-testes-locais.md)); quem tem infra embarcada no projeto continua usando-a |
+| Docker | Não | Sem Docker, os testes usam o modo embedded do suporte do projeto ([05](05-testes-locais.md)); sem esse modo, rodam só no CI |
 | MCP do Jira (Atlassian Rovo) | Não | Lê a história direto do Jira. Sem ele, o dev cola a história no chat. No IntelliJ, a configuração é de cada usuário, em *Settings > Tools > GitHub Copilot > MCP* (a sua já funciona, confirmada em 02/12/2026) |
 
 ## 6. Checklist antes do primeiro time

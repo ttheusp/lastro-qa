@@ -13,6 +13,7 @@ Aplica-se a: **/src/test/**/*.java, **/src/integrationTest/**/*.java, **/src/fun
 - T-27 Granularidade da asserção acompanha a camada
 - T-07 Exceções e erros
 - T-08 Efeito, não implementação
+- T-28 Teste que expõe um defeito fica no `check`
 - T-09 Mock só na fronteira
 - T-10 HTTP externo é WireMock, numa classe de dependências por cenário
 - T-25 A expectativa da requisição fica no stub

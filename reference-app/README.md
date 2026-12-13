@@ -23,7 +23,7 @@ Para entender o todo, veja o mapa do sistema: [system-map/payments/mapa-gerado.m
 
 ## Como rodar
 
-Pré-requisitos: JDK 21 e Docker.
+Pré-requisitos: JDK 21 e Docker, para subir a aplicação. Os [testes](#testes) rodam também sem Docker.
 
 ```bash
 ./gradlew build                      # compila tudo (Gradle 9.9.3 via wrapper)
@@ -44,11 +44,30 @@ Os testes integrados e funcionais usam só bibliotecas públicas (Spring Boot, T
 
 | Classe | Para quê |
 |---|---|
-| `InfraDeTeste` | Os containers (PostgreSQL e Kafka) em campos estáticos: sobem uma vez por JVM |
-| `@TesteIntegrado`, `@TesteFuncional` | A anotação de cada camada: `@SpringBootTest` com os containers |
+| `InfraDeTeste` | Sobe o PostgreSQL e o Kafka uma vez por JVM, com containers ou embedded, e entrega os endereços ao Spring |
+| `ModoDeInfra` | Decide o modo (tabela abaixo) |
+| `@TesteIntegrado`, `@TesteFuncional` | A anotação de cada camada: `@SpringBootTest` com essa infra |
+| `@SoComDocker` | Pula, no embedded, o teste que depende do que o embedded não reproduz |
 | `EventosKafka` | Publica e lê tópicos: espera um evento, ou prova que nenhum saiu numa janela |
 
-Sem Docker, essas classes **falham** ("Docker indisponível"): o build não fica verde sem ter testado. Para rodar só o resto de propósito, use `./gradlew check -PsemDocker`, que pula os integrados e funcionais e avisa no fim do build.
+### Com ou sem Docker
+
+Os mesmos testes rodam com Testcontainers ou com embedded ([ADR-0010](../docs/adr/0010-testcontainers-e-embedded.md)): PostgreSQL de verdade nos dois casos (zonky no embedded, nunca H2) e o Kafka do `spring-kafka-test`.
+
+| Situação | O que acontece |
+|---|---|
+| Padrão (`-Pinfra=auto`) | Com Docker, containers; sem Docker, embedded, com um `AVISO` no console |
+| `./gradlew check -Pinfra=embedded` | Embedded, mesmo com Docker |
+| `./gradlew check -Pinfra=containers` | Containers; sem Docker, falha |
+| `CI=true` | Sempre containers; sem Docker, falha |
+
+O que o embedded **não** reproduz (se passar no embedded e falhar em containers, vale containers):
+
+- falha de rede (Toxiproxy) no banco ou no Kafka: não existe no embedded. Um teste assim leva `@SoComDocker` e é pulado com aviso; nenhum teste da aplicação precisa disso hoje;
+- versão do broker: a da dependência `kafka` do Spring Boot, não a da imagem;
+- extensões e configuração do PostgreSQL: só as que vêm nos binários.
+
+A lista completa está nas divergências dos packs [postgresql](../framework/packs/postgresql/divergencias-embedded.md) e [kafka](../framework/packs/kafka/divergencias-embedded.md). Pré-requisitos do embedded no Windows: o PostgreSQL do zonky pode exigir o Visual C++ Redistributable. Em Mac com processador ARM, acrescente `io.zonky.test.postgres:embedded-postgres-binaries-darwin-arm64v8` em `apoio-de-teste` (não testado).
 
 Regras do arranjo simulado, em `components/settlement-simulator/src/main/resources/application.yml`:
 
