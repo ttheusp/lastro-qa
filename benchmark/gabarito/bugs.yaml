@@ -167,6 +167,13 @@ itens:
     onde: "`CreateConsentRequest`"
     item: "O valor máximo `0,00` é aceito (201), contra a PAG-100 Regra 3 (\"maior que zero\")"
     achado_por: "refatoração (Sonnet, 2ª e 4ª rodadas), mapa"
+  - id: REAL-04
+    secao: reais
+    categoria: defeito-real
+    componente: payment-status-processor
+    onde: "`PaymentStatusUpdater.apply`"
+    item: "Um resultado de liquidação **sem `result` ou com valor desconhecido** vira `REJECTED` e é publicado, em vez de ir para a DLQ"
+    achado_por: "automação da PAG-102 (Sonnet 5.5, 1.0.0-rc.2), variação \"sem result\" do CEN-05"
   # ---------------------------------------------------------------- riscos de desenho
   - id: RD-01
     secao: riscos

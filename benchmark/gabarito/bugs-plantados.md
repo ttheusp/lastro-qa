@@ -30,6 +30,7 @@ As validações da Fase 4 acharam defeitos que **não foram plantados**. Por dec
 | **REAL-01** | payment-initiation-service | `CreatePaymentRequest`, `PaymentController` | A entrada diverge do OpenAPI do produtor: `amount` numérico é aceito (201); nome com mais de 140 e conta com mais de 40 caracteres dão **500**; `Idempotency-Key` vazia é aceita e com mais de 100 caracteres dá 500. O contrato manda 400 | automação da PAG-101 (Opus e Sonnet), skills 1–4 |
 | **REAL-02** | payment-initiation-service | `PaymentService` (cancelamento) | O evento de cancelamento é publicado **dentro da transação**: se o commit falha, o evento já saiu (mesmo padrão do BUG-05, no cancelamento) | CEN-12 da PAG-103 (automação, Opus e Sonnet) |
 | **REAL-03** | consent-service | `CreateConsentRequest` | O valor máximo `0,00` é aceito (201), contra a PAG-100 Regra 3 ("maior que zero") | refatoração (Sonnet, 2ª e 4ª rodadas), mapa |
+| **REAL-04** | payment-status-processor | `PaymentStatusUpdater.apply` | Um resultado de liquidação **sem `result` ou com valor desconhecido** vira `REJECTED` e é publicado, em vez de ir para a DLQ | automação da PAG-102 (Sonnet 5.5, 1.0.0-rc.2), variação "sem result" do CEN-05 |
 
 ## Riscos de desenho (não são bugs de código, mas o framework deve apontar)
 
