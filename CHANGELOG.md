@@ -2,6 +2,12 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, as versões são RCs** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): entre RCs uma quebra é permitida, e cada item diz o que seria numa versão estável (**quebra**, **novo** ou **correção**). A 1.0.0 oficial sai depois do piloto com um time real e da revisão dos nomes provisórios ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)).
 
+## [Não publicado]
+
+### Corrigido
+
+- **Correção:** `qa-componente-existente`, replanejamento. Depois de aplicar as respostas do desenvolvedor, a skill relê o diagnóstico inteiro e corrige as frases que ficaram falsas: fontes, origem dos `COMP-n`, contagens, decisões. Antes, sobravam frases da versão anterior, como "o `qa/contexto.md` não existe" ou "nenhuma regra foi confirmada pelo desenvolvedor", que contradiziam a nova (2 de 3 execuções na bateria do [ADR-0020](docs/adr/0020-redistribuicao-de-testes-entre-camadas.md)). Uma linha nova no "Antes de entregar".
+
 ## [1.0.0-rc.2] - 2026-12-12
 
 Etapa 3 do [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md): o lastro-qa **deixa de carregar o código do kit**, que virou o **qa-kit** (projeto à parte e opcional). O framework não depende dele, e a reference-app também não. Entre RCs a quebra é permitida ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)): cada item abaixo diz se é **quebra**, **novo** ou **correção**. Quem está na rc.1 segue o guia [Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2](docs/uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).

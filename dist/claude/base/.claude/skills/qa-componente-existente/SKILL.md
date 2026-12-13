@@ -53,7 +53,7 @@ Você vai produzir **um arquivo**: `qa/diagnosticos/<componente>.md` (com mais d
 7. **Projeto E2E:** procure no workspace e na pasta acima do componente módulos ou pastas com `e2e` no nome e leia as jornadas que eles cobrem. **Não afirme que o projeto E2E não existe** sem ter buscado; se não achar, diga onde procurou e pergunte.
 8. **Histórico de execução** do `-api-test`, se houver: duração e falhas intermitentes. Sem ele, "não sei".
 9. **Suporte de teste de cada projeto**, lido no build e nos testes existentes: framework (JUnit 5 ou TestNG), a biblioteca de suporte que o projeto já usa e como sobe a infra.
-10. **Replanejamento:** se o arquivo já existe, **atualize-o**. Com as respostas das perguntas, troque cada "a confirmar (P-n)" pelo resultado e leve a regra confirmada para `qa/contexto.md`, **criando-o** se ainda não existir (item 3 da seção 10). Se ele estava `aprovado`, faça `versao` + 1 e volte o `status` para `em-aprovacao`. Lote já executado não muda: registre a divergência.
+10. **Replanejamento:** se o arquivo já existe, **atualize-o**. Com as respostas das perguntas, troque cada "a confirmar (P-n)" pelo resultado e leve a regra confirmada para `qa/contexto.md`, **criando-o** se ainda não existir (item 3 da seção 10). Se ele estava `aprovado`, faça `versao` + 1 e volte o `status` para `em-aprovacao`. Lote já executado não muda: registre a divergência. **Depois, releia o arquivo inteiro** e corrija toda frase que as respostas tornaram falsa: as entradas e fontes (o desenvolvedor respondeu, o `qa/contexto.md` agora existe), a origem dos `COMP-n`, as contagens, os riscos, as decisões e as perguntas. Nenhuma frase da versão anterior pode contradizer a nova.
 
 ## 1. Comportamentos
 
@@ -198,6 +198,7 @@ Conte os testes por camada **hoje** e **depois de todos os lotes**: unitário, i
 - [ ] O projeto E2E foi buscado (seção 0, item 7) antes de qualquer decisão `e2e`, ou de `manter` por falta de E2E.
 - [ ] Toda regra confirmada nesta conversa (pelo desenvolvedor ou por resposta de `P-n`) está em `qa/contexto.md`, criado se não existia.
 - [ ] As dúvidas foram feitas ao desenvolvedor numa única rodada. As respostas viraram origem "confirmado por", e as sem resposta viraram `P-n`.
+- [ ] Num replanejamento, nenhuma frase da versão anterior contradiz a nova (fontes, origens, contagens, decisões).
 - [ ] Nenhum comportamento atual sem confirmação foi tratado como regra.
 - [ ] Todo item RS e PF tem resposta e fonte; garantia sem prova virou "não sei" e pergunta.
 - [ ] Todo teste de uat tem uma decisão, com o risco e a fonte.
