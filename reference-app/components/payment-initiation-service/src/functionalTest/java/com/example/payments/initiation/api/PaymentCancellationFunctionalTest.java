@@ -57,7 +57,7 @@ class PaymentCancellationFunctionalTest {
     @BeforeEach
     void prepara() {
         banco = new PagamentosNoBanco(jdbc);
-        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
+        eventos = new EventosKafka(InfraDeTeste.kafka());
     }
 
     @AfterEach

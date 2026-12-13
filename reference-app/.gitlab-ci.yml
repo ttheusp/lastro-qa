@@ -25,7 +25,7 @@ variables:
   QA_SYSTEM_MAP_PATHS: "system-map components"
   QA_COMPONENT_DIRS: "components/consent-service components/payment-initiation-service components/payment-status-processor components/settlement-simulator"
 
-# Unitário → integrado → funcional, sempre com containers: sem Docker o job falha (não use -PsemDocker no CI).
+# Unitário → integrado → funcional, sempre com containers: CI=true proíbe o embedded, e sem Docker o job falha.
 # Se o runner monta o socket do Docker, troque o service e DOCKER_HOST.
 app:testes:
   image: $QA_JDK_IMAGE

@@ -94,7 +94,7 @@ class PaymentIdempotencyFunctionalTest {
         banco = new PagamentosNoBanco(jdbc);
         consentService = ServicosSimulados.consentService();
         arranjo = ServicosSimulados.arranjo();
-        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
+        eventos = new EventosKafka(InfraDeTeste.kafka());
         paralelo = Executors.newFixedThreadPool(ENVIOS_SIMULTANEOS);
     }
 

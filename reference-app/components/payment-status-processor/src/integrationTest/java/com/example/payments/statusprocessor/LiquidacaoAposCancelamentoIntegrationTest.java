@@ -56,8 +56,8 @@ class LiquidacaoAposCancelamentoIntegrationTest {
     @BeforeEach
     void prepara() {
         banco = new PagamentosNoBanco(jdbc);
-        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
-        admin = Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, InfraDeTeste.KAFKA.getBootstrapServers()));
+        eventos = new EventosKafka(InfraDeTeste.kafka());
+        admin = Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, InfraDeTeste.kafka()));
     }
 
     @AfterEach

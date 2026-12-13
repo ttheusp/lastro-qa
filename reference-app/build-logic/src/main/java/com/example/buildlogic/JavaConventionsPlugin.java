@@ -3,15 +3,13 @@ package com.example.buildlogic;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.artifacts.VersionCatalogsExtension;
-import org.gradle.api.flow.FlowScope;
 import org.gradle.api.plugins.JavaPluginExtension;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.compile.JavaCompile;
 import org.gradle.api.tasks.testing.Test;
+import org.gradle.api.tasks.testing.logging.TestLogEvent;
 import org.gradle.jvm.toolchain.JavaLanguageVersion;
-
-import javax.inject.Inject;
 
 /**
  * Convenções Java do pack java-spring:
@@ -19,17 +17,10 @@ import javax.inject.Inject;
  * - source sets test (unitário), integrationTest (integrado), functionalTest (funcional/contrato) e testFixtures;
  * - JUnit Platform em todas as tarefas de teste (TestNG roda pela engine da JUnit Platform, se o projeto usar);
  * - check roda test → integrationTest → functionalTest;
- * - -PsemDocker pula os testes que precisam de containers e avisa no fim do build (sem ele, sem Docker é falha);
+ * - -Pinfra=auto|containers|embedded escolhe a infra dos testes (lida por ModoDeInfra, no apoio-de-teste);
  * - mutacaoAlterada: PIT só nas classes de produção alteradas no MR (MutacaoAlteradaTask).
  */
 public class JavaConventionsPlugin implements Plugin<Project> {
-
-    private final FlowScope flowScope;
-
-    @Inject
-    public JavaConventionsPlugin(FlowScope flowScope) {
-        this.flowScope = flowScope;
-    }
 
     @Override
     public void apply(Project project) {
@@ -52,32 +43,26 @@ public class JavaConventionsPlugin implements Plugin<Project> {
         // JUnit Platform; testes que expõem bug plantado ficam fora do
         // check por padrão e rodam com -PincluirBugsPlantados (aplicação de referência / benchmark).
         boolean incluirBugs = project.hasProperty("incluirBugsPlantados");
-        boolean semDocker = project.hasProperty("semDocker");
-        if (semDocker) {
-            avisarNoFim(project);
-        }
+        var infra = project.getProviders().gradleProperty("infra");
         project.getTasks().withType(Test.class).configureEach(t -> {
             t.useJUnitPlatform(o -> {
                 if (!incluirBugs) {
                     o.excludeTags("expoe-bug-plantado");
                 }
             });
-            // Lida por ExigeDocker (apoio-de-teste): pular os testes com containers é sempre um pedido explícito.
-            if (semDocker) {
-                t.systemProperty("semDocker", "true");
+            if (infra.isPresent()) {
+                t.systemProperty("infra", infra.get());
             }
+            // Teste pulado e uso do embedded aparecem no console, não só no relatório.
+            t.getTestLogging().events(TestLogEvent.FAILED, TestLogEvent.SKIPPED);
+            t.addTestOutputListener((descritor, saida) -> {
+                if (saida.getMessage().startsWith("AVISO:")) {
+                    t.getLogger().warn(saida.getMessage().strip());
+                }
+            });
         });
 
         registerMutation(project, incluirBugs ? "" : "expoe-bug-plantado");
-    }
-
-    /** Um aviso só por build, mesmo com o plugin em vários módulos. */
-    private void avisarNoFim(Project project) {
-        var raiz = project.getRootProject().getExtensions().getExtraProperties();
-        if (!raiz.has("qa.avisoSemDocker")) {
-            raiz.set("qa.avisoSemDocker", true);
-            flowScope.always(AvisoSemDocker.class, spec -> { });
-        }
     }
 
     /** Mutação incremental (arquitetura, seção 9): PIT pela linha de comando, versões no catálogo libs. */

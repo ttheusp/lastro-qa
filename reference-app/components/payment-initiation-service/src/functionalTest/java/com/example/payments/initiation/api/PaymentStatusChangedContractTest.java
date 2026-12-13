@@ -66,7 +66,7 @@ class PaymentStatusChangedContractTest {
 
     @BeforeEach
     void prepara() {
-        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
+        eventos = new EventosKafka(InfraDeTeste.kafka());
     }
 
     @AfterEach

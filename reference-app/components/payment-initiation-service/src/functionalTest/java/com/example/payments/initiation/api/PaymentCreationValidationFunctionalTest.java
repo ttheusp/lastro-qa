@@ -89,7 +89,7 @@ class PaymentCreationValidationFunctionalTest {
         banco = new PagamentosNoBanco(jdbc);
         consentService = ServicosSimulados.consentService();
         arranjo = ServicosSimulados.arranjo();
-        eventos = new EventosKafka(InfraDeTeste.KAFKA.getBootstrapServers());
+        eventos = new EventosKafka(InfraDeTeste.kafka());
     }
 
     @AfterEach

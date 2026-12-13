@@ -12,8 +12,13 @@ wiremock = "3.13.2"
 # Mutação (PIT pela linha de comando; o gradle-pitest-plugin do Maven Central não aplica no Gradle 9). Verificado em 01/12/2026.
 pitest = "1.30.2"
 pitest-junit5 = "1.2.3"
+# PostgreSQL embedded (zonky), para quem não tem Docker. Os binários acompanham a versão da imagem (17.12). Verificado em 13/12/2026.
+embedded-postgres = "2.2.2"
+embedded-postgres-binaries = "17.12.0"
 
 [libraries]
+embedded-postgres = { module = "io.zonky.test:embedded-postgres", version.ref = "embedded-postgres" }
+embedded-postgres-binaries-bom = { module = "io.zonky.test.postgres:embedded-postgres-binaries-bom", version.ref = "embedded-postgres-binaries" }
 spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
 spring-boot-gradle-plugin = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
 jsonunit-assertj = { module = "net.javacrumbs.json-unit:json-unit-assertj", version.ref = "jsonunit" }
