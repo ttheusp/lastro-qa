@@ -1,6 +1,8 @@
-# Validação da etapa 3 do ADR-0021 (11 e 12/12/2026)
+# Validação da etapa 3 do ADR-0021 (11 a 13/12/2026)
 
 Validação independente da remoção do kit no lastro-qa ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md), etapa 3; lastro-qa 1.0.0-rc.2): o framework deixa de carregar o kit, o build-logic, os perfis, o lint e a verificação de contratos, e passa a consumir o qa-kit 1.0.0-rc.1 como dependência. O modelo de trabalho é o da [validação da etapa 1](2026-12-10-validacao-adr-0021-etapa-1.md).
+
+**O desenho mudou em 12/12:** a reference-app deixou de depender do qa-kit. As seções até "Auditoria" descrevem a primeira rodada (reference-app com o qa-kit); o estado final está na [segunda rodada](#segunda-rodada-12-e-1312-a-reference-app-sem-o-qa-kit).
 
 ## Modelo de trabalho
 
@@ -123,10 +125,64 @@ Ajustes também aplicados: aviso de que o `update` com o `QaSync` **da rc.1** ap
 
 Segunda passada (diff `57e8a18..925281c`): **aprovado com ajustes**. Os 4 bloqueantes e os ajustes estão resolvidos, e o rebase não perdeu conteúdo. Três achados novos, aplicados em `1174285`: o pack `rest-api` citava um lint de rigor que o qa-kit não tem; um comentário impreciso no template de CI; o regex do `pluginManagement` fora da tabela de nomes provisórios.
 
+## Segunda rodada (12 e 13/12): a reference-app sem o qa-kit
+
+Decisão do mantenedor em 12/12: nenhum time usa o lastro-qa ainda, e ele vai ser usado sem o qa-kit. A reference-app passou a usar Testcontainers e Spring Boot direto, com o suporte dela em `reference-app/apoio-de-teste`. Os cenários `-sem-kit` e `-com-qa-kit` saíram.
+
+### Verificação
+
+| Verificação | Resultado |
+|---|---|
+| `check -PincluirBugsPlantados` contra a rc.1, teste a teste | 106 testes, 87 passam, 18 falham, 1 pulado. **Nenhuma diferença.** A sessão orquestradora repetiu a comparação numa worktree limpa (`f45ddae`) |
+| Sem Docker (simulado com uma versão de API que o daemon recusa) | Integrados e funcionais **falham** com "Docker indisponível" |
+| `-PsemDocker` | Integrados e funcionais pulados, aviso no fim do build |
+| e2e contra o Docker Compose | 1 de 3 jornadas falha, a do bug plantado do cancelamento (`expoe-bug-plantado`), como na rc.1 |
+| `tools test`, pistas, `QaBuild --verificar`, `QaSync check` | Passam |
+
+A auditoria (Opus, só leitura, diff `2739a42..95accef`) **aprovou com ajustes**, sem bloqueantes. Aplicados: o aviso de que sem Docker o build ficava verde com testes pulados (depois resolvido no código, por decisão da orquestradora), textos que ainda apontavam o qa-kit como único caminho, `esperarUm` lendo o tópico até o fim antes de contar e resíduos da API do kit em `reference-app/qa/`. Não aplicado: o módulo de apoio continua expondo o Testcontainers ao `e2e-pagamentos`, que não precisa dele.
+
+### Bateria: o cenário base no projeto novo
+
+`automacao-PAG-102`, n = 3, Sonnet 5.5, a partir de `f45ddae` (árvore limpa, sem contaminação). Braço **Z**. Comparado com as execuções já feitas da base (rc.1, kit no repositório) e de X (candidata sem o pack, projeto sem kit e sem suporte próprio).
+
+| Execução | Custo | Tempo | Turnos | Testes gerados: total / falhas |
+|---|---|---|---|---|
+| Z 1 | US$ 0,71 | 3,8 min | 49 | 6 / 2 |
+| Z 2 | US$ 0,67 | 3,4 min | 45 | 8 / 3 |
+| Z 3 | US$ 0,66 | 3,6 min | 43 | 8 / 4 |
+
+- As três acham os **dois defeitos plantados** (CEN-03 e CEN-04) e conferem os **headers** `eventType` e `eventVersion`.
+- A terceira falha de Z 2 (`sem eventId`) é um **erro do próprio teste gerado** (`NullPointerException` num `Map.of` com valor nulo). Os juízes leram só o nome do teste que falhou e não viram.
+- As duas falhas a mais de Z 3 são a variante `sem eventId` (suposição, como nos outros braços) e `sem result`, que expõe um **defeito não plantado e não catalogado**: o `PaymentStatusUpdater` trata qualquer resultado diferente de `SETTLED`, inclusive ausente, como `REJECTED` e publica, em vez de mandar para a DLQ.
+- Z 1 e Z 2 marcaram os testes que falham com a tag que os tira do `check` (a convenção da reference-app, que o benchmark renomeia para `fora-do-check`). Os juízes descontaram.
+
+**Defeito achado pela bateria no suporte novo** (corrigido em `90f764b`): o `EventosKafka` falhava com "Tópico sem partições" ao ler um tópico que o componente só cria ao publicar; o kit antigo esperava até 30 s. Os testes gerados foram executados **com a correção** e **incluindo os marcados fora do `check`**, e é essa execução que os juízes receberam. A execução dos agentes não foi repetida: eles não rodam testes, e a API do suporte não mudou.
+
+### Juízes cegos (rótulos resorteados, um Opus por rodada)
+
+| Rodada | Base | X | Z | Preferência |
+|---|---|---|---|---|
+| 1 | 42 | 39 | 41 | Base, Z, X |
+| 2 | 42 | 40 | 41 | Base, Z, X |
+| 3 | 40 | 40 | 44 | Z, base, X |
+| **Média** | **41,3** | **39,7** | **42,0** | |
+
+| Critério (média das 3 rodadas) | Base | X | Z |
+|---|---|---|---|
+| Cobertura | 9,0 | 7,7 | 8,0 |
+| Riscos e índices | 8,0 | 8,0 | 8,7 |
+| Granularidade | 8,0 | 7,3 | 8,7 |
+| Invenção (10 = nenhuma) | 8,0 | 9,0 | 9,0 |
+| Usabilidade | 8,3 | 7,7 | 7,7 |
+
+**Leitura:** Z fica no nível da base no total (diferença de 0,7 ponto, dentro da variação entre rodadas) e acima de X. A base continua 1 ponto acima em **cobertura**: os 5 cenários do plano aparecem em todas as execuções, mas os juízes apontaram em Z menos variações do CEN-05 (Z 1 e Z 2) e a falta da conferência de `updated_at` (Z 2). Os juízes desta rodada também deram à base notas diferentes das da primeira (41,3 contra 40,7), o que dá a medida do ruído.
+
 ## Limitações e pendências
 
-- **Braço Y:** a perda de cobertura acima fica para decisão do mantenedor.
-- **CI do repositório:** o `check` da reference-app não roda mais no GitLab, porque depende do qa-kit no `mavenLocal`. O mesmo vale para times que migrarem antes de haver repositório de artefatos.
+- **Braço Y** (headers não conferidos com o pack `qa-kit`): passou para o projeto qa-kit, em [próximos passos](../propostas/qa-kit-proximos-passos.md).
+- **Defeito não catalogado** da reference-app (resultado ausente vira `REJECTED`): falta decidir se entra nos "defeitos reais" do gabarito `bugs.yaml`.
+- **Pack `java-spring`:** continua recomendando pular o teste sem Docker; a reference-app é mais rígida (falha, e só pula com `-PsemDocker`).
+- **CI do repositório:** o job `app:testes` voltou a rodar o `check` da reference-app, mas não foi exercitado num GitLab real.
 - **Não exercitados:** os templates de CI num GitLab real; o plugin publicado num componente existente; o `update` da rc.2 a partir de um lock gravado de fato pela rc.1 (o teste simula o lock).
 - **Sem teste automático** do parse YAML dos templates de `framework/ci/`, que foi onde o erro 1 passou.
 - O BOM Maven (etapa 4) não existe.
