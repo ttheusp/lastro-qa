@@ -20,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Predicate;
 
 /**
@@ -117,14 +118,26 @@ public final class EventosKafka implements AutoCloseable {
         private Leitor(String topico, String bootstrapServers) {
             consumidor = new KafkaConsumer<>(Map.of(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers),
                     new StringDeserializer(), new StringDeserializer());
-            var particoes = consumidor.partitionsFor(topico, Duration.ofSeconds(30)).stream()
-                    .map(p -> new TopicPartition(p.topic(), p.partition()))
-                    .toList();
-            if (particoes.isEmpty()) {
-                throw new IllegalStateException("Tópico sem partições: " + topico);
-            }
+            var particoes = particoes(topico);
             consumidor.assign(particoes);
             consumidor.seekToBeginning(particoes);
+        }
+
+        /**
+         * Tópico que o componente só cria ao publicar (criação automática) ainda não tem partições na primeira consulta:
+         * repete a consulta, que dispara a criação, até elas existirem.
+         */
+        private List<TopicPartition> particoes(String topico) {
+            Instant limite = Instant.now().plusSeconds(30);
+            var encontradas = consumidor.partitionsFor(topico);
+            while (encontradas.isEmpty()) {
+                if (Instant.now().isAfter(limite)) {
+                    throw new IllegalStateException("Tópico sem partições depois de 30 s: " + topico);
+                }
+                LockSupport.parkNanos(POLL.toNanos());
+                encontradas = consumidor.partitionsFor(topico);
+            }
+            return encontradas.stream().map(p -> new TopicPartition(p.topic(), p.partition())).toList();
         }
 
         private void ler() {
