@@ -10,7 +10,7 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
 
 ## 1. O que levar
 
-**O repositório inteiro, na tag `v1.0.0-rc.2`** (como referência, a `arquivo/v1.0.0` tinha cerca de 1.100 arquivos e 6,6 MB descompactados; o histórico inteiro, num `git bundle`, 1,3 MB. A `arquivo/v2.0.0` tem menos arquivos, porque quatro skills viraram uma e a evidência saiu do `dist/`). Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
+**O repositório inteiro, na tag `v1.0.0-rc.2`**. Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
 
 | Pasta | Quem usa |
 |---|---|
@@ -58,7 +58,6 @@ A importação é única. Para as próximas versões, escolha uma destas:
 - **Espelhamento:** o *pull mirroring* do GitLab traz as atualizações do GitHub sozinho. Ele depende do plano da instância (é recurso pago), então confirme com os admins.
 - **Repetir o caminho B ou C** para cada versão: `git fetch` do público com as tags e `git push --tags` para o GitLab.
 
-**Espelho criado antes da 1.0.0-rc.1:** o `git push --tags` não apaga tags. Se o GitLab da empresa ainda tem `v1.0.0` e `v2.0.0`, apague-as lá (*Code > Tags*), senão o `check` dos times na 1.0.0-rc.1 avisa de uma "versão 2.0.0" que foi arquivada ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
 - **Manter dentro da empresa:** o projeto do GitLab passa a ser a fonte, e as melhorias do time voltam para o público por contribuição, quando não tiverem nada interno.
 
 ## 3. Configurar o projeto no GitLab

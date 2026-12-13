@@ -50,7 +50,7 @@ start build\reports\tests\functionalTest\index.html
 
 Troque `functionalTest` por `test` ou `integrationTest`. O `@DisplayName` de cada teste aparece no relatório, por isso ele é escrito em linguagem de negócio e começa pelos IDs dos CAs (T-01, T-19).
 
-A evidência por teste da `arquivo/v1.0.0` (`build/qa-evidences/`, com `index.html` e `evidence.json`) está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem uma ferramenta de evidência ou de relatório, ela continua valendo, e o agente segue o padrão dela (T-20).
+A evidência por teste está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem uma ferramenta de evidência ou de relatório, ela continua valendo, e o agente segue o padrão dela (T-20).
 
 ## 4. Rodar o gate do plano na máquina (opcional)
 

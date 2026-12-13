@@ -35,31 +35,6 @@ java .qa/bin/QaSync.java update --para 1.1.0
 
 **O que o `update` apaga:** arquivo gerenciado que saiu da versão nova (por exemplo, uma skill removida), se ele estiver igual ao lock. Se alguém o editou, vira conflito.
 
-### Vindo de antes da 1.0
-
-Antes da 1.0, o framework publicou as versões 1.0.0 e 2.0.0, e a 2.1.0 ficou pronta sem ser publicada. Elas foram renumeradas ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): a 2.1.0 virou a **1.0.0-rc.1**, e as tags `v1.0.0` e `v2.0.0` viraram `arquivo/v1.0.0` e `arquivo/v2.0.0`. Se o repositório do time está numa delas:
-
-1. Copie o `tools/qa-sync/QaSync.java` da 1.0.0-rc.2 para `.qa/bin/`. O `check` do `QaSync` das versões arquivadas quebra com uma versão `1.0.0-rc.N` no manifesto.
-2. `java .qa/bin/QaSync.java diff --para 1.0.0-rc.2` e depois `update --para 1.0.0-rc.2`.
-3. **No mesmo MR**, troque `ref` e `QA_FRAMEWORK_REF` para `v1.0.0-rc.2` no `.gitlab-ci.yml`.
-4. Siga os passos abaixo conforme a versão de origem. Quem vem da `arquivo/v1.0.0` faz os dois blocos, e **depois** a [migração da rc.1 para a rc.2](#migrar-da-100-rc1-para-a-100-rc2): o kit e o build-logic que esses repositórios têm em `.qa/` saíram do framework.
-
-#### Vindo da `arquivo/v1.0.0`
-
-Saem as skills `qa-analise-requisitos`, `qa-analise-risco`, `qa-estrategia-testes`, `qa-design-casos`, `qa-evidencias` e `qa-relatorio`, e chega a `qa-planejar`. O kit perdeu o `kit-evidence` e o `kit-evidence-tck` ([CHANGELOG](../../CHANGELOG.md), seção "Antes da 1.0"); o qa-kit também não os tem.
-
-1. Apague qualquer sobrescrita do job `qa:evidencias` no `.gitlab-ci.yml`: ele saiu dos templates de CI.
-2. **Testes com `@QaEvidence`/`EvidenceRecorder`** deixam de compilar. Troque `@QaEvidence(historia = "X", ...)` por `@Tag("X")`, com os IDs dos CAs no começo do `@DisplayName`, e remova as chamadas ao gravador e o parâmetro `EvidenceRecorder`. Apague `testImplementation(qa.kit.evidence)` do build. Peça ao agente: "migre estes testes de `@QaEvidence` para `@Tag` e `@DisplayName` (T-19), sem mudar o que eles verificam".
-3. **Planos antigos** (`qa/historias/<CHAVE>/plano.md`) continuam valendo no gate e na `qa-automacao`. Não precisa converter. Histórias novas usam o arquivo único `qa/historias/<CHAVE>.md`.
-4. **Ainda precisa do `kit-evidence`?** Ele está guardado em [framework/em-espera/](../../framework/em-espera/README.md), com o passo a passo para reativar.
-
-#### Vindo da `arquivo/v2.0.0`
-
-Chegam a skill `qa-componente-existente` e o `QaInventario.java` em `.qa/bin`. A `kit-readme.md` sai das referências da `qa-automacao`.
-
-1. **Se o build do projeto usa o qa-kit** (`qa.kit.*` ou `.qa/kit`), acrescente o pack `qa-kit` ao manifesto (`packs=...,qa-kit`) e rode o `update` de novo. Sem ele, as skills escrevem os testes com o suporte que o build tem e seguem os testes existentes.
-2. **Aprovação do plano:** o desenvolvedor passa a aprovar na conversa, e o plano ganha o bloco `aprovacao`. Planos antigos continuam passando no gate só com o `status`. O time que quer manter o MR de plano define `QA_PLANO_NA_BRANCH_DE_DESTINO=sim` no CI ([ci](../referencia/ci.md)).
-
 ### Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2
 
 Só interessa a um repositório que tinha o kit ou o perfil da rc.1. Na rc.2 o framework não instala mais `.qa/kit/`, `.qa/build-logic/` nem `.qa/qa.versions.toml`, não tem os jobs de lint, contratos, testes e mutação, e recusa `--perfil`, `--sem-kit`, `--componente` e `--pacote`. Copie o `QaSync.java` da rc.2 para `.qa/bin/` **antes** do `update` (o da rc.1 apagaria `.qa/kit/`; se acontecer, `git checkout -- .qa/kit` recupera). O `update` da rc.2 não apaga essas pastas: tira-as do lock e avisa. Elas passam a ser do time, que mantém como está ou troca pelo **qa-kit** (projeto à parte, ver o `README.md` dele) ou por suporte próprio, como o da [aplicação de referência](../../reference-app/apoio-de-teste/src/main/java/com/example/payments/apoio). Quem contava com os jobs que saíram precisa criar os seus no pipeline, ou eles somem sem nenhum erro.

@@ -86,7 +86,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | Agente | Formato gerado | Situação |
 |---|---|---|
 | GitHub Copilot (IntelliJ e VS Code) | `AGENTS.md`, `.github/instructions/`, skills, `.github/agents/`, hooks (preview) | Arquivos conferidos com a documentação oficial. Confirmado num IntelliJ que o plugin lê o `AGENTS.md` e as skills. **O ciclo completo ainda não foi medido no Copilot** |
-| Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | As skills da `arquivo/v1.0.0` foram validadas às cegas, com Opus e com Sonnet, contra o gabarito da aplicação de referência. A `qa-planejar` (`arquivo/v2.0.0`) aguarda o resultado da validação registrado no [ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md#validação) |
+| Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | A `qa-planejar` aguarda o resultado da validação registrado no [ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md#validação) |
 | Codex | `AGENTS.md` (com o resumo das regras por caminho), `.agents/skills/`, `.codex/agents/` | Arquivos gerados, sem validação |
 
 **Ainda não testado em ambiente real:** os templates de CI (escritos para o GitLab e testados localmente) e o uso por um time em projetos de verdade. As limitações conhecidas estão no [CHANGELOG](CHANGELOG.md).

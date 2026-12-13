@@ -38,7 +38,7 @@ Job oculto, para o componente estender:
 |---|---|
 | `.qa-api-test-disparo` | Stage `deploy`. Dispara o pipeline de `QA_API_TEST_PROJETO` com `strategy: depend` e passa `QA_AMBIENTE=uat` e `QA_COMPONENTE_PIPELINE`. Use com `extends` e `needs` no job de deploy do time |
 
-O job `qa:evidencias` da `arquivo/v1.0.0` saiu: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
+Não há job de evidência: ela está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
 **Migração da 1.0.0-rc.1:** quem contava com os cinco jobs que saíram precisa criar os seus no pipeline (ou incluir o template do qa-kit), senão lint, contratos, testes e mutação somem **sem erro nenhum** ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
 

@@ -4,6 +4,8 @@
 - **Data:** 2026-12-10
 - **Origem:** briefing 8.6 (semver, changelog, owners); [ADR-0004](0004-distribuicao-e-sincronizacao-gitlab.md) (tags e regras de versão); [ADR-0021](0021-kit-de-qualidade-separado.md) §5 a §7 e pendências 1 a 4; decisões do mantenedor em 10/12/2026 (passo 0 da execução das etapas 2 a 5 do ADR-0021).
 
+> **Nota de 13/12/2026:** o mantenedor decidiu não guardar as versões antigas. As tags `v1.0.0`, `v2.0.0` e as `arquivo/*` foram apagadas no GitHub e localmente, e a 1.0.0-rc.1 é tratada como a primeira versão. A documentação de uso não fala mais delas. O texto deste ADR fica como registro histórico.
+
 ## Contexto
 
 O lastro-qa publicou as tags `v1.0.0` (02/12/2026) e `v2.0.0` (05/12/2026) no GitHub, e a etapa 1 do ADR-0021 está pronta como 2.1.0 (commit `80fc583`, sem push). O ADR-0021 planeja um **lastro-qa 3.0.0** (remoção do kit), um **qa-kit 1.0.0** com a API atual e um **qa-kit 2.0** com as quebras de API (C4, C7).

@@ -61,7 +61,7 @@ $env:UAT_API_BASE_URL = "https://<endereco-do-componente-em-uat>"; $env:UAT_KAFK
 
 ## 3. Escrever os testes
 
-1. **Abra os dois projetos no mesmo workspace do IntelliJ:** o componente e o `-api-test`. O plano aprovado da história fica no componente, em `qa/historias/<CHAVE>.md` (no formato da `arquivo/v1.0.0`, `qa/historias/<CHAVE>/plano.md`).
+1. **Abra os dois projetos no mesmo workspace do IntelliJ:** o componente e o `-api-test`. O plano aprovado da história fica no componente, em `qa/historias/<CHAVE>.md`.
 2. **Numa conversa nova:** `/qa-automacao PROJ-123`, pedindo só os cenários de "integração entre sistemas" e "funcional (uat)" do plano, no `<componente>-api-test`.
 3. O agente escreve os testes com o padrão do framework.
 
@@ -122,7 +122,7 @@ E cadastre em *Settings > CI/CD > Variables* do projeto as variáveis do ambient
 | `qa-framework:check` | Arquivos do framework sem drift | Sempre |
 | `qa:api-test` | `./gradlew test -Pambiente=uat` (o ambiente vem de `QA_AMBIENTE`) | Disparo do componente, *Run pipeline* manual ou agendamento |
 
-O job `qa:evidencias` da `arquivo/v1.0.0` saiu deste template: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O `qa:api-test` guarda os relatórios do JUnit (`build/reports/tests/`) como artefato. Se o seu `.gitlab-ci.yml` sobrescrevia o `qa:evidencias`, apague o trecho.
+A evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O `qa:api-test` guarda os relatórios do JUnit (`build/reports/tests/`) como artefato.
 
 **No componente**, depois do job de deploy em uat, dispare a suíte com o job oculto que já vem no template principal:
 

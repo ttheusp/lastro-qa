@@ -59,7 +59,7 @@ No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do f
 - **Nunca toca:** `.qa/local/` depois de criado.
 - **Repositório que vem da 1.0.0-rc.1** (com `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` no lock): o `update` **não apaga** esses arquivos, porque o build do time pode ligá-los (`includeBuild`) e apagar o quebraria. Ele só os tira do lock (deixam de ser gerenciados), remove do manifesto as chaves `kit=` e `perfil=` (que antes dão um AVISO, nunca erro) e imprime um AVISO com o caminho da migração ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)). O `check` repete o aviso enquanto esses arquivos existirem, sem falhar. Quem os apaga é o time, depois que o build deixa de ligá-los.
 - **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.2`).
-- **Versões** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): `MAJOR.MINOR.PATCH` com pré-release opcional (`1.0.0-rc.1`), sem `v` na frente e sem metadado de build; o formato é conferido antes de clonar. A ordem segue o semver (`1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0-rc.10 < 1.0.0`). Na faixa `^X.Y[.Z][-pré]`, uma versão estável satisfaz se tiver a mesma MAJOR e não for menor que a mínima, e uma pré-release só satisfaz se for **exatamente** a mínima (entre RCs pode haver quebra). `^0.x` é recusada. O `check` avisa da estável mais nova; RC só para quem já está numa RC; tags `arquivo/*` não contam.
+- **Versões** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): `MAJOR.MINOR.PATCH` com pré-release opcional (`1.0.0-rc.1`), sem `v` na frente e sem metadado de build; o formato é conferido antes de clonar. A ordem segue o semver (`1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0-rc.10 < 1.0.0`). Na faixa `^X.Y[.Z][-pré]`, uma versão estável satisfaz se tiver a mesma MAJOR e não for menor que a mínima, e uma pré-release só satisfaz se for **exatamente** a mínima (entre RCs pode haver quebra). `^0.x` é recusada. O `check` avisa da estável mais nova; RC só para quem já está numa RC.
 - **Limite do Codex.** Se o `AGENTS.md` passar de 32.768 bytes com o alvo `codex`, a CLI avisa: o Codex ignora o que passa do limite.
 - **Extras.** `agentes` instala os agentes do alvo. `hooks` instala o [QaGuard](#qaguard) em `.qa/bin/` e a configuração do hook; no Claude Code e no Codex, a configuração só é criada se o arquivo não existir (se existir e não chamar o QaGuard, a CLI avisa o que acrescentar).
 
@@ -145,11 +145,11 @@ Sem `--uat`, procura uma pasta irmã `<componente>-api-test` ou `<componente>-bf
 
 - Lê os `.java` dos caminhos (sob `/src/`, fora de `src/main/` e de `build/`).
 - Liga o teste à história por `@Tag("X")` (T-19) ou, nos testes antigos, `@QaEvidence(historia = "X")`. **Só conta tag que é uma chave inteira**, no formato `[A-Z][A-Z0-9]+-<número>` (`PAG-101`). `defeito-PAG-9`, `quarentena` e a chave de caso do Zephyr (`PAG-T12`) não contam.
-- Procura o plano em `qa/historias/X.md`, depois em `qa/historias/X/plano.md` (formato da `arquivo/v1.0.0`) e, por fim, num diagnóstico de componente existente (`qa/diagnosticos/*.md`, pasta irmã de `qa/historias`, exceto `inventario.md`) que liste `X` em `historias:` ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). Com `--ref`, lê pelo `git show <ref>:./<caminho>`.
+- Procura o plano em `qa/historias/X.md`, depois em `qa/historias/X/plano.md` e, por fim, num diagnóstico de componente existente (`qa/diagnosticos/*.md`, pasta irmã de `qa/historias`, exceto `inventario.md`) que liste `X` em `historias:` ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). Com `--ref`, lê pelo `git show <ref>:./<caminho>`.
 - Lê o frontmatter (entre os `---` do começo do arquivo). Só `status: aprovado` passa e, se o arquivo tiver o bloco `aprovacao`:
   - `aprovacao.modo` vazio falha (a aprovação não foi registrada);
   - `modo: local` exige `aprovacao.por` e `aprovacao.data`, e `aprovacao.versao` igual a `versao`. Plano que mudou depois de aprovado falha com "aprove de novo".
-  - Plano sem o bloco `aprovacao` (formato da `arquivo/v2.0.0`) passa só com o `status`.
+  - Plano sem o bloco `aprovacao` passa só com o `status`.
 - No CI, o job passa só os `.java` **adicionados ou alterados** no MR (`git diff --diff-filter=AM` contra `CI_MERGE_REQUEST_DIFF_BASE_SHA`).
 
 **Riscos:**

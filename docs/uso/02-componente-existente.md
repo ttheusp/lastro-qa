@@ -69,7 +69,7 @@ dependencies {
 
 Se o time prefere centralizar a versão, copie `perfis/qa.versions.toml` do qa-kit para `gradle/qa.versions.toml` e declare-o como o catálogo `qa` (`versionCatalogs { create("qa") { from(files("gradle/qa.versions.toml")) } }`); o build passa a usar `qa.kit.infra` etc. Esse arquivo é do time depois de copiado.
 
-A evidência (`qa.kit.evidence`, da `arquivo/v1.0.0`) não existe mais: está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o build tinha essa linha, apague-a junto com o uso de `@QaEvidence` ([07, migração](07-manter-e-atualizar.md#vindo-de-antes-da-10)).
+A evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
 
 ### Nível 2: as convenções
 
@@ -140,7 +140,7 @@ Para que o pipeline do componente consiga clonar o framework, o projeto do frame
 
 **Lint, contratos, testes com containers e mutação** (`qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes`, `qa:mutacao`) **não estão mais neste template**: são do template de CI do qa-kit (`ci/qualidade.gitlab-ci.yml`), que se inclui ao lado, para quem adota o qa-kit. Quem vem da rc.1 e não incluir o template do qa-kit perde esses gates sem erro nenhum ([migração](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
 
-O job `qa:evidencias` da `arquivo/v1.0.0` saiu do template: a evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o seu `.gitlab-ci.yml` sobrescrevia esse job, apague o trecho. O detalhe de cada job está na [referência de CI](../referencia/ci.md).
+O template não tem job de evidência: ela está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O detalhe de cada job está na [referência de CI](../referencia/ci.md).
 
 **No piloto, comece sem bloquear.** No seu `.gitlab-ci.yml`, a chave do job sobrescreve a do template:
 
