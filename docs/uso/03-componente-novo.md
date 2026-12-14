@@ -33,6 +33,8 @@ O agente usa o que o projeto já tem, e o pack `java-spring` diz o padrão quand
 | Dependências de teste | `spring-boot-starter-test`, `spring-boot-testcontainers`, os módulos do Testcontainers (`testcontainers-junit-jupiter`, `-postgresql`, `-kafka`) e, se houver API, RestAssured, JsonUnit, validador de JSON Schema e WireMock |
 | Suporte | Os containers em campos estáticos e uma anotação por camada (`@ImportTestcontainers`), como descreve o pack `java-spring` |
 
+Na primeira história que precisar de infra, o agente cria esse suporte, se você não o deixou pronto, com os dois modos: Testcontainers com Docker, embedded sem Docker (nunca H2), e containers sempre no CI. Como forçar cada modo e o que o embedded não reproduz: [05](05-testes-locais.md#2-a-infra-dos-testes-integrados). Num componente novo a exceção do [ADR-0010](../adr/0010-testcontainers-e-embedded.md) não se aplica: ela vale para suporte que já existe sem embedded.
+
 A aplicação de referência, no repositório do framework, é um exemplo completo: [apoio-de-teste/](../../reference-app/apoio-de-teste/src/main/java/com/example/payments/apoio) (suporte) e [build-logic/](../../reference-app/build-logic) (camadas e mutação).
 
 **Opcional:** o **qa-kit**, um projeto à parte, tem um esqueleto pronto (perfil `api`) e um suporte de teste próprio. Quem o adota segue o `perfis/README.md` do qa-kit e acrescenta o pack `qa-kit` em `--packs`.

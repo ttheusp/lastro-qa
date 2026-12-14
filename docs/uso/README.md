@@ -22,6 +22,21 @@ Os exemplos usam nomes fictícios (`conta-digital`, `br.com.exemplo.conta`, `<gr
 | Algo deu errado | [08. Problemas comuns](08-problemas-comuns.md) |
 | Componente com a maior parte dos testes no uat: redistribuir entre as camadas, cobrir lacunas, confirmar comportamentos | [09. Tratar o passivo de testes](09-passivo-de-testes.md) |
 
+## Recomendações para começar
+
+Vêm do que os guias e as validações do repositório mostraram. Cada item diz o porquê e onde ler mais.
+
+1. **Num componente que já existe, comece pela `qa-componente-existente` num escopo pequeno.** Ela diagnostica o que há (testes, camadas, riscos) sem mexer em nada, e o diagnóstico mostra se o framework entende o componente antes de você pedir código. [02](02-componente-existente.md#6-testes-que-já-existem) e [09](09-passivo-de-testes.md).
+2. **Responda às perguntas do agente, mesmo com "não sei".** Ele pergunta uma vez só, e "não sei" ou "é com o PO" viram perguntas com destinatário. Resposta sua vira regra confirmada, com seu nome e a data. [09, item 3](09-passivo-de-testes.md) e [06, item 1](06-ciclo-da-historia.md#1-planejar).
+3. **Leia o diagnóstico ou o plano inteiro antes de dizer "aprovo".** A aprovação é sua (A1 e A2), e o gate do CI só confere se ela existe. Na validação do planejamento, um cenário saiu com o resultado técnico fixado sem a marca "a confirmar", às vezes em choque com uma pergunta aberta do próprio plano ([ADR-0022](../adr/0022-aprovacao-local-do-plano.md)). [06](06-ciclo-da-historia.md#a-aprovação-do-plano-a1-e-a2).
+4. **Revise o `qa/contexto.md` depois de cada história.** Ele é lido no início de toda tarefa, então o que entra nele, como estados, índices e timeouts, vale para as próximas histórias. Deve ter só o que foi confirmado, com nome e data; apague o que ninguém confirmou ([ADR-0018](../adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md), [ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md)). [06](06-ciclo-da-historia.md#1-planejar).
+5. **Não tire do `check` um teste que expõe um defeito (T-28).** O `check` vermelho é o defeito à vista. Se o time decidir adiar a correção, a saída é uma exceção aprovada por uma pessoa e registrada em `.qa/local/excecoes.md`. [06](06-ciclo-da-historia.md#teste-que-expõe-um-defeito-t-28).
+6. **Use Docker quando puder e o embedded quando não puder.** Os mesmos testes rodam nos dois modos, mas o embedded não reproduz tudo (falha de rede, por exemplo): o que ele pula roda no CI. Se passa no embedded e falha em containers, vale o containers. [05](05-testes-locais.md#2-a-infra-dos-testes-integrados).
+7. **No CI, sempre containers.** `CI=true` força Testcontainers e falha sem Docker, para o embedded nunca esconder um erro. Garanta um runner com Docker antes de ligar o job de testes. [08](08-problemas-comuns.md#ci).
+8. **Mantenha o framework atualizado pelo `QaSync`.** Arquivo gerenciado editado à mão faz o `check` acusar drift; a convenção do time vai em `.qa/local/`. [07](07-manter-e-atualizar.md).
+9. **Uma conversa nova por etapa.** O que passa de uma etapa para a outra é o arquivo da história. Conversa longa fica lenta e custa mais. [Guia rápido](00-guia-rapido.md#conversas-uma-por-etapa).
+10. **Saiba o que ainda não foi validado, e anote o que acontecer.** Os templates de CI não foram exercitados num GitLab real, e o embedded só foi testado no Windows (Linux e macOS não). O PostgreSQL embedded no Windows pode exigir o Visual C++ 2013 Redistributable. [07](07-manter-e-atualizar.md#registrar-o-que-acontece-no-piloto) e [CHANGELOG](../../CHANGELOG.md#100-rc2---2026-12-12).
+
 ## Roteiro do piloto
 
 Ordem sugerida. Cada passo aponta o guia e o que conferir antes de seguir.

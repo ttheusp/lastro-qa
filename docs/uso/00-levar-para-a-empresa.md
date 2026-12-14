@@ -15,7 +15,7 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
 | Pasta | Quem usa |
 |---|---|
 | `dist/` | O `QaSync` dos times, que lê daqui o que instala |
-| `tools/` | Os jobs de CI dos times: mapa do sistema e gate do plano (o lint e os contratos são do qa-kit) |
+| `tools/` | Os jobs de CI dos times: mapa do sistema e gate do plano (o lint e os contratos são do qa-kit, projeto à parte e opcional) |
 | `framework/ci/` | O `include:` dos pipelines dos times |
 | `framework/`, `adapters/` | A fonte, se o framework for mantido dentro da empresa depois do piloto |
 | `reference-app/`, `benchmark/`, `docs/` | Exemplo canônico, validação das skills e documentação. O pipeline do próprio framework usa a `reference-app` |
@@ -84,7 +84,7 @@ O framework baixa dependências de três lugares: o Maven Central, a distribuiç
 | O que baixa | Quem usa | Se a empresa bloquear |
 |---|---|---|
 | **Maven Central** (`repo.maven.apache.org`) | As ferramentas do framework e o build do time | Aponte para o repositório da empresa (Nexus, Artifactory): `qaMavenUrl` no `~/.gradle/gradle.properties` do dev e `ORG_GRADLE_PROJECT_qaMavenUrl` no CI (exemplo abaixo) |
-| **Distribuição do Gradle** (`services.gradle.org`) | O `./gradlew` do componente, das ferramentas e do qa-kit | Troque `distributionUrl` em `gradle/wrapper/gradle-wrapper.properties`. No componente, esse arquivo é do time. No projeto do framework, ajuste em `tools/gradle/wrapper/` (vale para todos os times) |
+| **Distribuição do Gradle** (`services.gradle.org`) | O `./gradlew` do componente, das ferramentas e do qa-kit (opcional) | Troque `distributionUrl` em `gradle/wrapper/gradle-wrapper.properties`. No componente, esse arquivo é do time. No projeto do framework, ajuste em `tools/gradle/wrapper/` (vale para todos os times) |
 | **Imagens Docker**: `postgres:17.12` e `apache/kafka:4.4.0` (Docker Hub), `ghcr.io/shopify/toxiproxy:2.12.0` (só no teste de falha de rede) | Os testes integrados com Testcontainers | Prefixo do registry interno para as imagens do Docker Hub: `hub.image.name.prefix=<registry-interno>/` no `~/.testcontainers.properties`, ou a variável `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` no CI. Imagem a imagem: `-Pqa.infra.postgresql.image=...`, `-Pqa.infra.kafka.image=...`, `-Pqa.infra.toxiproxy.image=...` |
 | **Imagens do CI**: `eclipse-temurin:21-jdk` e `docker:27-dind` | Os templates de CI | `QA_JDK_IMAGE` aponta para a imagem de JDK 21 da empresa. Se o runner montar o socket do Docker, sobrescreva `DOCKER_HOST` e o `services` do job que roda os testes |
 
@@ -117,7 +117,7 @@ java .qa\bin\QaSync.java check
 
 Se a empresa adota o **qa-kit** (projeto à parte, com o repositório dele), acrescente o teste do Gradle e do Maven: clone o qa-kit na tag dele e rode `.\gradlew.bat publishToMavenLocal` na raiz (comando do `README.md` do qa-kit; ele baixa a distribuição do Gradle e as dependências, e publica `qa.kit:qa-kit-*` no `mavenLocal`).
 
-`qa-framework ... sem drift` no `check` (e `BUILD SUCCESSFUL` no qa-kit, se for o caso) quer dizer que a máquina está pronta. Apague a pasta `teste-qa` depois.
+`qa-framework ... sem drift` no `check` (e `BUILD SUCCESSFUL` no qa-kit, só se a empresa o adota: ele é opcional) quer dizer que a máquina está pronta. Apague a pasta `teste-qa` depois.
 
 ## 5. Máquina do dev
 

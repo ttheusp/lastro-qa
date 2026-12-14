@@ -37,6 +37,8 @@ Os packs são os do componente: eles trazem os padrões de API e de eventos que 
 
 Os testes **nunca sobem a aplicação**: apontam para o componente já de pé. Um exemplo está na aplicação de referência, em [e2e-pagamentos/](../../reference-app/e2e-pagamentos) (ambiente por parâmetro e leitura de tópicos).
 
+Como os testes não sobem a aplicação, aqui não há Testcontainers nem embedded: o modo de infra do [05](05-testes-locais.md#2-a-infra-dos-testes-integrados) é do componente. O que o agente faz sem suporte de infra também vale só lá ([02, item 7](02-componente-existente.md#7-infra-de-teste-o-que-o-agente-faz)).
+
 **Opcional:** o **qa-kit** tem um esqueleto pronto para esse projeto (perfil `projeto-de-teste`; `perfis/README.md` do qa-kit).
 
 3. Comite tudo num MR.

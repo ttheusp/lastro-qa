@@ -26,11 +26,21 @@ Os mesmos testes rodam com **Testcontainers** (preferido) ou com **embedded** (p
 | Máquina sem Docker | Embedded, com aviso no console |
 | CI | **Sempre containers**; sem Docker, o build falha |
 
-O pack `java-spring` ensina o agente a criar esse suporte quando o projeto não tem; a [aplicação de referência](../../reference-app/README.md#com-ou-sem-docker) é o exemplo, com `-Pinfra=auto|containers|embedded`. O qa-kit, opcional, tem os mesmos dois modos.
+O pack `java-spring` ensina o agente a criar esse suporte quando o projeto não tem; a [aplicação de referência](../../reference-app/README.md#com-ou-sem-docker) é o exemplo ([`apoio-de-teste`](../../reference-app/apoio-de-teste)). O embedded usa o Kafka do `spring-kafka-test` e o PostgreSQL do zonky, **nunca H2** ([ADR-0010](../adr/0010-testcontainers-e-embedded.md)). O qa-kit, opcional, tem os mesmos dois modos.
 
-- **O que o embedded não reproduz** (ex.: falha de rede) é pulado com aviso nesse modo e roda no CI. Cada pack lista as diferenças (`pack-<pack>-divergencias-embedded.md`, nas referências das skills). Se passa no embedded e falha em containers, vale o resultado dos containers.
+**Como forçar um modo.** No exemplo da referência, `-Pinfra=` escolhe; sem ele vale `auto` (Docker disponível: containers; senão embedded):
+
+```powershell
+.\gradlew.bat integrationTest -Pinfra=embedded     # mesmo com Docker
+.\gradlew.bat integrationTest -Pinfra=containers   # falha se não houver Docker
+```
+
+**No CI:** `CI=true` (o GitLab define) força `containers`, ignora o `-Pinfra` e falha se o runner não tiver Docker. Nunca há troca silenciosa para o embedded. O nome do parâmetro é do suporte do projeto: confira no do seu.
+
+- **O que o embedded não reproduz** (ex.: falha de rede) é pulado com aviso nesse modo e roda no CI. As diferenças de cada infra estão no `divergencias-embedded.md` do pack ([postgresql](../../framework/packs/postgresql/divergencias-embedded.md), [kafka](../../framework/packs/kafka/divergencias-embedded.md), [mongodb](../../framework/packs/mongodb/divergencias-embedded.md), [redis](../../framework/packs/redis/divergencias-embedded.md)); no repositório do time o arquivo se chama `pack-<pack>-divergencias-embedded.md`, nas referências das skills. Se passa no embedded e falha em containers, vale o resultado dos containers.
 - **Sem embedded fiel** (Oracle): só containers; sem Docker, o teste é pulado com aviso.
-- **Projeto com suporte sem embedded:** sem Docker, esses testes ficam para o CI.
+- **Projeto com suporte sem embedded:** o agente não reescreve o suporte por causa de uma história. Sem Docker, esses testes ficam para o CI, e o agente registra a lacuna no resumo.
+- **Windows:** o PostgreSQL embedded (zonky) pode exigir o **Visual C++ 2013 Redistributable**, que pede admin para instalar. Sem ele o embedded não sobe: instale ou use Docker. Na validação da rc.2 ele subiu sem instalar nada, mas só numa máquina Windows.
 
 **Docker com registry da empresa:** se a máquina não alcança o Docker Hub, configure o prefixo do registry interno uma vez, em `%USERPROFILE%\.testcontainers.properties`:
 
@@ -71,7 +81,7 @@ Quarentena não é lixeira: a `qa-revisao-suite` aponta teste esquecido nela.
 
 ## 6. Teste de mutação no que você mudou
 
-Se o build tem uma tarefa de mutação, rode-a só no que mudou. O [build-logic](../../reference-app/build-logic) da aplicação de referência (e o plugin do qa-kit) tem a `mutacaoAlterada`, que roda o PIT **só nas classes de produção alteradas** em relação à base (por padrão `origin/main`), inclusive o que ainda não foi commitado:
+Se o build tem uma tarefa de mutação, rode-a só no que mudou. O [build-logic](../../reference-app/build-logic) da aplicação de referência (e o plugin do qa-kit, opcional) tem a `mutacaoAlterada`, que roda o PIT **só nas classes de produção alteradas** em relação à base (por padrão `origin/main`), inclusive o que ainda não foi commitado:
 
 ```powershell
 .\gradlew.bat mutacaoAlterada

@@ -186,6 +186,9 @@ Planeje os testes da PAG-123 seguindo .github/skills/qa-planejar/SKILL.md.
 **Preciso de Docker?**
 Não para rodar os testes, se o suporte do projeto tiver o modo embedded (é o que o framework ensina): sem Docker eles usam PostgreSQL e Kafka embedded. No CI, sempre Testcontainers ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)).
 
+**O teste falhou porque o código tem um defeito. Posso tirá-lo do `check` para o build ficar verde?**
+Não (T-28). O teste fica no `check`, falhando, até a correção. Se o time decidir adiar, uma pessoa aprova uma exceção, registrada em `.qa/local/excecoes.md` ([06](06-ciclo-da-historia.md#teste-que-expõe-um-defeito-t-28)).
+
 **O agente pode escrever teste antes da aprovação do plano?**
 Não (N-01). Se ele tentar, responda "siga o qa-framework: N-01". O CI também barra: o `qa:plano-aprovado` recusa teste com `@Tag("PAG-123")` sem o plano aprovado (com quem aprovou, a data e a versão) na branch do MR.
 

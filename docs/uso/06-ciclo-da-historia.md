@@ -84,11 +84,24 @@ Numa conversa nova, **uma camada por vez**. Se a história for grande, uma camad
   - massa própria, sem espera fixa e com o documento inteiro numa asserção, contra um esperado reutilizável (T-06, T-24);
   - **nenhum código de evidência**, a não ser o da ferramenta que o projeto já usa (T-20).
 - Cenários "a confirmar (P-n)" não são automatizados: ficam listados como pendentes.
-- Roda a camada. Falha por defeito do código **não** muda o teste (N-06): vira defeito reportado.
+- Roda a camada. Falha por defeito do código **não** muda o teste (N-06): vira defeito reportado, e o teste **fica no `check`, falhando** ([T-28](#teste-que-expõe-um-defeito-t-28)).
+- Sem suporte de teste no projeto, cria um pequeno, com Testcontainers e embedded, como o pack `java-spring` descreve, e diz isso no resumo ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)). Se o projeto já tem um suporte sem embedded, não o reescreve: a lacuna vai para o resumo.
 - Atualiza o arquivo da história (Status `automatizado` e `Classe#metodo` nos casos) e o `qa/contexto.md` com o suporte que criou.
 - Cenários do `-api-test`: abra os dois projetos no mesmo workspace e peça só esses cenários lá.
 
 Rode os testes e os gates na máquina ([05](05-testes-locais.md)) e abra o MR.
+
+### Teste que expõe um defeito (T-28)
+
+Quando o código contraria a regra ou o contrato aprovados, o teste falha, e **o `check` fica vermelho de propósito**. O agente não tira o teste do `check` (tag que o build exclui, `@Disabled`, `assumeTrue`, outro source set): sem a falha à vista, o defeito some do pipeline. A `qa-revisao-suite` aponta o teste retirado sem exceção (RV-28).
+
+O defeito vai para o resumo, com o teste, o esperado, o obtido e o arquivo:linha provável. Se o time decidir adiar a correção:
+
+1. O agente **propõe** a linha de exceção (ID `EXC-n`, motivo, aprovador, validade) e não a grava sozinho.
+2. Uma pessoa (o tech lead, por exemplo) responde **"sim"** na conversa.
+3. O agente grava a linha em `.qa/local/excecoes.md` ([07, item 4](07-manter-e-atualizar.md#4-exceções-aos-inegociáveis-qalocalexcecoesmd)) e só então tira o teste do `check`, citando o ID.
+
+A convenção do projeto de excluir testes do `check` vale para o que o time já marcou. Ela não autoriza o agente a excluir os testes que ele mesmo escreveu. Regra e checklist: [regras e verificações](../referencia/regras-e-verificacoes.md).
 
 ## 3. Revisar a suíte
 

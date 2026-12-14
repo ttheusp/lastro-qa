@@ -166,11 +166,18 @@ A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework
 - **A maior parte dos testes está no uat** e o time quer descer, cobrir o que falta e confirmar comportamentos? Siga o [09. Tratar o passivo de testes](09-passivo-de-testes.md): inventário sem IA, diagnóstico por escopo com a `qa-componente-existente` e lotes.
 - Para melhorar um teste antigo: `/qa-refatoracao-testes`, num MR separado. Ela refatora sem perder o que o teste verifica. Teste que codifica um comportamento duvidoso vira pergunta (`@Tag("a-confirmar")`), nunca "correção".
 - Desvio consciente de um inegociável (por exemplo, uma espera fixa que ainda não dá para trocar): registre em `.qa/local/excecoes.md` e marque no código com `qa-excecao: EXC-n` ([07](07-manter-e-atualizar.md)).
+- **Teste que expõe defeito fica no `check`, falhando** (T-28), mesmo que o projeto já tenha o costume de tirá-lo com uma tag. Para tirar, só com exceção aprovada por uma pessoa, na conversa, e registrada em `.qa/local/excecoes.md`. O agente propõe a linha e não a grava sozinho ([06](06-ciclo-da-historia.md#teste-que-expõe-um-defeito-t-28)). O costume do time vale para o que ele já marcou, não para o que o agente escreve.
+
+## 7. Infra de teste: o que o agente faz
+
+- **O projeto já tem suporte de teste** (classe base, inicializador, anotação): o agente o segue, como registrado em `qa/contexto.md`.
+- **Não tem:** o agente cria um suporte pequeno, só com a infra que o componente usa, e registra no resumo. Os mesmos testes rodam com Testcontainers (com Docker) ou embedded (sem Docker, nunca H2), e o CI sempre usa containers ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)).
+- **Exceção ([ADR-0010](../adr/0010-testcontainers-e-embedded.md)):** se o suporte do projeto já existe e não tem embedded, o agente **não o reescreve** por causa de uma história. Sem Docker, esses testes ficam para o CI, e o resumo registra a lacuna. Trocar o suporte é decisão do time, num MR próprio.
 
 ## Checklist
 
 - [ ] MR "Adota qa-framework 1.0.0-rc.2" aceito.
 - [ ] Pergunta de sanidade no Copilot ok ([01](01-primeiro-uso.md#3-conferir-na-ide)).
-- [ ] Nível do qa-kit e das convenções escolhido por módulo.
+- [ ] Se o time adotou o qa-kit (opcional): nível do qa-kit e das convenções escolhido por módulo.
 - [ ] `component.yaml` aprovado.
 - [ ] Template de CI incluído, primeiro com `allow_failure`.

@@ -84,6 +84,7 @@ Thread.sleep(2_000); // qa-excecao: EXC-1
 
 - O `qa:lint-testes` aceita a ocorrência **só** se o ID existir na tabela. ID inventado continua ERRO.
 - O agente cita a exceção pelo ID e não a estende para outros casos.
+- **Tirar do `check` um teste que expõe defeito (T-28)** exige uma linha aqui, aprovada por uma pessoa: [06](06-ciclo-da-historia.md#teste-que-expõe-um-defeito-t-28). O agente propõe a linha, mas só a grava depois do "sim".
 - **Exceção vence.** Revise a tabela a cada sprint e remova o que já não vale.
 
 ## 5. O mapa do sistema acompanha o código
