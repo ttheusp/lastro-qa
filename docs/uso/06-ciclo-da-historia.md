@@ -13,11 +13,11 @@ Do refinamento à revisão da suíte, com as skills `qa-*` no chat do Copilot. O
 | 2 | Desenvolvimento | Nova, **uma por camada** | `/qa-automacao PROJ-123` | Código de teste; Status `automatizado` nos casos; `qa/contexto.md` | — |
 | 3 | MR de código | Nova | `/qa-revisao-suite` | Relatório de revisão (no chat) | **A3**: code review humano |
 
-Fora do ciclo de cada história: `/qa-mapa-sistema` ([02, item 4](02-componente-existente.md#4-mapa-do-sistema)) e `/qa-refatoracao-testes` ([02, item 6](02-componente-existente.md#6-testes-que-já-existem)).
+Fora do ciclo de cada história: `/qa-mapa-sistema` ([02, item 4](02-componente-existente.md#4-mapa-do-sistema)) e `/qa-refatoracao-testes` ([02, item 5](02-componente-existente.md#5-testes-que-já-existem)).
 
 **Sem `/` no chat?** Peça em linguagem natural, por exemplo "planeje os testes da PROJ-123 com o qa-framework". O núcleo manda o agente ler o `SKILL.md` da skill na pasta de skills do repositório e seguir o mesmo passo.
 
-A evidência e o relatório estão em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). Planos no formato `qa/historias/<CHAVE>/plano.md` continuam valendo no gate e na `qa-automacao`.
+A evidência e o relatório estão em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). Planos no formato `qa/historias/<CHAVE>/plano.md` continuam valendo no `gate-plano` e na `qa-automacao`.
 
 ## 1. Planejar
 
@@ -60,11 +60,11 @@ O plano é aprovado **antes do código de teste**, **na conversa com o agente** 
 4. **Zephyr:** cadastre os casos da seção 5. Com o MCP do Zephyr, o agente mostra o que vai criar e espera o "sim" (N-08). Sem ele, cadastre à mão. Anote as chaves no arquivo da história.
 5. O plano vai **no mesmo MR dos testes**. O revisor vê o plano e o código juntos, e o checklist da `qa-revisao-suite` confere se os testes seguem o plano.
 
-**O gate:** o `qa:plano-aprovado` recusa um MR com teste marcado com `@Tag("PROJ-123")` se o plano, na branch do MR, não estiver `aprovado` com quem aprovou, a data e a mesma versão do arquivo.
+**A conferência:** o framework não traz gate de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). Antes do push, o `gate-plano` recusa teste marcado com `@Tag("PROJ-123")` se o plano não estiver `aprovado` com quem aprovou, a data e a mesma versão do arquivo ([05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)). No MR, quem confere é o revisor.
 
 **Mudou o escopo depois?** Peça ao agente para atualizar o plano: a `versao` sobe, o `status` volta para `em-aprovacao` e você aprova de novo. O diff do arquivo no MR mostra o que mudou.
 
-**Quer uma segunda pessoa antes do código?** É decisão do time, não do framework: abra um MR só com o plano (`QA: plano PROJ-123`), registre `modo: mr` e ligue `QA_PLANO_NA_BRANCH_DE_DESTINO: "sim"` no CI, para o gate ler o plano na branch de destino.
+**Quer uma segunda pessoa antes do código?** É decisão do time, não do framework: abra um MR só com o plano (`QA: plano PROJ-123`), registre `modo: mr` e rode o `gate-plano` com `--ref origin/<branch de destino>`, para ele ler o plano na branch de destino.
 
 **Sugestão de processo** (decisão da empresa, não do framework): "plano de testes aprovado" na DoR e "casos do Zephyr como `automatizado` ou `manual`" na DoD.
 
@@ -89,7 +89,7 @@ Numa conversa nova, **uma camada por vez**. Se a história for grande, uma camad
 - Atualiza o arquivo da história (Status `automatizado` e `Classe#metodo` nos casos) e o `qa/contexto.md` com o suporte que criou.
 - Cenários do `-api-test`: abra os dois projetos no mesmo workspace e peça só esses cenários lá.
 
-Rode os testes e os gates na máquina ([05](05-testes-locais.md)) e abra o MR.
+Rode os testes e as verificações na máquina ([05](05-testes-locais.md)) e abra o MR.
 
 ### Teste que expõe um defeito (T-28)
 

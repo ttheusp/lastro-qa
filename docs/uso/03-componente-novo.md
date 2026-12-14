@@ -10,7 +10,7 @@ O framework **não cria o build**: o esqueleto é o do time (o modelo de projeto
 2. **Instale o framework de IA** (só as regras, skills e packs):
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.4 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
 3. Confira que o build passa:
@@ -50,7 +50,7 @@ A aplicação de referência, no repositório do framework, é um exemplo comple
 
 ## 4. CI
 
-Inclua o template do framework como no [02, item 5](02-componente-existente.md#5-ligar-os-gates-de-ci). Ele traz o gate do plano, o mapa do sistema e o drift do framework. **Os testes rodam num job do próprio time** (`./gradlew check` num runner com Docker e `CI=true`); o `app:testes` de [reference-app/.gitlab-ci.yml](../../reference-app/.gitlab-ci.yml) é um exemplo.
+O framework não traz template de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). O plano aprovado, o mapa do sistema e o drift do framework se conferem na máquina ([05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)). **Os testes rodam num job do próprio time** (`./gradlew check` num runner com Docker e `CI=true`); o `app:testes` de [reference-app/.gitlab-ci.yml](../../reference-app/.gitlab-ci.yml) é um exemplo.
 
 ## Checklist
 
@@ -58,4 +58,4 @@ Inclua o template do framework como no [02, item 5](02-componente-existente.md#5
 - [ ] `component.yaml` escrito a partir das definições técnicas.
 - [ ] Contratos (OpenAPI e eventos) no repositório.
 - [ ] `<componente>-api-test` criado.
-- [ ] Template de CI incluído e job de testes do time no pipeline.
+- [ ] Job de testes do time no pipeline.

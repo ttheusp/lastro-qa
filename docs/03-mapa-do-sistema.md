@@ -197,7 +197,7 @@ O schema garante a estrutura. O validador (`tools/system-map`) aplica as regras 
 | MAPA-005 | RISCO | Entidade ou campo com mais de um escritor, ou escrito por mais de um meio (API e consumidor) |
 | MAPA-006 | ERRO | Transição da máquina de estados cujo `by` não declara a mesma transição em `entityAccess`, ou o contrário |
 | MAPA-007 | LACUNA | Valores `unknown` em concorrência, idempotência, ordem, entrega, timeout ou retries |
-| MAPA-008 | ERRO no CI do componente | Fato em `ComponentFacts` sem declaração no `Component` (drift). Declaração sem fato gera só aviso |
+| MAPA-008 | ERRO no `validate` (com o `component.generated.yaml` ao lado) | Fato em `ComponentFacts` sem declaração no `Component` (drift). Declaração sem fato gera só aviso |
 | MAPA-009 | ERRO | Passo de jornada aponta para um componente ou ação inexistente |
 | MAPA-010 | ERRO | Jornada `critical: true` sem `e2eTag` (regra 6.1: cenário crítico tem E2E) |
 | MAPA-011 | RISCO (performance) | Operação `GET` de listagem sem `pagination` declarada, ou leitura por campos sem índice correspondente quando o extrator encontrou a consulta (checklist 6.7) |
@@ -260,7 +260,7 @@ Os fatos que não dá para extrair com segurança (garantias, máquina de estado
 ## 7. Ciclo de manutenção
 
 1. Um MR que muda tópicos, endpoints, entidades ou estados **atualiza o `component.yaml` no mesmo MR**. A skill `qa-revisao-suite` cobra isso.
-2. O CI do componente roda o extrator e o validador. Se há drift (MAPA-008), o pipeline falha.
+2. O dev roda o extrator e o validador antes do push ([guia 05, item 4](uso/05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)). Se há drift (MAPA-008), o validador dá ERRO. O framework não traz job de CI para isso ([ADR-0026](adr/0026-sem-templates-de-ci.md)); o time pode pôr os dois comandos no pipeline.
 3. Um job agendado no repositório central do domínio busca os fragmentos dos componentes (GitLab API, token só de leitura), agrega, valida as regras entre componentes, gera os diagramas e publica uma nova versão.
 4. Os componentes recebem o **snapshot agregado** pelo sync, em `.qa/system-map/dominio/`, somente leitura. Com o GitLab MCP, a skill pode ler a versão mais recente direto do repositório central.
 

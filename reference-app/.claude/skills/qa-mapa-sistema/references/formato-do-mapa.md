@@ -89,7 +89,7 @@ As regras rodam sobre o **mapa agregado** (domínio + todos os fragmentos):
 | MAPA-005 | RISCO | Entidade ou campo com mais de um escritor, ou escrito por mais de um meio |
 | MAPA-006 | ERRO | Transição da máquina de estados sem o `entityAccess` correspondente no `by`, ou o contrário |
 | MAPA-007 | LACUNA | `unknown` em concorrência, idempotência, ordem, entrega, timeout ou retries |
-| MAPA-008 | ERRO no CI | Fato extraído sem declaração (drift) |
+| MAPA-008 | ERRO (com o `component.generated.yaml` ao lado) | Fato extraído sem declaração (drift) |
 | MAPA-009 | ERRO | Passo de jornada aponta para componente ou ação inexistente |
 | MAPA-010 | ERRO | Jornada crítica sem `e2eTag` |
 | MAPA-011 | RISCO | Listagem `GET` sem `pagination`, ou consulta sem índice correspondente |

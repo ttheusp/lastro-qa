@@ -6,7 +6,7 @@ Rode da raiz do repositório do time. A CLI já está lá, em `.qa/bin/`.
 
 | Comando | O que faz | Grava? |
 |---|---|---|
-| `java .qa/bin/QaSync.java check` | Confere se os arquivos do framework estão iguais ao lock e na versão do manifesto. Avisa quando há versão mais nova. **É o que o `qa-framework:check` roda no CI** | Não |
+| `java .qa/bin/QaSync.java check` | Confere se os arquivos do framework estão iguais ao lock e na versão do manifesto. Avisa quando há versão mais nova. Rode antes do push: o framework não traz gate de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)) | Não |
 | `java .qa/bin/QaSync.java diff --para 1.1.0` | Mostra o que mudaria na versão nova | Não |
 | `java .qa/bin/QaSync.java update --para 1.1.0` | Aplica a versão nova e lista o que mudou | Sim |
 
@@ -24,7 +24,7 @@ java .qa/bin/QaSync.java update --para 1.1.0
 ```
 
 3. Rode os testes e abra o MR **"Atualiza qa-framework para 1.1.0"**, com o que o `update` listou.
-4. **No mesmo MR**, troque a `ref` e o `QA_FRAMEWORK_REF` do `include` no `.gitlab-ci.yml` para `v1.1.0`. Senão, o CI roda os gates de uma versão e o repositório tem os arquivos de outra.
+4. Se o `.gitlab-ci.yml` ainda inclui o template de CI do framework (versões até a 1.0.0-rc.3), veja [Sair dos templates de CI](#sair-dos-templates-de-ci).
 
 **O `update` recusou e listou conflitos?** Alguém editou um arquivo do framework à mão. Escolha:
 
@@ -38,6 +38,19 @@ java .qa/bin/QaSync.java update --para 1.1.0
 ### Migrar da 1.0.0-rc.1 para a 1.0.0-rc.2
 
 Só interessa a um repositório que tinha o kit ou o perfil da rc.1. Na rc.2 o framework não instala mais `.qa/kit/`, `.qa/build-logic/` nem `.qa/qa.versions.toml`, não tem os jobs de lint, contratos, testes e mutação, e recusa `--perfil`, `--sem-kit`, `--componente` e `--pacote`. Copie o `QaSync.java` da rc.2 para `.qa/bin/` **antes** do `update` (o da rc.1 apagaria `.qa/kit/`; se acontecer, `git checkout -- .qa/kit` recupera). O `update` da rc.2 não apaga essas pastas: tira-as do lock e avisa. Elas passam a ser do time, que mantém como está ou troca pelo **qa-kit** (projeto à parte, ver o `README.md` dele) ou por suporte próprio, como o da [aplicação de referência](../../reference-app/apoio-de-teste/src/main/java/com/example/payments/apoio). Quem contava com os jobs que saíram precisa criar os seus no pipeline, ou eles somem sem nenhum erro.
+
+### Sair dos templates de CI
+
+Os templates de `framework/ci/` saíram do framework ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). Um `include:` que aponta para uma tag nova falha. No mesmo MR do `update`, tire do `.gitlab-ci.yml`:
+
+- a entrada do `include:` com `file: '/framework/ci/...'`;
+- as variáveis `QA_FRAMEWORK_REPO`, `QA_FRAMEWORK_REF`, `QA_FRAMEWORK_DIR` e as outras do template (`QA_SYSTEM_MAP_PATHS`, `QA_COMPONENT_DIRS`, `QA_STORIES_DIR`, `QA_PLANO_NA_BRANCH_DE_DESTINO`);
+- as sobrescritas dos jobs `qa-framework:check`, `qa:mapa-sistema` e `qa:plano-aprovado` (por exemplo, `allow_failure`);
+- os jobs que estendiam `.qa-api-test-disparo`, `.qa-e2e-calcular` ou `.qa-e2e-disparo`. Troque-os por jobs do time ([04, item 4](04-projeto-de-teste-do-ambiente-integrado.md#4-ci-rodar-depois-do-deploy-em-uat)).
+
+As mesmas verificações passam a rodar na máquina ([05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)). Os templates do qa-kit, se o time os usa, não mudam.
+
+**Trocar a fonte do framework** (por exemplo, de uma pasta local para a URL do GitLab da empresa): edite `fonte.publico=` no `.qa/qa-framework.properties` e rode `java .qa/bin/QaSync.java check`.
 
 **Mudar alvos ou packs:** edite `alvos=` ou `packs=` no `.qa/qa-framework.properties` e rode `java .qa/bin/QaSync.java update`. Por exemplo, o time começou a usar Kafka: acrescente `kafka` aos packs.
 
@@ -89,13 +102,13 @@ Thread.sleep(2_000); // qa-excecao: EXC-1
 
 ## 5. O mapa do sistema acompanha o código
 
-Mudou endpoint, tópico, entidade ou estado? O `.qa/system-map/component.yaml` muda **no mesmo MR**. Peça ao agente (`/qa-mapa-sistema`) para atualizar a partir do diff. O job `qa:mapa-sistema` acusa quando o código muda e o mapa não (MAPA-008).
+Mudou endpoint, tópico, entidade ou estado? O `.qa/system-map/component.yaml` muda **no mesmo MR**. Peça ao agente (`/qa-mapa-sistema`) para atualizar a partir do diff. A verificação do mapa na máquina acusa quando o código muda e o mapa não (MAPA-008, [05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)).
 
 ## Registrar o que acontece no piloto
 
 O piloto existe para calibrar o framework. Cada time anota, num lugar só (uma página do Confluence ou um arquivo `piloto.md` no repositório do framework), o que aconteceu. Uma linha por ocorrência:
 
-| Data | Repositório | Etapa ou gate | O que aconteceu | Esperado | Gravidade |
+| Data | Repositório | Etapa ou verificação | O que aconteceu | Esperado | Gravidade |
 |---|---|---|---|---|---|
 | | | `qa-planejar` | O agente não viu o outro componente que escreve na mesma tabela | Risco de concorrência apontado | Alta |
 
@@ -103,7 +116,7 @@ O que mais vale registrar:
 
 - **O agente desobedeceu ao framework:** escreveu teste sem plano aprovado, usou espera fixa, fez asserção parcial, inventou ID de regra. Guarde o pedido e a resposta.
 - **A skill não apareceu ou não rodou** no Copilot (versão do plugin, política da organização).
-- **Gate que travou sem motivo** (falso positivo do lint, do `qa:plano-aprovado`, do `qa:mapa-sistema`) **ou que deixou passar** o que devia travar.
+- **Verificação que travou sem motivo** (falso positivo do lint do qa-kit, do `gate-plano`, do `system-map validate`) **ou que deixou passar** o que devia travar.
 - **Custo:** quantos créditos cada etapa gastou, com qual modelo, e se a etapa foi feita numa conversa nova ([guia rápido](00-guia-rapido.md#gastar-menos-créditos-no-copilot)).
 - **Lacuna de pack:** a convenção interna que precisou ir para `.qa/local/regras.md`.
 - **Rede e infra:** imagem, Maven ou Gradle bloqueados, e a saída que funcionou.
@@ -118,9 +131,9 @@ No repositório do framework:
 
 1. Mude a fonte em `framework/` ou `adapters/`, nunca em `dist/`.
 2. Gere o `dist/`: `java tools/qa-build/QaBuild.java`. O CI do framework roda `--verificar` e falha se o `dist/` ficar desatualizado.
-3. Suba `framework/VERSAO` e as referências de versão (os `metadata` das skills e dos packs, o `versoes-conhecidas` do pack `qa-kit` quando o qa-kit mudar, e o `QA_FRAMEWORK_REF` e o cabeçalho dos três templates em `framework/ci/`), e escreva a seção nova do `CHANGELOG.md`. O catálogo de versões e a `version` dos plugins são do qa-kit, e sobem lá.
+3. Suba `framework/VERSAO` e as referências de versão (os `metadata` das skills e dos packs, o `versoes-conhecidas` do pack `qa-kit` quando o qa-kit mudar), e escreva a seção nova do `CHANGELOG.md`. O catálogo de versões e a `version` dos plugins são do qa-kit, e sobem lá.
 4. MR, pipeline verde, merge e a tag `vX.Y.Z`. As tags são protegidas: só mantenedores criam.
-5. Avise os times. O `qa-framework:check` de cada um passa a avisar que há versão nova.
+5. Avise os times. O `QaSync check` de cada um passa a avisar que há versão nova.
 
 **Antes da 1.0.0 oficial**, o primeiro passo é outro: revisar com o mantenedor os nomes provisórios (lastro-qa, qa-kit, grupo Maven `qa.kit`, catálogo e pack; tabela em [perfis-e-packs](../referencia/perfis-e-packs.md#nomes-provisórios)) e confirmar que o piloto com um time real terminou ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)).
 

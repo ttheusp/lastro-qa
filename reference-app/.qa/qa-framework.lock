@@ -1,8 +1,8 @@
 # Arquivos gerenciados pelo qa-framework (sha256). Gerado pelo QaSync; não edite.
-# versao=1.0.0-rc.3
-263f34ae91955325506e6d6b95715fbcf48699b68335f16f55d92202420501c2  .claude/agents/qa-revisor.md
-c328b130fb3421c2bbb9ea08209ad140a193508a00d73906e875abfa4bb269c1  .claude/rules/qa-codigo-de-teste-java.md
-f2be6efc07e6e0f4a92d9cb705e8c059621f106134db9d7332829ee3e197e94d  .claude/skills/qa-automacao/SKILL.md
+# versao=1.0.0-rc.4
+bf060f3e907b5dc7ba2554c2d9341245635a771b2fac131c4eecfda886d53cde  .claude/agents/qa-revisor.md
+99424e0c6d5d2b624b13e46f8a2f3369d2f38e8afd6bbb1504a6638b2042fce9  .claude/rules/qa-codigo-de-teste-java.md
+0845c47fed33f5177eb17ef59c404989d773ee72a0b678ade8de0bc0c4e4d2f0  .claude/skills/qa-automacao/SKILL.md
 7d59264fd51787c240e6e6eb2a825b5f214652718ddb306758ef517f278b0610  .claude/skills/qa-automacao/references/01-asercoes.md
 2c77287d3a93ce87462c84c938c4095ef6b5aa5462454d54a83af19902429df0  .claude/skills/qa-automacao/references/02-assincronia-e-tempo.md
 0dcdafd25193673ccca432c2ec7483ad5f0d862b67b9b3d815b0206d553bd2b7  .claude/skills/qa-automacao/references/03-dados-e-isolamento.md
@@ -17,8 +17,8 @@ d996acd4fb3f45a597f88b39fe43fe8bc39a4c07edc31f819e120070ca751faf  .claude/skills
 78ac02df1c87120217680be5da5e195e09ef88f6f8be0b87f4fb40e48c906dab  .claude/skills/qa-automacao/references/pack-postgresql-divergencias-embedded.md
 54904341678b0c6dd003c39aa96e97fdda9516b6f405195d9f54cfc49197a08f  .claude/skills/qa-automacao/references/pack-postgresql-padroes.md
 65cafabd3df17e69560f3d67e6dbc8194161cf0c290ce6bdd8dae652a27208fa  .claude/skills/qa-automacao/references/pack-rest-api-padroes.md
-61dc33f0944e9d8f352c0c00ac02c1967dba94683b0825e15a6598c5a6337df7  .claude/skills/qa-componente-existente/SKILL.md
-564cb6c0536418860e79af67056e582b6b97a5f05f080b058a181016c451e6c4  .claude/skills/qa-componente-existente/assets/diagnostico-template.md
+9d30e4e5acf4fd6bf3795fa7f722a6ae4249e7acdb56a49a66b3626aa9a10abd  .claude/skills/qa-componente-existente/SKILL.md
+5b3eb6a6a6be026102ba25e23a93b087129389da12ac7205344b7cd4bff0eb40  .claude/skills/qa-componente-existente/assets/diagnostico-template.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-componente-existente/references/escolha-de-camada.md
 a22e4d7e850d1b99eceaa512db8055a3e20c515dda619743393da513e6935379  .claude/skills/qa-componente-existente/references/performance.md
 ec763ba41e7bc52b00cf290909ebd2e27a33542ae0f31aac66633d114769d42d  .claude/skills/qa-componente-existente/references/rastreabilidade.md
@@ -26,14 +26,14 @@ ec763ba41e7bc52b00cf290909ebd2e27a33542ae0f31aac66633d114769d42d  .claude/skills
 4f93fca5a2163bcd2c72ab1c50ec2dfb8afa80727e20b64366fce104a6566e04  .claude/skills/qa-componente-existente/references/riscos-sistemicos.md
 58f952c1c911d0477870ecc9559dfe2832b083ed13aa2a0b036d519d7194a72f  .claude/skills/qa-componente-existente/references/tecnicas-de-design.md
 6219f5c8656909d9a1c8213de676f6026b49a90eaea40e6950c7b98b89e7ccc7  .claude/skills/qa-componente-existente/references/zephyr-gherkin.md
-156b4283407f8ff7cf535939aef2bdadc675fca15e7c76dd553de0fa00225961  .claude/skills/qa-mapa-sistema/SKILL.md
+2a1abc39e4e1d18cdb30e14f28625cee3e451032abe754b568be3fa100fb5b09  .claude/skills/qa-mapa-sistema/SKILL.md
 a2700618fa5d5a38bdcea44be6e2a3d80952cdd0cba5f55d29042ed25f14574d  .claude/skills/qa-mapa-sistema/assets/component-template.yaml
-ac92adb844718fca79dff72140314cebe2d45b129f16ab08ae3bc41804c78e2c  .claude/skills/qa-mapa-sistema/references/formato-do-mapa.md
+27e8857064a41e1639365855e46a31a491eb4ba0edbd03e70cd4e6c4383a9ba8  .claude/skills/qa-mapa-sistema/references/formato-do-mapa.md
 4f93fca5a2163bcd2c72ab1c50ec2dfb8afa80727e20b64366fce104a6566e04  .claude/skills/qa-mapa-sistema/references/riscos-sistemicos.md
 5190dbd4009cec65b387dc9f897b3cf8fad2b9e1291b051cc0387bb6aceba2c4  .claude/skills/qa-mapa-sistema/references/system-map.schema.json
-6e79a59b7f4c57b4941e6154f1ca8d0e49111cf3e964abd66ebc19be75c02b61  .claude/skills/qa-planejar/SKILL.md
+dc06ad6fefafebab48346520281cb6a545958c150bca18f2c179ade8bcca93c8  .claude/skills/qa-planejar/SKILL.md
 809d2f57dd694e772921dd19e1467f1c66e6a472fd9711a506a90330a6a53643  .claude/skills/qa-planejar/assets/contexto-template.md
-41a885146f0b4ef8b5fde11a2724ef3d7f6288c00ba722a41d8d1a7d6ee5a987  .claude/skills/qa-planejar/assets/historia-template.md
+568cadcaab31bd8a6fe48f39b2eeb7c80e9b18c168a71172c4393621468d4674  .claude/skills/qa-planejar/assets/historia-template.md
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-planejar/references/escolha-de-camada.md
 4ff6a703139d641fec0324de996b35d0ad9c007b263d041da4229d74d1544e4c  .claude/skills/qa-planejar/references/garantias-de-confianca.md
 77fb51fa1c95248dbba781ace42450e8c6c3b52fbfe6d0f4cea31c0b47bbe19c  .claude/skills/qa-planejar/references/pack-java-spring-padroes.md
@@ -47,7 +47,7 @@ ec763ba41e7bc52b00cf290909ebd2e27a33542ae0f31aac66633d114769d42d  .claude/skills
 4f93fca5a2163bcd2c72ab1c50ec2dfb8afa80727e20b64366fce104a6566e04  .claude/skills/qa-planejar/references/riscos-sistemicos.md
 58f952c1c911d0477870ecc9559dfe2832b083ed13aa2a0b036d519d7194a72f  .claude/skills/qa-planejar/references/tecnicas-de-design.md
 6219f5c8656909d9a1c8213de676f6026b49a90eaea40e6950c7b98b89e7ccc7  .claude/skills/qa-planejar/references/zephyr-gherkin.md
-75e3535396b1357a39bbc3c931f1fea5ab4b998dd9fb6c36e13340dab40219f9  .claude/skills/qa-refatoracao-testes/SKILL.md
+833ee74d9ec9eeebb5d29e84a8325b13f12fba94002723bb0dd8d4d497fef1af  .claude/skills/qa-refatoracao-testes/SKILL.md
 7d59264fd51787c240e6e6eb2a825b5f214652718ddb306758ef517f278b0610  .claude/skills/qa-refatoracao-testes/references/01-asercoes.md
 2c77287d3a93ce87462c84c938c4095ef6b5aa5462454d54a83af19902429df0  .claude/skills/qa-refatoracao-testes/references/02-assincronia-e-tempo.md
 0dcdafd25193673ccca432c2ec7483ad5f0d862b67b9b3d815b0206d553bd2b7  .claude/skills/qa-refatoracao-testes/references/03-dados-e-isolamento.md
@@ -56,7 +56,7 @@ ec763ba41e7bc52b00cf290909ebd2e27a33542ae0f31aac66633d114769d42d  .claude/skills
 06d4e0160871109f215cc8657f7383d03e9dc20382f9eca197d24fca85b04771  .claude/skills/qa-refatoracao-testes/references/escolha-de-camada.md
 77fb51fa1c95248dbba781ace42450e8c6c3b52fbfe6d0f4cea31c0b47bbe19c  .claude/skills/qa-refatoracao-testes/references/pack-java-spring-padroes.md
 813daddd2db1ad55ba07bd609b1c1d86d2cc44fa8116fe4325fe623b71439571  .claude/skills/qa-refatoracao-testes/references/revisao-suite.md
-663fb6beda304d68a80fee7be9a8c65ff94bbfe7a66a2fbe832edc3606c6207f  .claude/skills/qa-revisao-suite/SKILL.md
+7da05c931c9d1e89c9656d92387ab59ca56d800079f641d3099e2977fa281961  .claude/skills/qa-revisao-suite/SKILL.md
 7d59264fd51787c240e6e6eb2a825b5f214652718ddb306758ef517f278b0610  .claude/skills/qa-revisao-suite/references/01-asercoes.md
 2c77287d3a93ce87462c84c938c4095ef6b5aa5462454d54a83af19902429df0  .claude/skills/qa-revisao-suite/references/02-assincronia-e-tempo.md
 0dcdafd25193673ccca432c2ec7483ad5f0d862b67b9b3d815b0206d553bd2b7  .claude/skills/qa-revisao-suite/references/03-dados-e-isolamento.md
@@ -72,9 +72,9 @@ d996acd4fb3f45a597f88b39fe43fe8bc39a4c07edc31f819e120070ca751faf  .claude/skills
 65cafabd3df17e69560f3d67e6dbc8194161cf0c290ce6bdd8dae652a27208fa  .claude/skills/qa-revisao-suite/references/pack-rest-api-padroes.md
 813daddd2db1ad55ba07bd609b1c1d86d2cc44fa8116fe4325fe623b71439571  .claude/skills/qa-revisao-suite/references/revisao-suite.md
 4f93fca5a2163bcd2c72ab1c50ec2dfb8afa80727e20b64366fce104a6566e04  .claude/skills/qa-revisao-suite/references/riscos-sistemicos.md
-8a384a7bfccedcf40eb956cd00d1ada8c5634a83a229619c46df6d0d94de6fa5  .github/agents/qa-revisor.agent.md
-9fbe4e90038738f1584c4c9da574f168299d74297fd521b835d3570dfc52950a  .github/instructions/qa-codigo-de-teste-java.instructions.md
+0198d01bc520412fe234bf66098366372a8d1a76edeffaa7765505dde9beda9b  .github/agents/qa-revisor.agent.md
+65a01f8313c855373d82b32725fb1eb6e1acd16d59d97607a441db8300e0b5be  .github/instructions/qa-codigo-de-teste-java.instructions.md
 dd8c77fbd7f99ebf50c050c89e9bc3ba9d80ed7141c3948da0f325f62158093d  .qa/bin/QaInventario.java
-1b784eaafd23aef8af07b4b78c07da147e5ed066c5355acd1385956736b613f6  .qa/bin/QaSync.java
-79f4057edf149a79c0a38bb629df495f9de5718aa8d110e182062031523617e7  AGENTS.md#bloco
-11ae928a81bf4148fde64477d0ff66e2b1d513f56270a73322b7fd9aa81bcf7d  CLAUDE.md#bloco
+578f5963ab4befd6716c1b806172b1bd2f9e63efaa4f3c2981803ce5e72548ea  .qa/bin/QaSync.java
+dd0796d1e9176d84f9afff64acbe7a52f96fc7d71dfe7d8dfe1f4f512caf5b23  AGENTS.md#bloco
+5341e3eee65c60e2bc14dc103bb411be6f8b2383ac76ea3040af549a24fdeb94  CLAUDE.md#bloco

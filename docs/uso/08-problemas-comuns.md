@@ -8,7 +8,7 @@ Procure pela mensagem ou pelo sintoma. Se não estiver aqui, registre no piloto 
 |---|---|---|
 | `Filename too long` no `git clone` ou no `init` | No Windows, a pasta + o caminho mais fundo do repositório (185 caracteres) passam de 260 | Uma vez na máquina: `git config --global core.longpaths true`. Ou clone numa pasta curta, como `C:
 epos` |
-| `git clone ... falhou` | Sem acesso ao projeto do framework, ou a tag não existe | Confira que você clona o framework com o Git (`git clone` da URL). Confira a tag em *Code > Tags*. A `--versao 1.0.0-rc.3` busca a tag `v1.0.0-rc.3` |
+| `git clone ... falhou` | Sem acesso ao projeto do framework, ou a tag não existe | Confira que você clona o framework com o Git (`git clone` da URL). Confira a tag em *Code > Tags*. A `--versao 1.0.0-rc.4` busca a tag `v1.0.0-rc.4` |
 | `fonte não encontrada` | `--fonte` com uma pasta que não existe | Use a URL do GitLab ([01, item 2](01-primeiro-uso.md#2-instalar)) |
 | `a fonte ... está na versão X, e o manifesto pede Y` | `--fonte` aponta para uma pasta local em outra versão | Use a URL do GitLab. Ela clona a tag certa |
 | `packs incompletos no manifesto: ...` | Um pack precisa de outro (por exemplo, `kafka` precisa de `rest-api`) | Acrescente o que a mensagem pede ([01, packs](01-primeiro-uso.md#1-escolher-alvos-e-packs)) |
@@ -51,19 +51,20 @@ epos` |
 | PIT: `did not pass without mutation` | Algum teste está falhando | Rode `.\gradlew.bat check` e corrija. Teste instável vai para a quarentena ([05](05-testes-locais.md#5-quarentena)) |
 | `FileSystemException` ou "arquivo em uso" no Windows | O OneDrive (ou o antivírus) travou o arquivo | Repita o comando. Melhor: mantenha os repositórios fora de pastas sincronizadas pelo OneDrive |
 
-## CI
+## CI e verificações
+
+O framework não traz jobs de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). As linhas `qa:*` abaixo são dos jobs do template do **qa-kit**, para quem o adota.
 
 | Job ou sintoma | Causa | O que fazer |
 |---|---|---|
-| Clone do framework falha com 403 ou 404 em qualquer job `qa:*` | O projeto do framework não liberou o token de CI do seu grupo | [00, item 3](00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab) |
-| `include` falha: projeto ou arquivo não encontrado | Caminho do projeto, `ref` ou `file` errados, ou sem permissão de leitura | Confira `<grupo>/qa-framework`, a tag e `/framework/ci/...` |
-| `qa-framework:check` falha com drift | Arquivo do framework editado à mão, ou versão do manifesto diferente da do lock | `java .qa/bin/QaSync.java check` mostra qual arquivo. Rode `update` ou mova a mudança para `.qa/local/` |
+| `include` de `/framework/ci/...` falha depois de atualizar o framework | Os templates de CI saíram do framework ([ADR-0026](../adr/0026-sem-templates-de-ci.md)) | Tire o `include:` do framework e as variáveis `QA_FRAMEWORK_*` do `.gitlab-ci.yml` ([07](07-manter-e-atualizar.md#sair-dos-templates-de-ci)) |
+| `QaSync check` acusa drift | Arquivo do framework editado à mão, ou versão do manifesto diferente da do lock | A saída mostra qual arquivo. Rode `update` ou mova a mudança para `.qa/local/` |
 | `qa:lint-testes` (job do template do qa-kit, opcional) com ERRO | Proibição da seção 6.9 no teste (`Thread.sleep`, asserção que sempre passa, `@Disabled` sem motivo...) | Corrija. Se for desvio consciente, registre a exceção ([07, item 4](07-manter-e-atualizar.md#4-exceções-aos-inegociáveis-qalocalexcecoesmd)) |
 | `qa:lint-testes` acusa `qa-excecao: EXC-n` | O ID não está na tabela de `.qa/local/excecoes.md` | Registre a exceção na tabela, com aprovador e validade |
-| `qa:plano-aprovado` falha | O MR tem teste com `@Tag("<CHAVE>")` e a branch de destino não tem `qa/historias/<CHAVE>.md` (nem `qa/historias/<CHAVE>/plano.md`) com `status: aprovado`. A mensagem do job ainda cita só o caminho antigo `plano.md` | Faça o MR de plano primeiro ([06](06-ciclo-da-historia.md#a-aprovação-do-plano-a1-e-a2)) |
-| `qa:plano-aprovado` acusa uma "história" que não é história | O gate trata como história **toda** tag no formato `ABC-123` (letras, hífen, números). Chaves de caso do Zephyr no formato `ABC-T123` são ignoradas | Não use tag nesse formato para outra coisa; se precisar, registre no piloto ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)) |
+| `gate-plano` falha | Há teste com `@Tag("<CHAVE>")` e não há `qa/historias/<CHAVE>.md` (nem `qa/historias/<CHAVE>/plano.md`, nem diagnóstico que liste a chave) com `status: aprovado` e a aprovação registrada. A mensagem ainda cita só o caminho antigo `plano.md` | Aprove o plano na conversa com o agente ([06](06-ciclo-da-historia.md#a-aprovação-do-plano-a1-e-a2)) |
+| `gate-plano` acusa uma "história" que não é história | Ele trata como história **toda** tag no formato `ABC-123` (letras, hífen, números). Chaves de caso do Zephyr no formato `ABC-T123` são ignoradas | Não use tag nesse formato para outra coisa; se precisar, registre no piloto ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)) |
 | O job de testes do time falha dizendo que exige containers (`CI=true`) | No CI, o suporte força Testcontainers e não cai para o embedded | O runner precisa de Docker: `docker:dind` ou o socket do runner (`DOCKER_HOST`). Não tire o `CI=true` para "passar" ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)) |
 | `qa:testes` (template do qa-kit, opcional): `CI=true exige Testcontainers` | O runner não tem Docker-in-Docker | Peça um runner com `docker:dind`, ou use o socket do Docker do runner (`DOCKER_HOST`) |
-| `qa:mapa-sistema` com MAPA-008 | O código mudou endpoint, tópico ou entidade e o mapa não | Atualize o `component.yaml` no mesmo MR (`/qa-mapa-sistema`) |
+| `system-map validate` com MAPA-008 | O código mudou endpoint, tópico ou entidade e o mapa não | Atualize o `component.yaml` no mesmo MR (`/qa-mapa-sistema`) |
 | `qa:compat-contratos` (template do qa-kit, opcional) falha | Mudança incompatível no OpenAPI ou no JSON Schema em relação à última tag | Torne a mudança compatível, ou combine uma versão nova do contrato com os consumidores |
-| Disparo do `-api-test` falha | Quem dispara não pode rodar pipeline no projeto de teste, ou o nome em `QA_API_TEST_PROJETO` está errado | [04, item 4](04-projeto-de-teste-do-ambiente-integrado.md#4-ci-rodar-depois-do-deploy-em-uat) |
+| Disparo do `-api-test` falha | Quem dispara não pode rodar pipeline no projeto de teste, ou o nome em `trigger.project` está errado | [04, item 4](04-projeto-de-teste-do-ambiente-integrado.md#4-ci-rodar-depois-do-deploy-em-uat) |

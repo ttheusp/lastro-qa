@@ -75,6 +75,8 @@ O registro da aprovação serve à rastreabilidade (briefing 6.5) e ao gate. **N
 | `docs/uso/06-ciclo-da-historia.md` e `00-guia-rapido.md` | O rito novo |
 | ADR-0015 | Status "rito substituído pelo 0022" |
 
+> **Nota de 14/12/2026 ([ADR-0026](0026-sem-templates-de-ci.md)):** o job `qa:plano-aprovado` saiu com os templates de CI. O `gate-plano` (`PlanGate`) continua, para rodar na máquina; no MR, quem confere a aprovação é o revisor.
+
 **Sugestão de processo** (decisão da empresa, não do framework): o time que quiser a segunda pessoa antes do código continua livre para abrir um MR de plano. O gate aceita os dois modos (`aprovacao.modo: mr`).
 
 ## Consequências

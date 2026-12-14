@@ -84,7 +84,7 @@ Na dúvida entre duplicado e não duplicado, a skill mantém.
 
 ## 5. Aprovar
 
-Leia o diagnóstico, principalmente as decisões `remover:duplicado` e `manter`, e os riscos de prioridade alta. Peça ajustes na mesma conversa. Quando estiver bom, responda **"aprovo"**: a skill grava `status: aprovado` e o bloco `aprovacao` no arquivo. Não há MR só do diagnóstico; ele vai no MR do primeiro lote, e o gate `qa:plano-aprovado` confere a aprovação ali ([06](06-ciclo-da-historia.md#a-aprovação-do-plano-a1-e-a2)).
+Leia o diagnóstico, principalmente as decisões `remover:duplicado` e `manter`, e os riscos de prioridade alta. Peça ajustes na mesma conversa. Quando estiver bom, responda **"aprovo"**: a skill grava `status: aprovado` e o bloco `aprovacao` no arquivo. Não há MR só do diagnóstico; ele vai no MR do primeiro lote, onde o revisor vê a aprovação junto com os testes, e o `gate-plano` a confere na máquina ([06](06-ciclo-da-historia.md#a-aprovação-do-plano-a1-e-a2)).
 
 Respostas que chegarem depois (do PO, de outro time): numa conversa nova, no modelo econômico, peça à skill para atualizar o diagnóstico com elas. Se ele já estava aprovado, volta para aprovação com a versão seguinte. Depois de aplicar as respostas, a skill relê o diagnóstico inteiro e corrige o que elas tornaram falso (fontes, contagens, decisões). Mesmo assim, confira as seções que a resposta muda e o `qa/contexto.md` antes de aprovar de novo: a validação ainda achou fato não confirmado no contexto ([ADR-0020](../adr/0020-redistribuicao-de-testes-entre-camadas.md#correção-do-replanejamento-13122026-entra-na-100-rc3)).
 

@@ -65,5 +65,6 @@ E, para **onde o mapa vive**:
     - nomes de tópico e de grupo saem de literal, de constante de qualquer classe ou de placeholder do `application.yml`;
     - a regra **MAPA-008** (`DriftCheck`) compara os fatos com o `Component` nos dois sentidos e dá ERRO.
   - CI: o job `qa:mapa-sistema` gera os fatos a cada pipeline, sem versioná-los, e valida com eles.
+    - **Nota de 14/12/2026 ([ADR-0026](0026-sem-templates-de-ci.md)):** o job `qa:mapa-sistema` saiu com os templates de CI. O dev gera os fatos e valida na máquina (`system-map extract` e `validate`).
   - Prova na aplicação de referência: o único drift apontado foi o índice `(status, created_at)` do `Consent`, que existe na migração e faltava no fragmento (primeiro ponto da SO-01). O fragmento foi corrigido.
   - Limites: o extrator não vê jobs (`@Scheduled`), `UPDATE` por JDBC, estados nem semântica. A skill `qa-mapa-sistema` continua obrigatória para isso e agora começa pelo extrator.

@@ -62,16 +62,33 @@ Troque `functionalTest` por `test` ou `integrationTest`. O `@DisplayName` de cad
 
 A evidência por teste está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem uma ferramenta de evidência ou de relatório, ela continua valendo, e o agente segue o padrão dela (T-20).
 
-## 4. Rodar o gate do plano na máquina (opcional)
+## 4. Rodar as verificações na máquina (opcional)
 
-O `qa:plano-aprovado` é ferramenta do framework. Dá para rodá-lo antes do push, a partir do clone do framework ([01, item 2](01-primeiro-uso.md#2-instalar)), na raiz do seu repositório:
+O framework não traz gates de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). As mesmas verificações rodam na máquina, antes do push. Os comandos abaixo partem da raiz do seu repositório, com o clone do framework em `..\qa-framework` ([01, item 2](01-primeiro-uso.md#2-instalar)). Troque o caminho se ele estiver em outro lugar.
+
+**Arquivos do framework sem drift:**
+
+```powershell
+java .qa/bin/QaSync.java check
+```
+
+**Plano aprovado para cada teste de história** (N-01):
 
 ```powershell
 & ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :evidence:run --args="gate-plano --historias $PWD\qa\historias $PWD"
 ```
 
-- O `gate-plano` procura `@Tag("<CHAVE>")` nos testes e confere se `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) está com `status: aprovado`. Sem `--ref`, ele lê o arquivo da sua cópia de trabalho; o CI passa `--ref origin/<branch de destino>` e lê da branch de destino ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)).
-- O comando usa caminho **absoluto** (`$PWD`), porque roda a partir da pasta da ferramenta.
+- O `gate-plano` procura `@Tag("<CHAVE>")` nos testes e confere se `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`, ou um diagnóstico aprovado em `qa/diagnosticos/` que liste a chave) está com `status: aprovado` e com a aprovação registrada. Sem `--ref`, ele lê a sua cópia de trabalho; com `--ref origin/<branch>`, lê o arquivo naquela branch ([referência](../referencia/ferramentas.md#toolsevidence-gate-plano)).
+
+**Mapa do sistema válido e em dia com o código** (MAPA-008), se o componente tem `.qa/system-map/`:
+
+```powershell
+& ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :system-map:run --args="extract --out $PWD\.qa\system-map\component.generated.yaml $PWD"
+& ..\qa-framework\tools\gradlew.bat -p ..\qa-framework\tools -q :system-map:run --args="validate $PWD\.qa\system-map"
+```
+
+- Os comandos usam caminho **absoluto** (`$PWD`), porque rodam a partir da pasta da ferramenta. O caminho não pode ter espaços: o `--args` os separaria em argumentos diferentes.
+- O `component.generated.yaml` é gerado: não o edite nem o versione à mão.
 
 ## 5. Quarentena
 

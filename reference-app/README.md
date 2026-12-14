@@ -124,4 +124,4 @@ Roda o PIT pela linha de comando contra os testes unitários do módulo (task do
 
 ## Pipeline (GitLab CI)
 
-[.gitlab-ci.yml](.gitlab-ci.yml) inclui o template [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml) (`qa-framework:check`, mapa do sistema e plano aprovado no MR) e define o job `app:testes`, que roda o `check` com Docker-in-Docker. A tarefa `mutacaoAlterada` vem do `build-logic` da aplicação. Não testado num GitLab real.
+[.gitlab-ci.yml](.gitlab-ci.yml) define só o job `app:testes`, que roda o `check` com Docker-in-Docker. O framework não traz template de CI ([ADR-0026](../docs/adr/0026-sem-templates-de-ci.md)). A tarefa `mutacaoAlterada` vem do `build-logic` da aplicação. Não testado num GitLab real.

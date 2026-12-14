@@ -11,7 +11,7 @@ lastro-qa/
 ├── CLAUDE.md                         # Orienta quem CONSTRÓI o framework (não é distribuído)
 ├── README.md                         # Visão geral e como contribuir
 ├── CHANGELOG.md                      # Mudanças por versão semver (ADR-0004)
-├── .gitlab-ci.yml                    # CI do próprio framework: testes das ferramentas, dist/ atualizado, kit
+├── .gitlab-ci.yml                    # CI do próprio framework: testes das ferramentas, dist/ atualizado, testes da reference-app
 │
 ├── docs/
 │   ├── 00-briefing.md                # Fonte de contexto (não editar sem o mantenedor)
@@ -23,7 +23,7 @@ lastro-qa/
 │   └── pesquisa/                     # Registros datados de pesquisa (formatos, MCP, stack, execução headless)
 │
 ├── framework/                        # ★ FONTE ÚNICA DE VERDADE (editar aqui, nunca em dist/)
-│   ├── VERSAO                        # Versão do framework (1.0.0-rc.3)
+│   ├── VERSAO                        # Versão do framework (1.0.0-rc.4)
 │   ├── nucleo/                       # N1 – núcleo corporativo
 │   │   ├── nucleo.md                 #   Fonte do bloco sempre presente (vira o bloco do AGENTS.md)
 │   │   └── regras/                   #   Regras com escopo por caminho (codigo-de-teste-java.md, T-01 a T-27)
@@ -47,7 +47,6 @@ lastro-qa/
 │   │   ├── oracle/
 │   │   └── qa-kit/                   #   Opcional (ADR-0021): ensina a API do qa-kit quando o build do projeto o usa
 │   ├── schemas/                      # JSON Schema do mapa do sistema
-│   ├── ci/                           # Templates GitLab CI: qa-framework, qa-api-test e qa-e2e
 │   ├── extras/                       # Opcionais: agentes/qa-revisor.md e hooks/QaGuard.java
 │   └── em-espera/                    # Fora da distribuição (ADR-0017): qa-evidencias, qa-relatorio,
 │                                     #   kit-evidence, kit-evidence-tck (código guardado), evidencias.md, evidence.schema.json
@@ -78,7 +77,7 @@ lastro-qa/
 │   ├── build-logic/                  #   Convention plugins em Java
 │   ├── docker-compose.yml, docker/   #   Sobe tudo ("ambiente integrado" simulado)
 │   ├── scripts/smoke_test.py         #   Smoke test do Compose
-│   ├── .gitlab-ci.yml                #   Pipeline de exemplo: gates do framework e o job de testes
+│   ├── .gitlab-ci.yml                #   Pipeline de exemplo: o job de testes do time
 │   ├── AGENTS.md, CLAUDE.md, .github/, .claude/   # Saída do sync (alvos copilot + claude), como num time real
 │   ├── .qa/                          #   Manifesto, lock, bin/, local/
 │   ├── historias/                    #   Histórias no formato Jira (PAG-100 a PAG-105)
@@ -137,14 +136,14 @@ meu-componente/
 │   └── historias/<CHAVE>.md          # Time: um plano por história (análise, riscos, cenários, casos)
 ├── contracts/                        # OpenAPI e JSON Schemas que o componente PRODUZ (ADR-0008)
 ├── settings.gradle.kts               # mavenLocal { content { includeGroup("qa.kit") } } (só se o time usa o qa-kit)
-└── .gitlab-ci.yml                    # include: template do framework na mesma tag
+└── .gitlab-ci.yml                    # Do time: o framework não traz template de CI (ADR-0026)
 ```
 
 Exemplo do manifesto (`.qa/qa-framework.properties`):
 
 ```properties
 # Versão do framework aplicada (tag semver)
-versao=1.0.0-rc.3
+versao=1.0.0-rc.4
 # Fontes, em ordem de composição (ADR-0005). URLs fictícias.
 fonte.publico=https://gitlab.example.com/qa/framework-qa.git
 # fonte.interno=https://gitlab.example.com/qa/framework-qa-interno.git

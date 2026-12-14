@@ -20,6 +20,6 @@ docker compose down -v
 
 - Fica **fora do `check`**: o `test` padrão está desligado. Só a tarefa `e2eTest` roda as jornadas, e só com o ambiente de pé.
 - `-Pe2e.ambiente=uat` lê `ambientes/uat.properties`: as URLs vêm de variáveis do pipeline (`E2E_*`), nunca do repositório. Em uat, o atraso do arranjo não é controlável, e o CEN-16 é **pulado com o motivo**.
-- `-Pjornadas=<tags>` roda só as jornadas pedidas. O pipeline do componente calcula a lista pelo mapa (`tools/system-map jornadas --componente <nome>`) e dispara este projeto ([framework/ci/qa-e2e.gitlab-ci.yml](../../framework/ci/qa-e2e.gitlab-ci.yml)).
+- `-Pjornadas=<tags>` roda só as jornadas pedidas. A lista sai do mapa (`tools/system-map jornadas --componente <nome>`). O disparo a partir do pipeline do componente é do time: o framework não traz template de CI ([ADR-0026](../../docs/adr/0026-sem-templates-de-ci.md)).
 - Quarentena: `@Tag("quarentena")` com motivo e prazo, fora da execução padrão (`-PincluirQuarentena` inclui). Nunca `@Disabled` silencioso.
 - Evidência: em espera (ADR-0017). O resultado fica no relatório do JUnit, com `@Tag` da história e os IDs no `@DisplayName`.

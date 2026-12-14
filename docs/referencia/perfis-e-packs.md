@@ -28,7 +28,7 @@ Conhecimento por tecnologia (camada N2, [ADR-0002](../adr/0002-camadas-e-precede
 | `oracle` | Oracle, sem alternativa embedded | `java-spring` | idem | `padroes.md` |
 | `qa-kit` | **Opcional.** O build do projeto usa o qa-kit (infra por anotação, porta de eventos) | `java-spring` | `qa-automacao`, `qa-revisao-suite`, `qa-refatoracao-testes` | `padroes.md`, `diagnostico.md` |
 
-Todos na `versao: 1.0.0-rc.3`. Nenhum pack traz regras próprias (`regras: []`).
+Todos na `versao: 1.0.0-rc.4`. Nenhum pack traz regras próprias (`regras: []`).
 
 **Como funciona:** o QaBuild copia cada arquivo de conhecimento para `references/pack-<pack>-<arquivo>.md` das skills listadas. Na instalação, o QaSync preenche no `SKILL.md` a lista das referências de pack que o repositório tem. A skill lê o arquivo do pack só quando a história toca a tecnologia (na `qa-planejar`, seções 3 e 4). O QaSync recusa um manifesto com pack que falta no `requer` (por exemplo, `kafka` sem `rest-api`).
 

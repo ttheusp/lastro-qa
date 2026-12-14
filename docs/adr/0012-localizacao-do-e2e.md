@@ -53,6 +53,7 @@ O projeto de referência fica em `reference-app/e2e-pagamentos/`. Num time, ele 
   - As jornadas são filtradas com `-Pjornadas=<tags>`. As tags `quarentena` e `expoe-bug-plantado` ficam fora por padrão.
 - **Seleção pelo mapa:** `tools/system-map jornadas --componente X` lista as `e2eTag` das jornadas em que o componente aparece.
 - **CI:** `framework/ci/qa-e2e.gitlab-ci.yml` traz o job `qa:e2e` do projeto E2E e os jobs ocultos para o componente calcular as jornadas e disparar depois do deploy em uat. **Não foi testado num GitLab real.**
+  - **Nota de 14/12/2026 ([ADR-0026](0026-sem-templates-de-ci.md)):** o template `qa-e2e` saiu. O cálculo das jornadas continua no `system-map jornadas`, e o job do projeto E2E e o disparo a partir do componente são do time.
 - **Jornadas automatizadas** com a `qa-automacao`, por executor Sonnet:
   - JOR-001 (CEN-38 e CEN-39 da PAG-101) **passa** no ambiente local (docker compose);
   - JOR-002 (CEN-16 da PAG-103) **expõe o BUG-01** (cancelado vira liquidado);

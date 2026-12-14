@@ -1,6 +1,6 @@
 id: kafka
 descricao: Componentes que produzem ou consomem eventos Apache Kafka em JSON.
-versao: 1.0.0-rc.3
+versao: 1.0.0-rc.4
 requer: [java-spring, rest-api]
 conhecimento: [padroes.md, divergencias-embedded.md]
 regras: []

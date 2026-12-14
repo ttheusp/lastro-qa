@@ -31,6 +31,7 @@ Cada decisão relevante tem um arquivo `NNNN-titulo.md` (regra 5 do briefing).
 | [0021](0021-kit-de-qualidade-separado.md) | Código de qualidade sem IA (kit, build, lint, contratos) num projeto separado, o qa-kit; o lastro-qa fica independente dele, com um pack opcional que o conhece | 7.1, 7.2, 8.1, D3, D4, D7 | Aceito |
 | [0022](0022-aprovacao-local-do-plano.md) | Plano aprovado pelo desenvolvedor na conversa, registrado no arquivo e levado no MR do código; substitui o MR de plano do 0015 | 6.10 | Aceito |
 | [0024](0024-versionamento-antes-da-1-0.md) | Versões em RC (`1.0.0-rc.N`) no lastro-qa e no qa-kit até a 1.0.0 oficial; tags `v1.0.0` e `v2.0.0` arquivadas; `QaSync` com pré-release; nomes provisórios num lugar só | 8.6, D4 | Aceito |
+| [0026](0026-sem-templates-de-ci.md) | O lastro-qa não distribui templates de CI: saem `framework/ci/` (gates do componente, disparo do `-api-test` e E2E); as mesmas verificações rodam na máquina com as ferramentas, e o pipeline é do time | 6.10, 10 | Aceito |
 
 ## Template
 

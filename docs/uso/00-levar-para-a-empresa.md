@@ -1,22 +1,19 @@
 # 00. Levar o framework para a empresa
 
-O framework precisa morar num projeto do **GitLab da empresa**. De lá:
+Para vários times usarem o framework, ele precisa morar num projeto do **GitLab da empresa**. De lá, o `QaSync` instala e atualiza os repositórios dos times, clonando a tag da versão. O framework não traz templates de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)).
 
-- o `QaSync` instala e atualiza os repositórios dos times, clonando a tag da versão;
-- os templates de CI são incluídos pelos pipelines;
-- os jobs clonam as ferramentas (`tools/`).
+**Para experimentar sozinho, este guia não é necessário:** o `QaSync` instala a partir de uma pasta local ([01, item 2](01-primeiro-uso.md#2-instalar)).
 
 Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do primeiro time.
 
 ## 1. O que levar
 
-**O repositório inteiro, na tag `v1.0.0-rc.3`**. Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
+**O repositório inteiro, na tag `v1.0.0-rc.4`**. Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
 
 | Pasta | Quem usa |
 |---|---|
 | `dist/` | O `QaSync` dos times, que lê daqui o que instala |
-| `tools/` | Os jobs de CI dos times: mapa do sistema e gate do plano (o lint e os contratos são do qa-kit, projeto à parte e opcional) |
-| `framework/ci/` | O `include:` dos pipelines dos times |
+| `tools/` | As verificações que o dev roda na máquina: mapa do sistema e plano aprovado (o lint e os contratos são do qa-kit, projeto à parte e opcional) |
 | `framework/`, `adapters/` | A fonte, se o framework for mantido dentro da empresa depois do piloto |
 | `reference-app/`, `benchmark/`, `docs/` | Exemplo canônico, validação das skills e documentação. O pipeline do próprio framework usa a `reference-app` |
 
@@ -49,7 +46,7 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
    - **URL:** `https://github.com/ttheusp/lastro-qa.git`;
    - **Username** e **Password:** em branco (o repositório é público);
    - **Projeto:** `<grupo>/qa-framework`, com visibilidade **Internal**.
-2. Confira em *Code > Tags* que a `v1.0.0-rc.3` chegou.
+2. Confira em *Code > Tags* que a `v1.0.0-rc.4` chegou.
 
 ### Versões novas
 
@@ -64,8 +61,8 @@ A importação é única. Para as próximas versões, escolha uma destas:
 
 | O quê | Onde | Por quê |
 |---|---|---|
-| Visibilidade **Internal** | *Settings > General > Visibility* | Os devs e os pipelines dos times leem o projeto |
-| **Liberar o token de CI** dos projetos do piloto | *Settings > CI/CD > Job token permissions*: adicione o grupo (ou os projetos) dos componentes do piloto | Os jobs `qa-framework:check`, `qa:mapa-sistema` e `qa:plano-aprovado` clonam o framework com o `CI_JOB_TOKEN` do pipeline do componente. Sem essa liberação, o clone falha com 403/404 |
+| Visibilidade **Internal** | *Settings > General > Visibility* | Os devs dos times leem o projeto |
+| **Liberar o token de CI** (só se um time puser o `QaSync check` no próprio pipeline) | *Settings > CI/CD > Job token permissions*: adicione o grupo ou os projetos do time | O job clona a fonte do manifesto com o `CI_JOB_TOKEN`. Sem essa liberação, o clone falha com 403/404 |
 | **Proteger as tags `v*`** | *Settings > Repository > Protected tags* | Só os mantenedores criam versão. Os times instalam por tag |
 | Variáveis do repositório Maven (se a rede pedir, veja o item 4) | *Settings > CI/CD > Variables* **do grupo** dos componentes: `ORG_GRADLE_PROJECT_qaMavenUrl` e, se houver login, `ORG_GRADLE_PROJECT_qaMavenUsuario` e `ORG_GRADLE_PROJECT_qaMavenSenha` (mascarada) | Os builds das ferramentas do framework (e o do qa-kit, se a empresa o usa) usam esse repositório no lugar do Maven Central, sem editar arquivo nenhum |
 
@@ -73,7 +70,7 @@ O primeiro push dispara o pipeline do próprio framework (`.gitlab-ci.yml` da ra
 
 - testes das ferramentas;
 - `dist/` atualizado;
-- pipeline de exemplo da `reference-app` (os gates do framework e o `check` da aplicação, com Docker).
+- o `check` da `reference-app`, com Docker.
 
 Se ele falhar por rede (imagem, Maven, Gradle), o problema aparece aqui antes de chegar aos times. Use-o como teste da rede do CI.
 
@@ -86,7 +83,7 @@ O framework baixa dependências de três lugares: o Maven Central, a distribuiç
 | **Maven Central** (`repo.maven.apache.org`) | As ferramentas do framework e o build do time | Aponte para o repositório da empresa (Nexus, Artifactory): `qaMavenUrl` no `~/.gradle/gradle.properties` do dev e `ORG_GRADLE_PROJECT_qaMavenUrl` no CI (exemplo abaixo) |
 | **Distribuição do Gradle** (`services.gradle.org`) | O `./gradlew` do componente, das ferramentas e do qa-kit (opcional) | Troque `distributionUrl` em `gradle/wrapper/gradle-wrapper.properties`. No componente, esse arquivo é do time. No projeto do framework, ajuste em `tools/gradle/wrapper/` (vale para todos os times) |
 | **Imagens Docker**: `postgres:17.12` e `apache/kafka:4.4.0` (Docker Hub), `ghcr.io/shopify/toxiproxy:2.12.0` (só no teste de falha de rede) | Os testes integrados com Testcontainers | Prefixo do registry interno para as imagens do Docker Hub: `hub.image.name.prefix=<registry-interno>/` no `~/.testcontainers.properties`, ou a variável `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` no CI. Imagem a imagem: `-Pqa.infra.postgresql.image=...`, `-Pqa.infra.kafka.image=...`, `-Pqa.infra.toxiproxy.image=...` |
-| **Imagens do CI**: `eclipse-temurin:21-jdk` e `docker:27-dind` | Os templates de CI | `QA_JDK_IMAGE` aponta para a imagem de JDK 21 da empresa. Se o runner montar o socket do Docker, sobrescreva `DOCKER_HOST` e o `services` do job que roda os testes |
+| **Imagens do CI**: `eclipse-temurin:21-jdk` e `docker:27-dind` | O pipeline do próprio framework e os exemplos de job dos guias | Troque pela imagem de JDK 21 da empresa. Se o runner montar o socket do Docker, sobrescreva `DOCKER_HOST` e o `services` do job que roda os testes |
 
 Exemplo de `~/.gradle/gradle.properties` (na pasta do usuário, **nunca no repositório**):
 
@@ -100,7 +97,7 @@ qaMavenUrl=https://<repositorio-maven-da-empresa>/<caminho-do-proxy-do-maven-cen
 **Teste rápido na máquina da empresa** (prova o Git, o JDK e a CLI do framework, sem Docker):
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.3 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.4 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 ```powershell
@@ -108,7 +105,7 @@ mkdir teste-qa; cd teste-qa
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.4 --alvos copilot --packs java-spring,rest-api
 ```
 
 ```powershell
@@ -131,8 +128,8 @@ Se a empresa adota o **qa-kit** (projeto à parte, com o repositório dele), acr
 
 ## 6. Checklist antes do primeiro time
 
-- [ ] Projeto `<grupo>/qa-framework` no GitLab, interno, com a tag `v1.0.0-rc.3` protegida.
-- [ ] Token de CI liberado para o grupo dos componentes do piloto.
+- [ ] Projeto `<grupo>/qa-framework` no GitLab, interno, com a tag `v1.0.0-rc.4` protegida.
+- [ ] Se algum time for rodar o `QaSync check` no pipeline: token de CI liberado para ele.
 - [ ] Pipeline do próprio framework verde, ou com as falhas de rede entendidas.
 - [ ] Teste rápido do item 4 verde numa máquina da empresa.
 - [ ] Decidido o repositório Maven (Central ou proxy) e, se for proxy, as variáveis no grupo.
@@ -146,4 +143,4 @@ Se a empresa adota o **qa-kit** (projeto à parte, com o repositório dele), acr
 
   **Para começar o piloto, não precisa dele.** Registre as convenções internas (Consul, Vault, `<lib-kafka-interna>`, a ferramenta de evidência ou de relatório que o time já usa) em `.qa/local/regras.md` de cada repositório ([07](07-manter-e-atualizar.md)). Quando a mesma regra se repetir em dois ou mais repositórios, ela vira um pack interno.
 - **Configuração de MCP pelo `QaSync`** (`mcp=sim` no ADR-0006): não foi implementada. A configuração continua manual.
-- **Templates de CI e `QaSync` com fonte git:** escritos e testados localmente, **nunca rodados num GitLab real**. O piloto é o primeiro teste.
+- **`QaSync` com fonte git:** testado localmente, **nunca rodado contra um GitLab real**. O piloto é o primeiro teste.

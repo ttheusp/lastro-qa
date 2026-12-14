@@ -98,7 +98,7 @@ A regra de dependência é de mão única: **o lastro-qa não depende do qa-kit*
 
 - O framework é versionado por **tags semver** no GitLab. O `dist/` de cada tag é o que vai para os times.
 - A CLI é `java .qa/bin/QaSync.java init|update|check|diff`. Ela só precisa de JDK 21 e git, que todo dev Java já tem.
-- O template de CI entra via `include:` e roda o job `qa-framework:check` (drift dos arquivos gerenciados). Os quality gates chegam nas fases seguintes.
+- O drift dos arquivos gerenciados se confere com `QaSync check`. O framework não distribui template de CI ([ADR-0026](adr/0026-sem-templates-de-ci.md)).
 
 ## 7. Complemento interno ([ADR-0005](adr/0005-complemento-interno-overlay.md))
 
@@ -112,18 +112,20 @@ Este repositório não contém nada interno (regra 2.8). O que é interno, como 
 
 ## 9. Quality gates no CI (planejados)
 
-| Gate | Fase | Bloqueia? | Onde (01/12/2026) |
+> **Nota de 14/12/2026 ([ADR-0026](adr/0026-sem-templates-de-ci.md)):** o framework não distribui mais templates de CI. As linhas de drift, mapa e plano aprovado viraram verificações na máquina (`QaSync check`, `system-map validate`, `gate-plano`), e pô-las no pipeline é decisão do time. A tabela abaixo mostra onde cada verificação está hoje.
+
+| Gate | Fase | Bloqueia? | Onde (14/12/2026) |
 |---|---|---|---|
-| Drift dos arquivos gerenciados (`qa-framework:check`) | 5 | Sim | — |
-| Validação do mapa do sistema (schema + referências) | 3 | Sim | job `qa:mapa-sistema` (`tools/system-map`) |
+| Drift dos arquivos gerenciados | 5 | Na máquina | `QaSync check` (o job `qa-framework:check` saiu, ADR-0026) |
+| Validação do mapa do sistema (schema + referências) | 3 | Na máquina | `system-map validate` (o job `qa:mapa-sistema` saiu, ADR-0026) |
 | Validação de contrato no produtor e compatibilidade com a última tag | 4 | Sim | não há gate no framework; jobs `qa:contratos` e `qa:compat-contratos` do **template de CI do qa-kit** (opcional, regras CC) |
 | Mutação incremental (PIT) no código alterado, com limite mínimo | 4 | A calibrar no piloto | tarefa `mutacaoAlterada` do build do time (ex.: a aplicação de referência) ou job `qa:mutacao` do template do qa-kit |
 | Proibições da seção 6.9 detectáveis de forma estática (ex.: `Thread.sleep` em teste, teste sem asserção) | 4 | Sim | hook QaGuard no editor; o job `qa:lint-testes` só existe no template do qa-kit (opcional, regras QL) |
 | Testes integrados sempre com Testcontainers no CI | 3 | Sim | job de testes do time com `CI=true` (ex.: `app:testes` da aplicação de referência) ou `qa:testes` do template do qa-kit |
 | Evidência conforme o modelo + matriz de rastreabilidade | 4 | — | **Em espera** ([ADR-0017](adr/0017-evidencia-em-espera.md)): o job `qa:evidencias` saiu do template principal |
-| Teste de história só com o plano aprovado (ADR-0015, ADR-0018) | 4 | Sim | job `qa:plano-aprovado` (`tools/evidence gate-plano`): `@Tag("<CHAVE>")` exige `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado |
+| Teste de história só com o plano aprovado (ADR-0015, ADR-0018) | 4 | Na máquina | `tools/evidence gate-plano` (o job `qa:plano-aprovado` saiu, ADR-0026): `@Tag("<CHAVE>")` exige `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado |
 
-O template do framework (`qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado`) fica em [framework/ci/qa-framework.gitlab-ci.yml](../framework/ci/qa-framework.gitlab-ci.yml); os demais gates de qualidade do código de teste são do pipeline do time (quem adota o qa-kit inclui o template dele ao lado). Cada job está descrito na [referência de CI](referencia/ci.md).
+Até a 1.0.0-rc.3, o template do framework (`qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado`) ficava em `framework/ci/`. Os demais gates de qualidade do código de teste são do pipeline do time (quem adota o qa-kit inclui o template dele). Como fazer as mesmas verificações hoje: [referência de CI](referencia/ci.md).
 
 ## 10. O que esta arquitetura não decide
 

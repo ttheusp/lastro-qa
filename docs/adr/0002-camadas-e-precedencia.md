@@ -45,6 +45,7 @@ Regras que vão escritas no núcleo:
 - Os times podem adaptar o framework sem fork.
 - `.qa/local/excecoes.md` vira um registro auditável dos desvios, útil para auditoria e para medir a adoção.
 - O CI (`qa-framework:check`) falha se um arquivo ou bloco gerenciado for editado. Ele também avisa sobre exceções vencidas.
+  - **Nota de 14/12/2026 ([ADR-0026](0026-sem-templates-de-ci.md)):** o framework não traz mais o job `qa-framework:check`. O mesmo `QaSync check` roda na máquina, e o `update` continua recusando sobrescrever arquivo editado à mão.
 - A garantia é textual mais CI, não técnica. Um agente pode ignorar uma instrução. A mitigação são os pontos de aprovação humana e a revisão da suíte.
 
 ## Suposições e pendências

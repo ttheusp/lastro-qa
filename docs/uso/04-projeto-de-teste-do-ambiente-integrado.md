@@ -20,7 +20,7 @@ O framework **não cria o build**: o projeto de teste é um projeto Java comum d
 1. **Instale o framework de IA** (regras, skills e packs):
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.4 --alvos copilot --packs java-spring,rest-api,kafka
 ```
 
 Os packs são os do componente: eles trazem os padrões de API e de eventos que os testes usam.
@@ -37,7 +37,7 @@ Os packs são os do componente: eles trazem os padrões de API e de eventos que 
 
 Os testes **nunca sobem a aplicação**: apontam para o componente já de pé. Um exemplo está na aplicação de referência, em [e2e-pagamentos/](../../reference-app/e2e-pagamentos) (ambiente por parâmetro e leitura de tópicos).
 
-Como os testes não sobem a aplicação, aqui não há Testcontainers nem embedded: o modo de infra do [05](05-testes-locais.md#2-a-infra-dos-testes-integrados) é do componente. O que o agente faz sem suporte de infra também vale só lá ([02, item 7](02-componente-existente.md#7-infra-de-teste-o-que-o-agente-faz)).
+Como os testes não sobem a aplicação, aqui não há Testcontainers nem embedded: o modo de infra do [05](05-testes-locais.md#2-a-infra-dos-testes-integrados) é do componente. O que o agente faz sem suporte de infra também vale só lá ([02, item 6](02-componente-existente.md#6-infra-de-teste-o-que-o-agente-faz)).
 
 **Opcional:** o **qa-kit** tem um esqueleto pronto para esse projeto (perfil `projeto-de-teste`; `perfis/README.md` do qa-kit).
 
@@ -104,54 +104,63 @@ O que o exemplo mostra:
 - **Documento inteiro numa asserção** (JsonUnit). O `id` entra no esperado, porque o teste o conhece. A data de atualização usa `${json-unit.matches:agora}` dentro do esperado, com o matcher registrado na classe base. O padrão completo está em [framework/conhecimento/exemplos/01-asercoes.md](../../framework/conhecimento/exemplos/01-asercoes.md).
 - **Nenhum código de evidência** (T-20). A evidência pelo framework está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já usa uma ferramenta de evidência ou de relatório, o agente segue o padrão dela.
 
-**Resultado da execução:** o relatório do JUnit (`build/test-results/test/` e `build/reports/tests/`). No CI, sai como artefato do `qa:api-test`.
+**Resultado da execução:** o relatório do JUnit (`build/test-results/test/` e `build/reports/tests/`). No CI, guarde-o como artefato do job que roda a suíte.
 
 ## 4. CI: rodar depois do deploy em uat
 
-**No `<componente>-api-test`**, inclua o template do projeto de teste:
+O framework não traz template de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). O job é do time. O que ele precisa:
+
+**No `<componente>-api-test`**, um job que rode a suíte contra o ambiente que já está de pé, sem Docker:
 
 ```yaml
-include:
-  - project: '<grupo>/qa-framework'
-    ref: 'v1.0.0-rc.3'
-    file: '/framework/ci/qa-api-test.gitlab-ci.yml'
+api-test:
+  image: eclipse-temurin:21-jdk                # ou a imagem de JDK 21 da empresa
+  stage: test
+  script:
+    - ./gradlew test -Pambiente=uat --no-daemon
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline" || $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "schedule"
+  artifacts:
+    when: always
+    reports:
+      junit: [build/test-results/test/TEST-*.xml]
+    paths: [build/reports/tests/]
 ```
 
 E cadastre em *Settings > CI/CD > Variables* do projeto as variáveis do ambiente uat (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS`...), **mascaradas** quando forem sensíveis.
 
-| Job | O que faz | Quando roda |
-|---|---|---|
-| `qa-framework:check` | Arquivos do framework sem drift | Sempre |
-| `qa:api-test` | `./gradlew test -Pambiente=uat` (o ambiente vem de `QA_AMBIENTE`) | Disparo do componente, *Run pipeline* manual ou agendamento |
+Um push no `-api-test` não roda a suíte, de propósito: ela depende de um ambiente com a versão certa do componente.
 
-A evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O `qa:api-test` guarda os relatórios do JUnit (`build/reports/tests/`) como artefato.
-
-**No componente**, depois do job de deploy em uat, dispare a suíte com o job oculto que já vem no template principal:
+**No componente**, depois do job de deploy em uat, dispare o pipeline do `-api-test` e espere o resultado:
 
 ```yaml
-qa:api-test-disparo:
-  extends: .qa-api-test-disparo
+api-test-disparo:
+  stage: deploy
   needs: [deploy-uat]                          # o nome do job de deploy do seu pipeline
-  variables:
-    QA_API_TEST_PROJETO: "<grupo>/conta-digital-api-test"
+  trigger:
+    project: "<grupo>/conta-digital-api-test"
+    strategy: depend
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 ```
 
-O disparo espera o resultado (`strategy: depend`): se a suíte de uat falhar, o pipeline do componente mostra a falha.
+Com `strategy: depend`, se a suíte de uat falhar, o pipeline do componente mostra a falha.
 
-**Permissões:** quem dispara o pipeline do componente precisa poder rodar pipelines no `-api-test`. O projeto do framework precisa liberar o token de CI do grupo ([00](00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab)). **Esse disparo nunca rodou num GitLab real:** é um dos testes do piloto.
+A evidência está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O relatório do JUnit (`build/reports/tests/`) fica como artefato.
+
+**Permissões:** quem dispara o pipeline do componente precisa poder rodar pipelines no `-api-test`. **Esses trechos são um ponto de partida e nunca rodaram num GitLab real.** Ajuste-os ao pipeline do time.
 
 ## 5. Projeto que já existe (por exemplo, em TestNG)
 
 1. Instale como no [01](01-primeiro-uso.md). O projeto já tem build, e nada dele muda.
 2. **Nada é migrado.** O agente escreve os testes novos no estilo e no framework de teste que o projeto já usa, aplicando as regras (massa própria, sem espera fixa, asserção completa, `@Tag` da história).
-3. **CI:** inclua o `qa-api-test.gitlab-ci.yml`. Se o projeto já tem o job que roda a suíte, desligue o `qa:api-test` (`rules: [ { when: never } ]`).
+3. **CI:** se o projeto já tem o job que roda a suíte, ele continua. Se não tem, veja o item 4.
 
 ## Checklist
 
 - [ ] `.\gradlew.bat test` verde no ambiente `local` logo depois de criar o build.
 - [ ] Ambiente `local` com as portas do componente.
 - [ ] Variáveis de uat cadastradas no projeto (mascaradas quando sensíveis).
-- [ ] Template `qa-api-test` incluído e disparo ligado no componente.
+- [ ] Job da suíte no `-api-test` e disparo ligado no componente.
 - [ ] Primeiro deploy em uat disparou a suíte, e o relatório do JUnit saiu como artefato.

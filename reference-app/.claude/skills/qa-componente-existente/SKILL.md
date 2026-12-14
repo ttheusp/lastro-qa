@@ -3,12 +3,12 @@ name: qa-componente-existente
 description: Diagnostica um escopo de um componente existente e o seu projeto de uat (<componente>-api-test). Levanta os comportamentos a partir do código e dos testes, mede a cobertura atual por camada, aplica os checklists de risco, decide a camada de cada teste de uat (descer, dividir, manter, E2E, remover duplicado, a confirmar), propõe os cenários que faltam e as perguntas para confirmar comportamentos e riscos, define o destino dos casos do Zephyr e os lotes de execução. Grava qa/diagnosticos/<componente>.md (ou <componente>-<escopo>.md) para aprovação do desenvolvedor. Use quando pedirem para tratar o passivo de testes, tirar testes do ambiente integrado, entender e cobrir um componente legado ou redistribuir a pirâmide. Não escreve nem apaga código de teste.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0-rc.3"
+  qa-framework-version: "1.0.0-rc.4"
   etapa: "componente-existente"
   modelo: padrao
   references: "principios/escolha-de-camada.md,principios/tecnicas-de-design.md,principios/zephyr-gherkin.md,principios/rastreabilidade.md,checklists/riscos-sistemicos.md,checklists/performance.md,checklists/revisao-suite.md"
 ---
-<!-- gerenciado pelo qa-framework v1.0.0-rc.3 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.4 — não edite; personalize em .qa/local/ -->
 # Diagnóstico de um componente existente
 
 Você vai produzir **um arquivo**: `qa/diagnosticos/<componente>.md` (com mais de um escopo no mesmo componente, `<componente>-<escopo>.md`), no repositório do **componente**, a partir de `assets/diagnostico-template.md`. **Não escreva nem apague código de teste** (N-01): o diagnóstico precisa ser aprovado antes. A execução é por lotes, com a `qa-refatoracao-testes` (testes que mudam de camada) e a `qa-automacao` (cenários novos).

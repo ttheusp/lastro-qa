@@ -205,6 +205,8 @@ Obrigatório:
 - Checklists de revisão que tanto um humano quanto um agente consigam aplicar.
 - Quality gates no CI ligados ao framework.
 
+> **Nota de 14/12/2026 ([ADR-0026](adr/0026-sem-templates-de-ci.md)):** o mantenedor tirou este requisito. O framework não distribui templates de CI; as mesmas verificações (plano aprovado, mapa do sistema, drift do framework) rodam na máquina, e pô-las no pipeline é decisão do time.
+
 ---
 
 ## 7. Stack do framework e da aplicação de referência
@@ -299,7 +301,7 @@ A aplicação de referência deve trazer o mapa do seu próprio domínio como ex
 - **Histórias no formato Jira da empresa** (Regras / Critérios de aceite em Gherkin / Definições técnicas), com **algumas ambiguidades de propósito** para exercitar o workflow de análise de requisitos.
 - Uma pasta de **"testes ruins"** e alguns **bugs plantados e documentados**, para exercitar os workflows de revisão e refatoração.
 - **Projetos de teste separados** no modelo da empresa: testes locais dentro de cada componente, projeto de integração por componente e projeto E2E.
-- Pipeline **GitLab CI** de exemplo, com os quality gates do framework.
+- Pipeline **GitLab CI** de exemplo, com os quality gates do framework. *(Nota de 14/12/2026, [ADR-0026](adr/0026-sem-templates-de-ci.md): o pipeline de exemplo fica só com o job de testes do time.)*
 - **Os testes nascem dos workflows do framework** (Fase 4) e são revisados pelo mantenedor. Os aprovados viram os exemplos de referência.
 
 ---

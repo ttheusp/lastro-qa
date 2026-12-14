@@ -163,7 +163,7 @@ A `qa-planejar` cria o arquivo na primeira história e o atualiza ao fim de cada
 | O mapa do sistema do componente | `.qa/system-map/component.yaml` | Time |
 | Convenções e exceções do time | `.qa/local/regras.md`, `.qa/local/excecoes.md` | Time |
 | Os testes | `src/test`, `src/integrationTest`, `src/functionalTest` (ou a organização que o projeto já tem) | Time |
-| Os arquivos do framework (núcleo no `AGENTS.md`, skills, regras) | `AGENTS.md` (entre os marcadores), `.github/`, `.qa/` | Framework: não edite, o CI acusa |
+| Os arquivos do framework (núcleo no `AGENTS.md`, skills, regras) | `AGENTS.md` (entre os marcadores), `.github/`, `.qa/` | Framework: não edite, o `QaSync check` acusa |
 
 **A evidência está em espera** e vai voltar como biblioteca própria ([ADR-0017](../adr/0017-evidencia-em-espera.md)). A rastreabilidade é `@Tag("PAG-123")` e os IDs dos CAs no `@DisplayName`.
 
@@ -190,13 +190,13 @@ Não para rodar os testes, se o suporte do projeto tiver o modo embedded (é o q
 Não (T-28). O teste fica no `check`, falhando, até a correção. Se o time decidir adiar, uma pessoa aprova uma exceção, registrada em `.qa/local/excecoes.md` ([06](06-ciclo-da-historia.md#teste-que-expõe-um-defeito-t-28)).
 
 **O agente pode escrever teste antes da aprovação do plano?**
-Não (N-01). Se ele tentar, responda "siga o qa-framework: N-01". O CI também barra: o `qa:plano-aprovado` recusa teste com `@Tag("PAG-123")` sem o plano aprovado (com quem aprovou, a data e a versão) na branch do MR.
+Não (N-01). Se ele tentar, responda "siga o qa-framework: N-01". Antes do push, o `gate-plano` recusa teste com `@Tag("PAG-123")` sem o plano aprovado, com quem aprovou, a data e a versão ([05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)). O framework não traz gate de CI: no MR, quem confere é o revisor.
 
 **E se a história for pequena?**
 Planeje do mesmo jeito. O arquivo sai curto e a aprovação é rápida.
 
 **Tenho planos no formato antigo (`qa/historias/PAG-100/plano.md`).**
-Continuam valendo no gate e na `qa-automacao`. Não precisa converter.
+Continuam valendo no `gate-plano` e na `qa-automacao`. Não precisa converter.
 
 **O agente deixou um cenário como "a confirmar (P-2)". E agora?**
 É uma regra que a história não decide. Leve a pergunta ao PO. Até a resposta, o cenário não é automatizado: o agente não escolhe o resultado (N-07).
@@ -208,7 +208,7 @@ Só se o erro for do teste. Se o código contraria a regra aprovada, é defeito:
 Em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). Se o projeto já tem uma ferramenta de evidência ou de relatório, o agente segue o padrão dela. Se não tem, a prova de execução é o relatório do JUnit, com o `@DisplayName` em linguagem de negócio.
 
 **Posso editar um arquivo do framework (uma skill, o bloco do `AGENTS.md`)?**
-Não: o `check` e o CI acusam, e o `update` recusa sobrescrever. Convenção do time vai em `.qa/local/regras.md` ([07](07-manter-e-atualizar.md)).
+Não: o `QaSync check` acusa, e o `update` recusa sobrescrever. Convenção do time vai em `.qa/local/regras.md` ([07](07-manter-e-atualizar.md)).
 
-**Onde vejo o detalhe técnico (regras, skills, packs, jobs de CI)?**
+**Onde vejo o detalhe técnico (regras, skills, packs, ferramentas)?**
 Na [referência técnica](../referencia/README.md). O framework não traz código de teste: a infra e o suporte são do build do time. O qa-kit é um projeto à parte e opcional ([qa-kit](../referencia/kit.md)).

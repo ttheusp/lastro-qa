@@ -1,6 +1,6 @@
 id: postgresql
 descricao: Componentes que persistem em PostgreSQL (JPA/JDBC, migrações Flyway ou Liquibase).
-versao: 1.0.0-rc.3
+versao: 1.0.0-rc.4
 requer: [java-spring]
 conhecimento: [padroes.md, divergencias-embedded.md]
 regras: []

@@ -21,7 +21,7 @@ Agentes de IA escrevem testes rápido, mas sem critério: espera fixa, asserçã
 
 - **um núcleo de regras inegociáveis** (por exemplo: plano aprovado antes do código, sem `Thread.sleep`, asserção do documento inteiro);
 - **cinco skills**: planejar, automatizar, revisar, refatorar e mapear o sistema;
-- **gates de CI** que acusam o que o agente (ou a pessoa) esqueceu: plano aprovado, mapa do sistema e drift do framework.
+- **verificações de linha de comando** que acusam o que o agente (ou a pessoa) esqueceu: plano aprovado, mapa do sistema e drift do framework. Rodam na máquina; o framework não traz templates de CI ([ADR-0026](docs/adr/0026-sem-templates-de-ci.md)).
 
 O código de qualidade que **não depende de IA** (infra de teste por Testcontainers ou embedded, eventos Kafka, plugins de Gradle, lint, contratos, perfis de projeto) é do **qa-kit**, um projeto à parte (nome provisório, [ADR-0021](docs/adr/0021-kit-de-qualidade-separado.md)). O Lastro QA funciona sem ele e, se o build do time o usa, o pack opcional `qa-kit` ensina o agente a escrever com ele.
 
@@ -30,9 +30,9 @@ O código de qualidade que **não depende de IA** (infra de teste por Testcontai
 Precisa de JDK 21 e Git. A CLI `QaSync` é um único arquivo Java, sem dependências.
 
 ```bash
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.3 https://github.com/ttheusp/lastro-qa.git lastro-qa
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.4 https://github.com/ttheusp/lastro-qa.git lastro-qa
 cd meu-componente
-java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.3 \
+java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.4 \
      --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
@@ -45,7 +45,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | Situação | Guia |
 |---|---|
 | Primeira vez com o framework: o que ele faz e como usar no dia a dia | [Guia rápido](docs/uso/00-guia-rapido.md) |
-| Hospedar o framework no GitLab da sua empresa (necessário para os gates de CI) | [00](docs/uso/00-levar-para-a-empresa.md) |
+| Hospedar o framework no GitLab da sua empresa, para vários times instalarem e atualizarem (para experimentar sozinho, basta uma pasta local) | [00](docs/uso/00-levar-para-a-empresa.md) |
 | Primeiro uso num repositório | [01](docs/uso/01-primeiro-uso.md) |
 | Componente que já existe (Gradle ou Maven, JUnit ou TestNG) | [02](docs/uso/02-componente-existente.md) |
 | Componente novo | [03](docs/uso/03-componente-novo.md) |
@@ -64,7 +64,6 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | 5 skills | Planejar, automatizar, revisar, refatorar, mapear (tabela abaixo) | [framework/skills](framework/skills) |
 | Packs de tecnologia | `java-spring`, `rest-api`, `kafka`, `postgresql`, `oracle`, `mongodb`, `redis` | [framework/packs](framework/packs) |
 | Pack opcional `qa-kit` | Ensina o agente a escrever com o qa-kit, só se o build do projeto o declara | [framework/packs/qa-kit](framework/packs/qa-kit) |
-| Templates de CI | Gates do GitLab: plano aprovado, mapa do sistema, drift do framework (o job de testes é do time) | [framework/ci](framework/ci) |
 | Extras opcionais | Agent revisor só de leitura (`qa-revisor`) e hook que bloqueia `Thread.sleep` em teste | [framework/extras](framework/extras) |
 
 ### Skills
@@ -81,7 +80,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 **Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (módulo `kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
 
-## Situação (versão 1.0.0-rc.3)
+## Situação (versão 1.0.0-rc.4)
 
 | Agente | Formato gerado | Situação |
 |---|---|---|
@@ -89,7 +88,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 | Claude Code | `CLAUDE.md` (importa o `AGENTS.md`), `.claude/rules/`, `.claude/skills/`, `.claude/agents/` | O resultado da validação da `qa-planejar` está no [ADR-0018](docs/adr/0018-planejamento-em-uma-skill-e-contexto-vivo.md#validação) |
 | Codex | `AGENTS.md` (com o resumo das regras por caminho), `.agents/skills/`, `.codex/agents/` | Arquivos gerados, sem validação |
 
-**Ainda não testado em ambiente real:** os templates de CI (escritos para o GitLab e testados localmente) e o uso por um time em projetos de verdade. As limitações conhecidas estão no [CHANGELOG](CHANGELOG.md).
+**Ainda não testado em ambiente real:** o `QaSync` clonando de um GitLab de verdade e o uso por um time em projetos de verdade. As limitações conhecidas estão no [CHANGELOG](CHANGELOG.md).
 
 ## Aplicação de referência
 

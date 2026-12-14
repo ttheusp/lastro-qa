@@ -3,11 +3,11 @@ name: qa-mapa-sistema
 description: Cria ou atualiza o fragmento do mapa do sistema de um componente (.qa/system-map/component.yaml) a partir do código, da configuração, dos contratos e das definições técnicas. Levanta os fatos com evidência (arquivo:linha), declara a semântica (concorrência, idempotência, ordem, retries, timeouts) só quando o código prova e usa unknown no resto, valida com o validador do mapa e transforma cada RISCO e LACUNA em pergunta. Use quando pedirem para criar, atualizar ou revisar o mapa do sistema, quando um MR muda tópicos, endpoints, entidades ou estados, ou antes da análise de risco de um componente sem mapa.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0-rc.3"
+  qa-framework-version: "1.0.0-rc.4"
   etapa: "mapa-do-sistema"
   references: "checklists/riscos-sistemicos.md,schemas/system-map.schema.json"
 ---
-<!-- gerenciado pelo qa-framework v1.0.0-rc.3 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.4 — não edite; personalize em .qa/local/ -->
 # Mapa do sistema do componente
 
 Você vai propor o `component.yaml` do componente para **revisão humana no MR** (ADR-0007). O mapa registra quem lê e quem escreve cada entidade, por qual meio e com que garantias. Ele alimenta a análise de risco (N-04), então **um mapa errado é pior que nenhum**: dá falsa confiança.
@@ -35,7 +35,7 @@ Leia também, se existirem:
 **Comece pelo extrator.** Ele lê o código e escreve `.qa/system-map/component.generated.yaml` (`ComponentFacts`) com entidades, índices das migrações, rotas REST, clients HTTP e tópicos produzidos e consumidos, cada um com `arquivo:linha`:
 
 ```bash
-# no repositório do framework (aplicação de referência); num componente, o job do mapa do CI roda o mesmo comando
+# no repositório do framework (aplicação de referência); num componente, o mesmo comando a partir do clone do framework, com caminhos absolutos
 tools/gradlew -p tools :system-map:run --args="extract reference-app/components/<componente>"
 ```
 
@@ -97,7 +97,7 @@ Rode o validador sobre o fragmento **junto com o domínio** (as regras são sobr
 tools/gradlew -p tools :system-map:run --args="validate reference-app/system-map reference-app/components"
 ```
 
-Num repositório de componente, o validador roda no job do mapa do template de CI do framework (MR), que gera os fatos antes de validar. **Sem o validador disponível na sua sessão**, aplique as regras MAPA-001 a MAPA-011 à mão (`references/formato-do-mapa.md`) e diga no resumo que a validação foi manual.
+Num repositório de componente, rode o extrator e o validador a partir do clone do framework, se ele estiver na máquina, com caminhos absolutos: o framework não traz job de CI para o mapa. **Sem o validador disponível na sua sessão**, aplique as regras MAPA-001 a MAPA-011 à mão (`references/formato-do-mapa.md`) e diga no resumo que a validação foi manual.
 
 | O validador diz | O que fazer |
 |---|---|

@@ -1,4 +1,4 @@
-# gerenciado pelo qa-framework v1.0.0-rc.3 — não edite; personalize em .qa/local/
+# gerenciado pelo qa-framework v1.0.0-rc.4 — não edite; personalize em .qa/local/
 name = "qa_revisor"
 description = "Revisa testes e suítes sem alterar nada no repositório. Use para o code review de testes de um MR, de um módulo ou de uma pasta."
 developer_instructions = """

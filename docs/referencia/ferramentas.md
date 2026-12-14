@@ -4,15 +4,15 @@ As ferramentas de linha de comando do framework. Todas são Java 21, sem servido
 
 | Ferramenta | Para que serve | Onde roda | Fonte |
 |---|---|---|---|
-| [QaSync](#qasync) | Instala, atualiza e confere o framework num repositório | Máquina do dev e job `qa-framework:check` | `tools/qa-sync/QaSync.java` |
+| [QaSync](#qasync) | Instala, atualiza e confere o framework num repositório | Máquina do dev | `tools/qa-sync/QaSync.java` |
 | [QaBuild](#qabuild) | Gera o `dist/` a partir de `framework/` e `adapters/` | Mantenedor e CI do framework | `tools/qa-build/QaBuild.java` |
 | [QaInventario](#qainventario) | Inventário dos testes de um componente e do seu projeto de uat, e triagem do passivo, sem IA | Máquina do dev, antes da `qa-componente-existente` | `tools/qa-inventario/QaInventario.java` |
-| [`tools/evidence` (gate-plano)](#toolsevidence-gate-plano) | Teste de história só com plano aprovado | Job `qa:plano-aprovado` | `tools/evidence/` |
-| [system-map](#system-map) | Valida, desenha e extrai o mapa do sistema | Job `qa:mapa-sistema` e skill `qa-mapa-sistema` | `tools/system-map/` |
+| [`tools/evidence` (gate-plano)](#toolsevidence-gate-plano) | Teste de história só com plano aprovado | Dev, na máquina | `tools/evidence/` |
+| [system-map](#system-map) | Valida, desenha e extrai o mapa do sistema | Dev, na máquina, e skill `qa-mapa-sistema` | `tools/system-map/` |
 | [QaGuard](#qaguard) | Hook que bloqueia espera fixa no teste antes de o agente gravar | Agente (extra `hooks`) | `framework/extras/hooks/QaGuard.java` |
 | [qa-bench](#qa-bench) | Bateria de validação das skills contra o gabarito | Mantenedor | `tools/qa-bench/` |
 
-> **Saíram para o qa-kit na 1.0.0-rc.2** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md), etapa 3): o **lint de testes** (QL-01 a QL-08, antes `tools/test-lint`) e a **verificação de contratos** (`examples`, `payloads`, `compat`, antes `tools/contracts`). Eles não dependem de IA e moram, com a documentação, no repositório do qa-kit: módulos `lint` e `contracts` e `docs/05-lint-contratos-e-padroes.md` lá. Os jobs de CI correspondentes (`qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`) também são do template de CI do qa-kit ([referência de CI](ci.md)).
+> **Saíram para o qa-kit na 1.0.0-rc.2** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md), etapa 3): o **lint de testes** (QL-01 a QL-08, antes `tools/test-lint`) e a **verificação de contratos** (`examples`, `payloads`, `compat`, antes `tools/contracts`). Eles não dependem de IA e moram, com a documentação, no repositório do qa-kit: módulos `lint` e `contracts` e `docs/05-lint-contratos-e-padroes.md` lá. Os jobs de CI correspondentes (`qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`) também são do template de CI do qa-kit.
 
 **Como rodar as que ficam em `tools/` (todas menos QaSync, QaBuild, QaInventario e QaGuard):** pelo Gradle do próprio framework, com caminhos **absolutos**. O `run` executa na raiz do repositório do framework (`workingDir = rootDir.parentFile` em cada `build.gradle.kts`), então caminho relativo aponta para o lugar errado.
 
@@ -21,14 +21,14 @@ As ferramentas de linha de comando do framework. Todas são Java 21, sem servido
 .\tools\gradlew.bat -p tools :system-map:run --args="render --schema C:\caminho\do\framework\framework\schemas\system-map.schema.json C:\caminho\do\componente\.qa\system-map"
 ```
 
-O CI faz o mesmo: clona o framework na tag de `QA_FRAMEWORK_REF` e chama `$QA_FRAMEWORK_DIR/tools/gradlew -p $QA_FRAMEWORK_DIR/tools -q :<ferramenta>:run` ([referência de CI](ci.md)).
+O framework não traz jobs de CI que chamem as ferramentas ([referência de CI](ci.md)). Um time que as queira no pipeline faz o mesmo: uma cópia do framework na versão do manifesto e `tools/gradlew -p tools -q :<ferramenta>:run`.
 
 ## QaSync
 
 **Comando** (na raiz do repositório do time; a cópia instalada fica em `.qa/bin/QaSync.java`):
 
 ```text
-java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.3 [--alvos copilot,claude,codex] [--packs java-spring,...]
+java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.4 [--alvos copilot,claude,codex] [--packs java-spring,...]
                                 [--fonte-interna <url | pasta> --versao-interna X.Y.Z] [--extras agentes,hooks]
                                 [--forcar] [--copilot-instrucoes agents-md|copilot-instructions]
 java .qa/bin/QaSync.java update [--para X.Y.Z] [--forcar]
@@ -58,7 +58,7 @@ No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do f
 - **Conflitos.** Arquivo gerenciado editado à mão, ou arquivo do time no caminho de um gerenciado: a CLI lista os conflitos e **não grava nada**. `--forcar` sobrescreve.
 - **Nunca toca:** `.qa/local/` depois de criado.
 - **Repositório que vem da 1.0.0-rc.1** (com `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` no lock): o `update` **não apaga** esses arquivos, porque o build do time pode ligá-los (`includeBuild`) e apagar o quebraria. Ele só os tira do lock (deixam de ser gerenciados), remove do manifesto as chaves `kit=` e `perfil=` (que antes dão um AVISO, nunca erro) e imprime um AVISO com o caminho da migração ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)). O `check` repete o aviso enquanto esses arquivos existirem, sem falhar. Quem os apaga é o time, depois que o build deixa de ligá-los.
-- **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.3`).
+- **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.4`).
 - **Versões** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): `MAJOR.MINOR.PATCH` com pré-release opcional (`1.0.0-rc.1`), sem `v` na frente e sem metadado de build; o formato é conferido antes de clonar. A ordem segue o semver (`1.0.0-rc.1 < 1.0.0-rc.3 < 1.0.0-rc.10 < 1.0.0`). Na faixa `^X.Y[.Z][-pré]`, uma versão estável satisfaz se tiver a mesma MAJOR e não for menor que a mínima, e uma pré-release só satisfaz se for **exatamente** a mínima (entre RCs pode haver quebra). `^0.x` é recusada. O `check` avisa da estável mais nova; RC só para quem já está numa RC.
 - **Limite do Codex.** Se o `AGENTS.md` passar de 32.768 bytes com o alvo `codex`, a CLI avisa: o Codex ignora o que passa do limite.
 - **Extras.** `agentes` instala os agentes do alvo. `hooks` instala o [QaGuard](#qaguard) em `.qa/bin/` e a configuração do hook; no Claude Code e no Codex, a configuração só é criada se o arquivo não existir (se existir e não chamar o QaGuard, a CLI avisa o que acrescentar).
@@ -66,7 +66,7 @@ No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do f
 **Riscos:**
 
 - `--forcar` apaga a edição local sem perguntar. Use só depois de levar a mudança para `.qa/local/` ou para o framework.
-- O `check` do CI precisa clonar a fonte do manifesto: o projeto do framework tem de aceitar o `CI_JOB_TOKEN` do projeto do time ([00](../uso/00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab)).
+- O `check` clona a fonte do manifesto. Num pipeline do time, o runner precisa alcançá-la: com o framework no GitLab da empresa, o projeto dele tem de aceitar o `CI_JOB_TOKEN` do projeto do time ([00](../uso/00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab)). Com uma pasta local como fonte, o `check` só funciona na máquina em que a pasta existe.
 - Fonte por pasta: a CLI confere o `dist/VERSAO` da pasta e recusa versão diferente da pedida, mas não confere o conteúdo contra a tag. Uma pasta com `dist/` editado e não commitado é instalada como está.
 - Não existe comando `status`. Para ver a versão instalada, leia `.qa/qa-framework.properties` ou rode `check`.
 
@@ -139,7 +139,7 @@ Sem `--uat`, procura uma pasta irmã `<componente>-api-test` ou `<componente>-bf
 :evidence:run --args="gate-plano --historias <pasta qa/historias> [--ref origin/main] caminho..."
 ```
 
-**O que faz:** garante a N-01 no CI. Um teste ligado à história `X` só entra se o plano de `X` existir com `status: aprovado` e com a aprovação registrada ([ADR-0022](../adr/0022-aprovacao-local-do-plano.md)). Sem `--ref` (o padrão do job), o plano é lido na branch do próprio MR, onde ele vai junto com os testes. Com `--ref`, é lido na branch de destino, para o time que mantém o MR de plano ([ADR-0015](../adr/0015-artefatos-de-qa-e-aprovacao-do-plano.md)).
+**O que faz:** confere a N-01 na máquina, antes do push. Um teste ligado à história `X` só entra se o plano de `X` existir com `status: aprovado` e com a aprovação registrada ([ADR-0022](../adr/0022-aprovacao-local-do-plano.md)). Sem `--ref`, o plano é lido na cópia de trabalho, que vai no MR junto com os testes. Com `--ref`, é lido na branch de destino, para o time que mantém o MR de plano ([ADR-0015](../adr/0015-artefatos-de-qa-e-aprovacao-do-plano.md)).
 
 **Como funciona:**
 
@@ -150,22 +150,22 @@ Sem `--uat`, procura uma pasta irmã `<componente>-api-test` ou `<componente>-bf
   - `aprovacao.modo` vazio falha (a aprovação não foi registrada);
   - `modo: local` exige `aprovacao.por` e `aprovacao.data`, e `aprovacao.versao` igual a `versao`. Plano que mudou depois de aprovado falha com "aprove de novo".
   - Plano sem o bloco `aprovacao` passa só com o `status`.
-- No CI, o job passa só os `.java` **adicionados ou alterados** no MR (`git diff --diff-filter=AM` contra `CI_MERGE_REQUEST_DIFF_BASE_SHA`).
+- Confere todos os `.java` dos caminhos passados. Num pipeline do time, passe só os **adicionados ou alterados** no MR (`git diff --diff-filter=AM` contra a base), para não cobrar plano de teste antigo.
 
 **Riscos:**
 
 - **Falso positivo:** qualquer `@Tag` no formato de chave conta como história. Uma tag `ABC-123` que não é história (por exemplo, a chave de um defeito ou de outro sistema) exige um plano que não existe. Use o prefixo `defeito-` para defeitos.
 - **Falso negativo:** tag montada por constante (`@Tag(Historias.PAG_101)`) não casa com a expressão e passa sem conferir. Teste removido ou só renomeado (filtro `AM`) também não é conferido.
 - **O gate não sabe quem aprovou de fato:** ele confere que a aprovação foi registrada no arquivo, não que a pessoa disse "aprovo". A garantia é a regra do núcleo (N-01) e a revisão do MR, onde o plano aparece junto com o código.
-- O job depende do histórico do MR no clone: com `GIT_DEPTH` raso demais, o `git diff` contra a base pode falhar.
+- Num pipeline, o `git diff` contra a base do MR depende do histórico no clone: com `GIT_DEPTH` raso demais, ele pode falhar.
 
-**Em espera:** os comandos `check` (valida `evidence.json` com as regras EV) e `matrix` (matriz plano × evidências) continuam no código, mas não são usados por nenhum template nem skill ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). O schema padrão do `check` é `framework/em-espera/schemas/evidence.schema.json`.
+**Em espera:** os comandos `check` (valida `evidence.json` com as regras EV) e `matrix` (matriz plano × evidências) continuam no código, mas não são usados por nenhuma skill ([ADR-0017](../adr/0017-evidencia-em-espera.md), [framework/em-espera/](../../framework/em-espera/README.md)). O schema padrão do `check` é `framework/em-espera/schemas/evidence.schema.json`.
 
 **Fonte:** `tools/evidence/src/main/java/qa/framework/tools/evidence/PlanGate.java` e `EvidenceCli.java`.
 
 ## system-map
 
-Recomendado para todo componente: o mapa do sistema é o que permite à `qa-planejar` responder RS-01, RS-04 e RS-05 com prova, em vez de virar pergunta ao time. Sem mapa, o CI só avisa.
+Recomendado para todo componente: o mapa do sistema é o que permite à `qa-planejar` responder RS-01, RS-04 e RS-05 com prova, em vez de virar pergunta ao time.
 
 **Comando:**
 
@@ -183,17 +183,16 @@ Recomendado para todo componente: o mapa do sistema é o que permite à `qa-plan
 | `validate` | Schema (`framework/schemas/system-map.schema.json`) e regras MAPA-001 a MAPA-011 sobre todos os documentos juntos. Sai com 1 se houver ERRO |
 | `render` | O mesmo, mais um Markdown com os diagramas Mermaid e os achados |
 | `extract` | Lê o código do componente e grava os fatos (`ComponentFacts`) em `.qa/system-map/component.generated.yaml`: entidades, índices, operações REST, clientes HTTP, tópicos produzidos e consumidos. Com esse arquivo ao lado do `component.yaml`, o `validate` aplica a MAPA-008 (drift entre código e mapa) |
-| `jornadas` | Lista as `e2eTag` das jornadas em que o componente aparece, para o disparo do E2E |
+| `jornadas` | Lista as `e2eTag` das jornadas em que o componente aparece, para o time escolher o que rodar no E2E |
 
 Os achados saem como ERRO (corrigir o mapa), RISCO (tratar na análise) ou LACUNA (perguntar ao time). As regras estão em [docs/03, seção 4](../03-mapa-do-sistema.md#4-regras-de-validação).
 
-**Como funciona:** as regras semânticas só rodam se o schema passar em todos os documentos. O extrator lê o código-fonte (não executa nada) e não deve ser versionado à mão: o CI o gera a cada pipeline.
+**Como funciona:** as regras semânticas só rodam se o schema passar em todos os documentos. O extrator lê o código-fonte (não executa nada). O `component.generated.yaml` não se edita à mão: gere de novo a cada verificação ([05, item 4](../uso/05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)).
 
 **Riscos:**
 
 - O extrator só vê o que segue os padrões que ele conhece (anotações do Spring, migrações). Cliente HTTP ou consulta montados de outro jeito não aparecem, e a MAPA-008 não acusa.
 - Semântica (concorrência, idempotência, ordem) não é extraída: é declarada pela skill `qa-mapa-sistema` só com prova, e `unknown` vira LACUNA (MAPA-007).
-- Sem mapa, o job `qa:mapa-sistema` termina com código 3 (aviso, não bloqueia).
 
 **Fonte:** `tools/system-map/src/main/java/qa/framework/tools/systemmap/` (`SystemMapCli.java`, `MapRules.java`, `DriftCheck.java`, `FactsExtractor.java`). Formato: [docs/03](../03-mapa-do-sistema.md).
 

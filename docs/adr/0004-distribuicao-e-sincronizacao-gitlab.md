@@ -51,6 +51,7 @@ java .qa/bin/QaSync.java diff                    # o que mudaria, sem gravar
   - em arquivos compartilhados, só reescreve o bloco entre marcadores;
   - recusa sobrescrever um arquivo gerenciado alterado à mão e lista o diff (`--forcar` para aceitar).
 - **CI:** o template entra via `include: { project: …/framework-qa, ref: vX.Y.Z, file: framework/ci/qa-framework.gitlab-ci.yml }`. Em todo MR, o job `qa-framework:check` falha com drift e avisa quando a versão está desatualizada. Os quality gates entram no mesmo template nas fases 3 e 4.
+  - **Nota de 14/12/2026 ([ADR-0026](0026-sem-templates-de-ci.md)):** o framework não distribui mais templates de CI. O `QaSync check` roda na máquina; o restante desta decisão segue valendo, e o `--fonte` também aceita uma pasta local.
 - **Atualização:** o dev roda `update` e abre o MR. Um job agendado opcional, que roda `update` e abre o MR sozinho, fica a critério de cada time, porque exige um token de projeto.
 - **Depreciação:** o que vai sair numa MAJOR fica marcado como deprecated por pelo menos uma MINOR antes.
 

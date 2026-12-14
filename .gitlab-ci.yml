@@ -1,11 +1,11 @@
-# CI do repositório do framework (Fase 4): testes das ferramentas, mais o pipeline de exemplo da aplicação de
-# referência com os gates do framework (framework/ci/qa-framework.gitlab-ci.yml). O código de qualidade (kit,
-# plugins, lint, contratos) é do qa-kit e tem o CI dele (ADR-0021).
+# CI do repositório do framework: testes das ferramentas, dist/ em dia e o job de testes da aplicação de referência.
+# O lastro-qa não distribui templates de CI para os times (ADR-0026). O código de qualidade (kit, plugins, lint,
+# contratos) é do qa-kit e tem o CI dele (ADR-0021).
 
 include:
   - local: reference-app/.gitlab-ci.yml
 
-# Ferramentas: validador do mapa, verificador de evidências (gate do plano), QaBuild, QaSync, qa-bench e inventário.
+# Ferramentas: validador do mapa, verificador do plano aprovado (gate-plano), QaBuild, QaSync, qa-bench e inventário.
 qa-framework:ferramentas:
   image: eclipse-temurin:21-jdk
   stage: test

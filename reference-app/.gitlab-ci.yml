@@ -1,34 +1,15 @@
-# Pipeline de exemplo da aplicação de referência: os gates do qa-framework (Fase 4) e o job de testes do próprio time.
-# A aplicação não usa o qa-kit, então o job app:testes é escrito aqui. Lint dos testes, verificação de contratos e
-# mutação não rodam neste pipeline: o qa-kit (projeto à parte, opcional) tem um template com esses jobs.
-#
-# Num repositório de componente, o include aponta para o projeto do framework, na versão fixada:
-#
-#   include:
-#     - project: '<grupo>/qa-framework'
-#       ref: 'v1.0.0-rc.2'
-#       file: '/framework/ci/qa-framework.gitlab-ci.yml'
-#   variables:
-#     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'
-#
-# Aqui a aplicação mora no mesmo repositório do framework (pasta reference-app/), então o include é local, as
-# ferramentas já estão no checkout e os caminhos partem de reference-app/. Para rodar no GitLab, este arquivo é
-# incluído pelo .gitlab-ci.yml da raiz (include: local: reference-app/.gitlab-ci.yml).
-
-include:
-  - local: framework/ci/qa-framework.gitlab-ci.yml
+# Pipeline de exemplo da aplicação de referência: só o job de testes do próprio time. O lastro-qa não distribui
+# templates de CI desde a ADR-0026: plano aprovado, mapa do sistema e drift do framework se conferem na máquina
+# (docs/referencia/ci.md), e cada time decide o que põe no próprio pipeline.
+# Para rodar no GitLab, este arquivo é incluído pelo .gitlab-ci.yml da raiz (include: local: reference-app/.gitlab-ci.yml).
 
 variables:
-  QA_FRAMEWORK_DIR: "$CI_PROJECT_DIR"
   QA_APP_DIR: "reference-app"
-  # Mapa: snapshot do domínio + fragmentos de cada componente (num repositório de time: .qa/system-map).
-  QA_SYSTEM_MAP_PATHS: "system-map components"
-  QA_COMPONENT_DIRS: "components/consent-service components/payment-initiation-service components/payment-status-processor components/settlement-simulator"
 
 # Unitário → integrado → funcional, sempre com containers: CI=true proíbe o embedded, e sem Docker o job falha.
 # Se o runner monta o socket do Docker, troque o service e DOCKER_HOST.
 app:testes:
-  image: $QA_JDK_IMAGE
+  image: eclipse-temurin:21-jdk
   stage: test
   needs: []
   services:

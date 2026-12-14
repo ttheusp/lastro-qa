@@ -10,7 +10,7 @@
 |---|---|
 | O Copilot passa a seguir o núcleo do framework e ganha as skills `qa-*` | O build, os testes existentes e o pipeline atual |
 | Os planos e as análises vão para `qa/historias/<CHAVE>/` | TestNG continua TestNG. O agente revisa e estende sem migrar |
-| O pipeline ganha os gates `qa:*` **quando o time incluir o template** (item 5) | Nada é obrigatório no build: o qa-kit e as convenções dele são opcionais (item 3) |
+| Os planos e os diagnósticos aprovados passam a ir no MR junto com os testes | Nada é obrigatório no build: o qa-kit e as convenções dele são opcionais (item 3). O framework não traz gates de CI ([ADR-0026](../adr/0026-sem-templates-de-ci.md)) |
 
 **Componente em Maven:** os arquivos do agente (núcleo, regras, skills) funcionam igual. Os plugins de build do qa-kit (convenções de camada, mutação no que mudou) são **só Gradle**. Os módulos de infra do qa-kit são artefatos Maven comuns (`qa.kit:qa-kit-*`) e entram por `<dependency>` (exemplo no `README.md` do qa-kit), mas a combinação com TestNG não foi validada. Registre a lacuna no piloto. Num projeto de uat Maven, o `QaSync init` não precisa de nada além do que está neste guia: ele não mexe no build.
 
@@ -19,7 +19,7 @@
 Siga o [01. Primeiro uso](01-primeiro-uso.md). O `init` instala só o framework de IA e **não mexe no build**:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.4 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
 Se o componente adotar o qa-kit (item 3), acrescente o pack `qa-kit` em `--packs` (precisa do `java-spring`): ele ensina o agente a escrever com a API do qa-kit. **Só depois** de o build declarar a dependência: com o pack e sem a dependência no build, o agente pergunta antes de acrescentá-la.
@@ -109,66 +109,20 @@ O mapa diz quem mais lê e escreve as entidades e os tópicos do componente. É 
 
 1. No chat: `/qa-mapa-sistema`. A skill lê o código e a configuração e propõe `.qa/system-map/component.yaml`, com o que ela não conseguiu confirmar marcado como lacuna.
 2. Revise as lacunas com quem conhece o componente. Principalmente: **quem mais escreve na mesma entidade** e o controle de concorrência.
-3. Comite num MR. Depois disso, o job `qa:mapa-sistema` acusa quando o código muda e o mapa não (regra MAPA-008).
+3. Comite num MR. Quando o código mudar, confira se o mapa acompanhou (regra MAPA-008) com a verificação do mapa na máquina ([05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)).
 
 O mapa real do domínio inteiro ainda não existe. No piloto, cada componente tem o seu fragmento, e a análise de risco cruza o que estiver disponível. Quando houver fragmentos de vários componentes, eles formam o mapa do domínio.
 
-## 5. Ligar os gates de CI
+## 5. Testes que já existem
 
-No `.gitlab-ci.yml` do componente:
-
-```yaml
-include:
-  - project: '<grupo>/qa-framework'
-    ref: 'v1.0.0-rc.3'
-    file: '/framework/ci/qa-framework.gitlab-ci.yml'
-
-variables:
-  QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
-  QA_FRAMEWORK_REF: 'v1.0.0-rc.3'
-```
-
-**Declare o `QA_FRAMEWORK_REF` sempre, igual ao `ref`.** O template traz um valor padrão, mas a variável deixa claro, no MR de atualização, que as ferramentas mudam junto com o template.
-
-Para que o pipeline do componente consiga clonar o framework, o projeto do framework precisa liberar o token de CI do grupo ([00](00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab)).
-
-| Job | Gate | Bloqueia? |
-|---|---|---|
-| `qa-framework:check` | Arquivos do framework sem drift e na versão do manifesto | Sim |
-| `qa:mapa-sistema` | Mapa válido e sem drift em relação ao código | Sim (sem mapa: só aviso) |
-| `qa:plano-aprovado` | Teste com `@Tag("<CHAVE>")` só com `qa/historias/<CHAVE>.md` (ou `qa/historias/<CHAVE>/plano.md`) aprovado na branch de destino | Sim (só em MR) |
-
-**Lint, contratos, testes com containers e mutação** (`qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes`, `qa:mutacao`) **não estão mais neste template**: são do template de CI do qa-kit (`ci/qualidade.gitlab-ci.yml`), que se inclui ao lado, para quem adota o qa-kit. Quem vem da rc.1 e não incluir o template do qa-kit perde esses gates sem erro nenhum ([migração](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
-
-O template não tem job de evidência: ela está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)). O detalhe de cada job está na [referência de CI](../referencia/ci.md).
-
-**No piloto, comece sem bloquear.** No seu `.gitlab-ci.yml`, a chave do job sobrescreve a do template:
-
-```yaml
-qa:plano-aprovado:   { allow_failure: true }
-qa:mapa-sistema:     { allow_failure: true }
-```
-
-Tire o `allow_failure` de cada job quando o time estiver confortável com ele. O `qa-framework:check` pode bloquear desde o primeiro dia.
-
-**Ajustes comuns:**
-
-- **A aplicação não está na raiz:** `QA_APP_DIR: "caminho"`.
-- **Os gates do qa-kit** (lint, contratos, testes, mutação) têm as próprias variáveis (`QA_TEST_SOURCES`, `QA_CONTRACT_SCHEMAS`, `QA_CONTRACT_DIRS`, `QA_TESTES: "false"` para o componente que já tem job de teste...), no cabeçalho do template do qa-kit.
-- **A imagem de JDK é da empresa:** `QA_JDK_IMAGE`.
-
-A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework.gitlab-ci.yml](../../framework/ci/qa-framework.gitlab-ci.yml).
-
-## 6. Testes que já existem
-
-- **Nada é migrado.** Se o time inclui o lint do qa-kit, ele pode apontar problemas nos testes antigos; com `allow_failure`, aparecem sem travar o MR.
+- **Nada é migrado.** Se o time inclui o lint do qa-kit no pipeline, ele pode apontar problemas nos testes antigos; com `allow_failure`, aparecem sem travar o MR.
 - Para conhecer a saúde da suíte: `/qa-revisao-suite` numa pasta ou módulo. Ela devolve um relatório com severidade (bloqueante, importante, sugestão).
 - **A maior parte dos testes está no uat** e o time quer descer, cobrir o que falta e confirmar comportamentos? Siga o [09. Tratar o passivo de testes](09-passivo-de-testes.md): inventário sem IA, diagnóstico por escopo com a `qa-componente-existente` e lotes.
 - Para melhorar um teste antigo: `/qa-refatoracao-testes`, num MR separado. Ela refatora sem perder o que o teste verifica. Teste que codifica um comportamento duvidoso vira pergunta (`@Tag("a-confirmar")`), nunca "correção".
 - Desvio consciente de um inegociável (por exemplo, uma espera fixa que ainda não dá para trocar): registre em `.qa/local/excecoes.md` e marque no código com `qa-excecao: EXC-n` ([07](07-manter-e-atualizar.md)).
 - **Teste que expõe defeito fica no `check`, falhando** (T-28), mesmo que o projeto já tenha o costume de tirá-lo com uma tag. Para tirar, só com exceção aprovada por uma pessoa, na conversa, e registrada em `.qa/local/excecoes.md`. O agente propõe a linha e não a grava sozinho ([06](06-ciclo-da-historia.md#teste-que-expõe-um-defeito-t-28)). O costume do time vale para o que ele já marcou, não para o que o agente escreve.
 
-## 7. Infra de teste: o que o agente faz
+## 6. Infra de teste: o que o agente faz
 
 - **O projeto já tem suporte de teste** (classe base, inicializador, anotação): o agente o segue, como registrado em `qa/contexto.md`.
 - **Não tem:** o agente cria um suporte pequeno, só com a infra que o componente usa, e registra no resumo. Os mesmos testes rodam com Testcontainers (com Docker) ou embedded (sem Docker, nunca H2), e o CI sempre usa containers ([05](05-testes-locais.md#2-a-infra-dos-testes-integrados)).
@@ -176,8 +130,8 @@ A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework
 
 ## Checklist
 
-- [ ] MR "Adota qa-framework 1.0.0-rc.3" aceito.
+- [ ] MR "Adota qa-framework 1.0.0-rc.4" aceito.
 - [ ] Pergunta de sanidade no Copilot ok ([01](01-primeiro-uso.md#3-conferir-na-ide)).
 - [ ] Se o time adotou o qa-kit (opcional): nível do qa-kit e das convenções escolhido por módulo.
 - [ ] `component.yaml` aprovado.
-- [ ] Template de CI incluído, primeiro com `allow_failure`.
+- [ ] Verificações na máquina rodando antes do push ([05, item 4](05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)).

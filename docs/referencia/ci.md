@@ -1,91 +1,27 @@
-# Templates de CI
+# CI
 
-O framework traz três templates de GitLab CI em `framework/ci/`. O time inclui o template pela tag e ajusta as variáveis; os jobs chamam as [ferramentas](ferramentas.md) do framework na mesma tag.
+**O lastro-qa não distribui templates de CI** ([ADR-0026](../adr/0026-sem-templates-de-ci.md)). Até a 1.0.0-rc.3 havia três, em `framework/ci/`: o do componente (`qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado`), o do projeto `<componente>-api-test` e o do projeto E2E. Eles saíram, e as ferramentas que os jobs chamavam ficaram.
 
-> **Desde a 1.0.0-rc.2, os gates de qualidade do código de teste não estão mais aqui** ([ADR-0021](../adr/0021-kit-de-qualidade-separado.md), etapa 3). Os jobs `qa:lint-testes`, `qa:contratos`, `qa:compat-contratos`, `qa:testes` (com containers) e `qa:mutacao` (PIT no que mudou) são do **template de CI do qa-kit** (`ci/qualidade.gitlab-ci.yml` no repositório do qa-kit), com os mesmos nomes de job e uma variável `QA_<JOB>: "false"` para desligar cada um. Os dois templates se incluem lado a lado e não dependem um do outro. Os jobs que ficam aqui são os que leem artefatos das skills ou do `QaSync`: `qa-framework:check`, `qa:mapa-sistema` e `qa:plano-aprovado`.
+## As mesmas verificações, na máquina
 
-| Template | Onde se usa | Guia |
+| Verificação | Comando | Referência |
 |---|---|---|
-| `qa-framework.gitlab-ci.yml` | Repositório do componente | [02, item 5](../uso/02-componente-existente.md#5-ligar-os-gates-de-ci) |
-| `qa-api-test.gitlab-ci.yml` | Projeto `<componente>-api-test` (ambiente integrado) | [04, item 4](../uso/04-projeto-de-teste-do-ambiente-integrado.md#4-ci-rodar-depois-do-deploy-em-uat) |
-| `qa-e2e.gitlab-ci.yml` | Projeto E2E do domínio, e o disparo a partir do componente | [ADR-0012](../adr/0012-localizacao-do-e2e.md) |
+| Arquivos do framework sem drift e na versão do manifesto | `java .qa/bin/QaSync.java check`, na raiz do repositório | [QaSync](ferramentas.md#qasync) |
+| Mapa do sistema válido (MAPA-001 a MAPA-011) e sem drift em relação ao código (MAPA-008) | `system-map extract` para gerar o `component.generated.yaml` e, depois, `system-map validate` | [system-map](ferramentas.md#system-map) |
+| Teste de história só com o plano aprovado (N-01) | `evidence gate-plano` | [gate-plano](ferramentas.md#toolsevidence-gate-plano) e [05, item 4](../uso/05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional) |
+| Jornadas E2E em que o componente aparece | `system-map jornadas --componente <id>` | [system-map](ferramentas.md#system-map) |
 
-**Nenhum dos três rodou num GitLab real.** Disparo entre projetos, passagem do dotenv para o job de trigger e o acesso do `CI_JOB_TOKEN` ao projeto do framework são conferidos no piloto.
+As ferramentas de `tools/` rodam pelo Gradle do repositório do framework, com caminhos absolutos ([ferramentas](ferramentas.md)).
 
-## Como os jobs acham as ferramentas
+## Se o time quiser no pipeline
 
-O `before_script` comum (`.qa-framework-base` no componente, `.qa-api-test-base` no `-api-test`):
+É decisão do time, e o framework não traz o job pronto. As mesmas ferramentas servem: o job precisa de JDK 21 e de uma cópia do framework na mesma versão do manifesto (`.qa/qa-framework.properties`). Pontos que os templates antigos tratavam e que o time precisa resolver:
 
-1. instala o `git` se a imagem não tiver;
-2. se `QA_FRAMEWORK_DIR` estiver vazio, clona `QA_FRAMEWORK_REPO` na `QA_FRAMEWORK_REF` (`git clone --depth 1 --branch`) em `/tmp/qa-framework`;
-3. define `QA_TOOLS="$QA_FRAMEWORK_DIR/tools/gradlew -p $QA_FRAMEWORK_DIR/tools -q"`.
+- **`gate-plano` no MR:** passe só os `.java` adicionados ou alterados (`git diff --diff-filter=AM` contra a base do MR), com histórico suficiente no clone (`GIT_DEPTH`).
+- **`QaSync check` no CI:** ele busca a fonte gravada no manifesto. Com uma URL git, o runner precisa de acesso a ela.
+- **Suíte do `-api-test` depois do deploy em uat:** veja o [guia 04, item 4](../uso/04-projeto-de-teste-do-ambiente-integrado.md#4-ci-rodar-depois-do-deploy-em-uat).
 
-Mantenha `ref` do `include` e `QA_FRAMEWORK_REF` **na mesma tag**. Template de uma versão com ferramentas de outra dá erro difícil de entender.
-
-## `qa-framework.gitlab-ci.yml` (componente)
-
-Todos os jobs ficam no stage `test` com `needs: []`: rodam em paralelo, sem esperar o build do time.
-
-| Job | Quando roda | O que faz | Bloqueia |
-|---|---|---|---|
-| `qa-framework:check` | Sempre | `java .qa/bin/QaSync.java check`: arquivos do framework sem drift e na versão do manifesto. Usa o `CI_JOB_TOKEN` para clonar a fonte | Sim (drift). Versão nova só avisa |
-| `qa:mapa-sistema` | Sempre | Extrai os fatos de cada pasta de `QA_COMPONENT_DIRS`, valida e desenha o mapa ([system-map](ferramentas.md#system-map)). Artefatos: `qa-reports/mapa-gerado.md` e `qa-reports/fatos/` | Sim, com ERRO. Sem mapa, sai com 3 (`allow_failure: exit_codes: [3]`): aviso amarelo |
-| `qa:plano-aprovado` | Só em MR | [gate-plano](ferramentas.md#toolsevidence-gate-plano) nos `.java` de teste adicionados ou alterados no MR. Lê o plano (`qa/historias/` ou um diagnóstico aprovado em `qa/diagnosticos/`) **na branch do próprio MR** e exige `status: aprovado` com `aprovacao.por`, `aprovacao.data` e `aprovacao.versao` igual a `versao` (ADR-0022). Com `QA_PLANO_NA_BRANCH_DE_DESTINO: "sim"`, lê em `origin/<branch de destino>`, para o time que mantém o MR de plano | Sim |
-
-Job oculto, para o componente estender:
-
-| Job | O que faz |
-|---|---|
-| `.qa-api-test-disparo` | Stage `deploy`. Dispara o pipeline de `QA_API_TEST_PROJETO` com `strategy: depend` e passa `QA_AMBIENTE=uat` e `QA_COMPONENTE_PIPELINE`. Use com `extends` e `needs` no job de deploy do time |
-
-Não há job de evidência: ela está em espera ([ADR-0017](../adr/0017-evidencia-em-espera.md)).
-
-**Migração da 1.0.0-rc.1:** quem contava com os cinco jobs que saíram precisa criar os seus no pipeline (ou incluir o template do qa-kit), senão lint, contratos, testes e mutação somem **sem erro nenhum** ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)).
-
-### Variáveis
-
-| Variável | Padrão | Para que serve |
-|---|---|---|
-| `QA_FRAMEWORK_DIR` | vazio | Pasta com o framework. Vazio = clonar |
-| `QA_FRAMEWORK_REPO` | vazio | URL git do framework. Obrigatória se `QA_FRAMEWORK_DIR` estiver vazio |
-| `QA_FRAMEWORK_REF` | `v1.0.0-rc.3` | Tag das ferramentas |
-| `QA_APP_DIR` | `.` | Pasta da aplicação dentro do repositório |
-| `QA_SYSTEM_MAP_PATHS` | `.qa/system-map` | Fragmento do componente e snapshot do domínio |
-| `QA_COMPONENT_DIRS` | `.` | Pastas de componente de onde o extrator lê os fatos |
-| `QA_STORIES_DIR` | `qa/historias` | Planos das histórias, para o gate |
-| `QA_PLANO_NA_BRANCH_DE_DESTINO` | vazio | `sim` = o gate lê o plano na branch de destino (time que mantém o MR de plano). Vazio = na branch do MR (ADR-0022) |
-| `QA_JDK_IMAGE` | `eclipse-temurin:21-jdk` | Imagem dos jobs (JDK 21 e, de preferência, `git`) |
-| `GRADLE_USER_HOME` | `$CI_PROJECT_DIR/.gradle-home` | Cache do Gradle entre jobs (chave `qa-gradle`) |
-
-### Riscos
-
-- **Imagem sem `git` e sem acesso à internet:** o `apt-get` do `before_script` falha. Use uma imagem da empresa com JDK 21 e `git`.
-- **`qa:plano-aprovado`** usa `git diff "$CI_MERGE_REQUEST_DIFF_BASE_SHA"...HEAD`. Com o clone raso padrão do GitLab, a base pode não estar no histórico e o job falha. Se acontecer, ponha `GIT_DEPTH: "0"` (ou um valor maior) no job. Os falsos positivos e negativos do gate estão na [referência da ferramenta](ferramentas.md#toolsevidence-gate-plano).
-- Os riscos dos jobs que saíram (`qa:testes` com Docker-in-Docker, `qa:mutacao` com histórico do Git) estão na documentação do template do qa-kit.
-- **`qa-framework:check`** precisa que o projeto do framework aceite o `CI_JOB_TOKEN` do projeto do time ([00](../uso/00-levar-para-a-empresa.md#3-configurar-o-projeto-no-gitlab)).
-
-## `qa-api-test.gitlab-ci.yml` (projeto do ambiente integrado)
-
-| Job | Quando roda | O que faz | Bloqueia |
-|---|---|---|---|
-| `qa-framework:check` | Sempre | Igual ao do componente | Sim |
-| `qa:api-test` | Disparo de outro pipeline (`pipeline`, `trigger`), *Run pipeline* manual (`web`) ou agendamento (`schedule`) | `./gradlew test -Pambiente=$QA_AMBIENTE` contra o ambiente que já está de pé. Sem Docker. Publica o relatório JUnit e `build/reports/tests/` | Sim |
-
-Este template não tem lint do código de teste. Quem adota o qa-kit pode incluir o template dele ao lado para o `qa:lint-testes`, com `QA_TESTES`, `QA_MUTACAO`, `QA_CONTRATOS` e `QA_COMPAT_CONTRATOS` em `"false"`. Variáveis deste template: `QA_AMBIENTE` (`uat`), `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. Os endereços do ambiente (`UAT_API_BASE_URL`, `UAT_KAFKA_BOOTSTRAP_SERVERS` e o que o `application-uat.yml` pedir) ficam nas variáveis do projeto, mascaradas quando forem sensíveis.
-
-**Risco:** um push no `-api-test` não roda a suíte (só o check e, se houver, o lint). Isso é intencional: a suíte depende de um ambiente com a versão certa do componente.
-
-## `qa-e2e.gitlab-ci.yml` (projeto E2E do domínio)
-
-| Job | Lado | O que faz |
-|---|---|---|
-| `qa:e2e` | Projeto E2E | Roda `./gradlew $QA_E2E_GRADLE_TASK -Pe2e.ambiente=$QA_E2E_AMBIENTE` com `-Pjornadas=$QA_E2E_JORNADAS` quando a lista não está vazia. Se veio de um componente (`QA_COMPONENTE`) com a lista vazia, termina sem rodar nada. Mesmas regras de disparo do `qa:api-test` |
-| `.qa-e2e-calcular` | Componente (oculto) | Roda `system-map jornadas --componente $QA_COMPONENTE` e grava `QA_E2E_JORNADAS` num dotenv |
-| `.qa-e2e-disparo` | Componente (oculto) | Dispara `QA_E2E_PROJETO` com `strategy: depend`, passando `QA_E2E_JORNADAS` e `QA_COMPONENTE` |
-
-Variáveis: `QA_E2E_JORNADAS` (vazio = todas), `QA_E2E_AMBIENTE` (`uat`), `QA_E2E_GRADLE_TASK` (`e2eTest`), `QA_JDK_IMAGE`, `GRADLE_USER_HOME`. O `.qa-e2e-calcular` usa também `QA_FRAMEWORK_DIR`/`QA_FRAMEWORK_REPO`/`QA_FRAMEWORK_REF`, `QA_APP_DIR` e `QA_SYSTEM_MAP_PATHS` do template principal.
-
-**Riscos:** a jornada só entra na lista se tiver `e2eTag` no mapa do domínio. O projeto E2E precisa ter a tarefa Gradle `e2eTest` e aceitar `-Pjornadas` e `-Pe2e.ambiente`: o framework não traz um perfil para ele.
+Os jobs de qualidade do código de teste (lint, contratos, testes com containers, mutação) são do template de CI do **qa-kit**, projeto à parte e opcional ([qa-kit](kit.md)).
 
 ## CI do próprio framework (`.gitlab-ci.yml` da raiz)
 
@@ -93,7 +29,6 @@ Variáveis: `QA_E2E_JORNADAS` (vazio = todas), `QA_E2E_AMBIENTE` (`uat`), `QA_E2
 |---|---|
 | `qa-framework:ferramentas` | `tools/gradlew -p tools test`: testes de todas as ferramentas (incluindo QaSync e QaBuild) |
 | `qa-framework:dist` | `java tools/qa-build/QaBuild.java --verificar`: o `dist/` está em dia com `framework/` e `adapters/` |
+| `app:testes` | Vem de `reference-app/.gitlab-ci.yml`: o `check` da aplicação de referência, com Docker-in-Docker e `CI=true` |
 
-Inclui também `reference-app/.gitlab-ci.yml`, que aplica o template do componente à aplicação de referência com `QA_FRAMEWORK_DIR=$CI_PROJECT_DIR` (sem clone) e roda o `check` dela no job `app:testes`, com Docker-in-Docker. Lint, contratos e mutação não rodam neste pipeline.
-
-**Fonte:** `framework/ci/qa-framework.gitlab-ci.yml`, `framework/ci/qa-api-test.gitlab-ci.yml`, `framework/ci/qa-e2e.gitlab-ci.yml`, `.gitlab-ci.yml` e `reference-app/.gitlab-ci.yml`.
+**Fonte:** `.gitlab-ci.yml` e `reference-app/.gitlab-ci.yml`.

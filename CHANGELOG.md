@@ -2,6 +2,25 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, as versões são RCs** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): entre RCs uma quebra é permitida, e cada item diz o que seria numa versão estável (**quebra**, **novo** ou **correção**). A 1.0.0 oficial sai depois do piloto com um time real e da revisão dos nomes provisórios ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)).
 
+## [1.0.0-rc.4] - 2026-12-14
+
+O lastro-qa **deixa de distribuir templates de CI** ([ADR-0026](docs/adr/0026-sem-templates-de-ci.md)). Ele passa a funcionar inteiro com o framework numa pasta local, sem GitLab. Para quem está na rc.3: `update --para 1.0.0-rc.4`; quem incluía os templates segue antes o guia [Sair dos templates de CI](docs/uso/07-manter-e-atualizar.md#sair-dos-templates-de-ci).
+
+### Saiu do repositório
+
+- **Quebra:** a pasta `framework/ci/` inteira. Saem `qa-framework.gitlab-ci.yml` (jobs `qa-framework:check`, `qa:mapa-sistema`, `qa:plano-aprovado` e o oculto `.qa-api-test-disparo`), `qa-api-test.gitlab-ci.yml` (`qa:api-test`) e `qa-e2e.gitlab-ci.yml` (`qa:e2e`, `.qa-e2e-calcular`, `.qa-e2e-disparo`). Um `include:` que aponte para uma tag nova falha.
+- **Quebra:** nada automático barra no MR um teste sem plano aprovado, um mapa desatualizado ou um arquivo do framework editado à mão. As ferramentas ficam e fazem as mesmas verificações na máquina: `QaSync check`, `system-map extract` + `validate` e `gate-plano` ([guia 05, item 4](docs/uso/05-testes-locais.md#4-rodar-as-verificações-na-máquina-opcional)).
+
+### Mudou
+
+- **Correção:** `qa-planejar`, `qa-componente-existente` (modelo do diagnóstico) e o formato do mapa (`qa-mapa-sistema`) não citam mais os jobs de CI.
+- **Correção:** o pipeline de exemplo da reference-app fica só com o `app:testes`. O CI do próprio repositório (ferramentas e `dist/`) não muda.
+
+### Documentação
+
+- **Novo:** guia 05, item 4: as três verificações na máquina. Guia 07: como sair dos templates e como trocar a fonte. Guia 01: instalar a partir de uma pasta local para experimentar sozinho.
+- **Correção:** guia 04: exemplo de job da suíte de uat e de disparo a partir do componente, escritos pelo time. A referência de CI passa a dizer o que considerar para pôr as verificações no pipeline do time. Briefing (6.10 e seção 10) e ADRs 0002, 0004, 0007, 0012 e 0022 com nota.
+
 ## [1.0.0-rc.3] - 2026-12-14
 
 Correção da `qa-componente-existente` e documentação de uso revista. Nada quebra para quem está na rc.2: basta o `update --para 1.0.0-rc.3` ([guia 07](docs/uso/07-manter-e-atualizar.md)).

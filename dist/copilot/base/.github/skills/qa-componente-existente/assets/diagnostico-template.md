@@ -3,14 +3,14 @@ escopo: <escopo>                # ex.: pedidos-cancelamento
 componente: <componente>
 projeto-uat: <componente>-api-test
 status: em-aprovacao            # rascunho | em-aprovacao | aprovado | concluido | substituido
-historias: []                   # chaves citadas pelos testes do escopo (o gate qa:plano-aprovado as aceita daqui)
+historias: []                   # chaves citadas pelos testes do escopo (o verificador gate-plano as aceita daqui)
 versao: 1
 aprovacao:                      # ADR-0022: preenchido só depois de uma aprovação explícita na conversa
   modo: ""                      # local | mr
   por: ""
   data: ""
   versao: ""
-framework: 1.0.0-rc.3
+framework: 1.0.0-rc.4
 ---
 # Diagnóstico – <componente> – <escopo>
 

@@ -1,8 +1,8 @@
 # Referência
 
-Tudo o que o framework oferece, peça por peça: como funciona, os riscos e o arquivo-fonte. Para **usar** o framework, comece pelo [guia rápido](../uso/00-guia-rapido.md) e pelos [guias de uso](../uso/README.md). Esta referência é para quem precisa saber o que acontece por dentro: o mantenedor, o QA que revisa o framework e o dev que quer entender um gate que falhou.
+Tudo o que o framework oferece, peça por peça: como funciona, os riscos e o arquivo-fonte. Para **usar** o framework, comece pelo [guia rápido](../uso/00-guia-rapido.md) e pelos [guias de uso](../uso/README.md). Esta referência é para quem precisa saber o que acontece por dentro: o mantenedor, o QA que revisa o framework e o dev que quer entender uma verificação que falhou.
 
-Versão descrita: **1.0.0-rc.3**. Em caso de dúvida, vale o código-fonte citado em cada página.
+Versão descrita: **1.0.0-rc.4**. Em caso de dúvida, vale o código-fonte citado em cada página.
 
 | Página | O que cobre |
 |---|---|
@@ -10,7 +10,7 @@ Versão descrita: **1.0.0-rc.3**. Em caso de dúvida, vale o código-fonte citad
 | [Regras e verificações](regras-e-verificacoes.md) | Índice dos IDs N, T, RV, RS, PF, QL, CC e MAPA, com a fonte de cada família |
 | [qa-kit](kit.md) | Ponteiro: o código de qualidade (infra de teste, eventos, plugins, lint, contratos, perfis) saiu para o qa-kit na 1.0.0-rc.2; onde está a documentação dele e como o lastro-qa o conhece |
 | [Ferramentas](ferramentas.md) | QaSync, QaBuild, QaInventario, gate-plano, system-map, QaGuard e qa-bench (o lint e os contratos são do qa-kit) |
-| [Templates de CI](ci.md) | Cada job dos três templates, quando roda, o que bloqueia e as variáveis; o CI do próprio framework |
+| [CI](ci.md) | O framework não traz templates de CI: as mesmas verificações na máquina, o que considerar para pô-las no pipeline do time e o CI do próprio framework |
 | [Packs](perfis-e-packs.md) | Os sete packs, o pack opcional `qa-kit`, a tabela de nomes provisórios e para onde foram os perfis, o build-logic e o catálogo (qa-kit) |
 
 ## Mapa rápido: de onde vem cada coisa
@@ -27,7 +27,6 @@ Versão descrita: **1.0.0-rc.3**. Em caso de dúvida, vale o código-fonte citad
 | `.qa/local/` | Modelos de `dist/comum/local/`; depois, do time | [07](../uso/07-manter-e-atualizar.md) |
 | `qa/historias/<CHAVE>.md`, `qa/contexto.md` | Gravados pela `qa-planejar` | [Skills](skills.md#qa-planejar) |
 | `.qa/system-map/component.yaml` | Gravado pela `qa-mapa-sistema` | [docs/03](../03-mapa-do-sistema.md) |
-| `include` no `.gitlab-ci.yml` | `framework/ci/` | [CI](ci.md) |
 
 **Para manter e evoluir o código de qualidade** (infra de teste, plugins, lint, contratos): a documentação de quem mantém ficou no repositório do qa-kit (`docs/`), conforme o [ADR-0021](../adr/0021-kit-de-qualidade-separado.md). Aqui só o ponteiro: [qa-kit](kit.md).
 

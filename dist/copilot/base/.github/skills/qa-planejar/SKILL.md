@@ -3,11 +3,11 @@ name: qa-planejar
 description: Planeja os testes de uma história do Jira de ponta a ponta, num único arquivo. Numera Regras, Critérios de aceite e Definições técnicas, aponta ambiguidades, lacunas e requisitos não funcionais esquecidos, faz a análise sistêmica e de risco (mapa do sistema + checklists RS e PF, impacto × probabilidade), deriva os cenários com técnicas explícitas, escolhe a camada de cada um, escreve os casos em Gherkin para o Zephyr e grava tudo em qa/historias/<CHAVE>.md para aprovação humana. Use quando pedirem para analisar ou refinar uma história, levantar riscos, montar o plano ou a estratégia de testes, ou escrever os casos de teste. Não escreve código de teste.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0-rc.3"
+  qa-framework-version: "1.0.0-rc.4"
   etapa: "1-4-planejamento"
   references: "principios/rastreabilidade.md,principios/garantias-de-confianca.md,principios/tecnicas-de-design.md,principios/escolha-de-camada.md,principios/zephyr-gherkin.md,checklists/riscos-sistemicos.md,checklists/performance.md"
 ---
-<!-- gerenciado pelo qa-framework v1.0.0-rc.3 — não edite; personalize em .qa/local/ -->
+<!-- gerenciado pelo qa-framework v1.0.0-rc.4 — não edite; personalize em .qa/local/ -->
 # Planejar os testes de uma história
 
 Você vai produzir **um arquivo**: `qa/historias/<CHAVE>.md`, a partir de `assets/historia-template.md`. Ele tem a análise, os riscos, os cenários por camada e os casos do Zephyr, nessa ordem. **Não escreva código de teste** (N-01): o plano precisa ser aprovado antes.
@@ -146,7 +146,7 @@ No chat, **só o resumo**:
 2. Com a aprovação, grave no frontmatter `status: aprovado` e a `aprovacao`: `modo: local`, `por` (o `git config user.name`; se não conseguir ler, pergunte o nome), `data` (`AAAA-MM-DDThh:mm`) e `versao` (a versão aprovada).
 3. Pedidos de ajuste: aplique, mostre o que mudou e peça a aprovação de novo.
 
-O plano vai **no mesmo MR dos testes**, ou num MR de plano anterior, se o time preferir (`modo: mr`). O job `qa:plano-aprovado` confere `status`, `por`, `data` e `versao`. Depois da aprovação, os casos vão para o Zephyr: com o MCP do Zephyr, mostre exatamente o que vai criar e espere o "sim" (N-08); sem o MCP, a seção 5 está pronta para copiar. A automação (`qa-automacao`) começa **numa conversa nova**, lendo só este arquivo.
+O plano vai **no mesmo MR dos testes**, ou num MR de plano anterior, se o time preferir (`modo: mr`). Quem revisa o MR confere `status`, `por`, `data` e `versao`; o verificador `gate-plano` do framework faz a mesma conferência na máquina. Depois da aprovação, os casos vão para o Zephyr: com o MCP do Zephyr, mostre exatamente o que vai criar e espere o "sim" (N-08); sem o MCP, a seção 5 está pronta para copiar. A automação (`qa-automacao`) começa **numa conversa nova**, lendo só este arquivo.
 
 Termine com `Aprova este plano? (aprovo / ajustes)` e o bloco **Suposições / Lacunas / Perguntas**.
 

@@ -20,12 +20,13 @@ sequenceDiagram
   Dev->>IDE: conversa nova por camada: /qa-automacao PAG-101
   IDE-->>Repo: testes em src/test, integrationTest, functionalTest
   Dev->>Repo: ./gradlew check (sem Docker → embedded)
+  Dev->>Repo: verificações na máquina: QaSync check, gate-plano, system-map validate
   Dev->>CI: abre o MR
-  CI-->>Dev: gates: drift, testes, contrato, mapa, mutação
+  CI-->>Dev: pipeline do time: testes (contrato e mutação, com o qa-kit)
   Dev->>IDE: conversa nova: /qa-revisao-suite
   IDE-->>Dev: relatório de revisão
   Dev->>Dev: ✋ code review humano (A3) → merge
-  CI->>CI: deploy em uat → dispara <componente>-api-test e o E2E das jornadas afetadas
+  CI->>CI: pipeline do time: deploy em uat → dispara <componente>-api-test e o E2E das jornadas afetadas
 ```
 
 ## Momento 0: instalar num componente que já existe (uma vez por componente, qualquer mantenedor)
@@ -34,7 +35,7 @@ sequenceDiagram
 |---|---|---|---|
 | 1 | Baixar a CLI do repositório do framework no GitLab (link na página do framework) e rodar `java QaSync.java init --fonte <url do framework> --versao 2.0.0 --alvos copilot --packs java-spring,rest-api,kafka,postgresql` | Os arquivos do framework aparecem no repo: `AGENTS.md` (bloco gerenciado), skills `qa-*`, regras por caminho, `.qa/` | **Sim** (`tools/qa-sync/QaSync.java`, 02/12/2026; testado com fonte local, ainda não contra um GitLab real) |
 | 2 | Escrever o fragmento do mapa: `/qa-mapa-sistema` no chat. A skill lê o código e propõe o `component.yaml` | `.qa/system-map/component.yaml` para revisão | **Sim** (skill `qa-mapa-sistema`, validada às cegas em 01/12/2026) |
-| 3 | Adicionar ao `.gitlab-ci.yml` o `include:` do template do framework | Os gates passam a rodar no MR | Template: **sim** (`framework/ci/`). Include pela tag do GitLab: Fase 5 |
+| 3 | Rodar as verificações na máquina antes do push (`QaSync check`, `gate-plano`, `system-map validate`) | Drift do framework, plano aprovado e mapa conferidos | **Sim**. O template de CI saiu em 14/12/2026 ([ADR-0026](adr/0026-sem-templates-de-ci.md)) |
 | 4 | Abrir o MR "Adota qa-framework 2.0.0" | O time revisa o que entrou | — |
 
 **O dev não precisa instalar nada:** só JDK e Git, que já tem. O Docker é opcional (ADR-0010).
@@ -63,7 +64,7 @@ O projeto separado roda em uat depois do deploy do componente (integração entr
 |---|---|---|---|
 | 1 | Criar o repositório `<componente>-api-test` no mesmo grupo do componente | Repositório vazio | — |
 | 2 | Rodar `java QaSync.java init` (arquivos do framework) e criar o build do projeto de teste | Java 21 com JUnit 5, AssertJ, RestAssured, JsonUnit, validador de JSON Schema, Awaitility e cliente Kafka. Um arquivo de configuração por ambiente (`local` e `uat`), escolhido por parâmetro, **sem segredos** (valores por variável de ambiente; Consul, Vault e bancos via o pack interno do overlay, ADR-0005). Mais `AGENTS.md` e skills. Passo a passo em [docs/uso/04](uso/04-projeto-de-teste-do-ambiente-integrado.md) | **Sim** (manual; exemplo em `reference-app/e2e-pagamentos`). Opcional: o perfil `projeto-de-teste` do qa-kit |
-| 3 | No `.gitlab-ci.yml` **do componente**, adicionar o job de disparo depois do deploy em uat (o template do framework traz o `trigger:` pronto) | Todo deploy do componente em uat roda a suíte do `-api-test` | Fase 4 |
+| 3 | No `.gitlab-ci.yml` **do componente**, adicionar o job de disparo depois do deploy em uat (o time escreve o `trigger:`; exemplo no [guia 04](uso/04-projeto-de-teste-do-ambiente-integrado.md#4-ci-rodar-depois-do-deploy-em-uat)) | Todo deploy do componente em uat roda a suíte do `-api-test` | Exemplo no guia; sem template ([ADR-0026](adr/0026-sem-templates-de-ci.md)) |
 | 4 | Abrir **os dois projetos no mesmo workspace do IntelliJ** (componente + `-api-test`) | O agente lê o plano aprovado em `qa/historias/` do componente e escreve os testes de uat no projeto certo | Fase 4 |
 | 5 | Rodar `/qa-automacao` para os cenários marcados como "integração entre sistemas" ou "funcional (uat)" no plano | Testes de uat com massa própria, sem espera fixa, com `@Tag` da história e os IDs dos CAs no `@DisplayName` | Fase 4 |
 
@@ -89,9 +90,9 @@ Onde ficam os artefatos e como o plano é aprovado: [ADR-0015](adr/0015-artefato
 | 1 | Conversa nova: `/qa-planejar PAG-101` (ou cola a história) | Um arquivo, `qa/historias/PAG-101.md`: regras e CAs numerados (`REGRA-n`, `CA-n`), ambiguidades, lacunas e **perguntas para o refinamento**; riscos do checklist RS e PF cruzados com o **mapa do sistema** (ex.: "o status do pagamento também é alterado pelo payment-status-processor"), por impacto × probabilidade; cenários por camada com técnica e rastreabilidade; casos Gherkin agrupados para o Zephyr, com os campos Crítico, Regressivo, Status, Stack, Tipo de teste e Funcionalidade. No chat, só o resumo | ✋ **A1 e A2, na conversa** (ADR-0022). Depois da aprovação, o agente cria os casos no Zephyr via MCP (com confirmação) ou o dev cola | **Sim** (skill `qa-planejar`, 2.0.0) |
 | 2 | Conversa nova por camada: `/qa-automacao PAG-101` | Os testes da camada nos source sets certos, com factories, fábrica de esperados, classe de dependências, `@Tag("PAG-101")` e os IDs no `@DisplayName` | — | **Sim** (kit + skill `qa-automacao`) |
 | 3 | `./gradlew check` | Roda unitário → integrado → funcional. **Sem Docker, o kit usa embedded automaticamente** | — | **Sim** |
-| 4 | Abre o MR | O CI roda os gates: arquivos do framework intactos, testes com Testcontainers, contrato estrito + diff de compatibilidade, mapa válido, mutação no código alterado | — | **Sim** (template `framework/ci/`; não testado num GitLab real) |
+| 4 | Abre o MR | O CI roda o que o time pôs no pipeline: testes com Testcontainers e, com o qa-kit, contrato e mutação. Drift do framework, mapa e plano aprovado são conferidos na máquina antes do push | — | Template do framework: **não** ([ADR-0026](adr/0026-sem-templates-de-ci.md)) |
 | 5 | Conversa nova: `/qa-revisao-suite` | Relatório com os IDs (RV, T): cobertura de requisitos, mutantes sobreviventes, flakiness, performance da suíte | ✋ **A3: o code review humano aprova** | **Sim** |
-| 6 | (depois do deploy em uat) | O projeto `<componente>-api-test` roda a integração entre sistemas. O E2E do domínio roda as jornadas afetadas | — | **E2E: sim** (projeto `e2e-pagamentos`, seleção de jornadas pelo mapa e template `qa-e2e`; não testado num GitLab real). Integração entre sistemas: não (sem uat) |
+| 6 | (depois do deploy em uat) | O projeto `<componente>-api-test` roda a integração entre sistemas. O E2E do domínio roda as jornadas afetadas | — | **E2E: sim** (projeto `e2e-pagamentos`, seleção de jornadas pelo mapa com `system-map jornadas`; o disparo é do time). Integração entre sistemas: não (sem uat) |
 | — | Relatório para negócio e auditoria | **Em espera** ([ADR-0017](adr/0017-evidencia-em-espera.md)): a skill `qa-relatorio` e a matriz voltam com a biblioteca de evidência. Até lá, a prova de execução é o relatório do JUnit do `qa:testes` | — | Em espera |
 
 ## Momento 3: sem skills ou sem MCP
@@ -103,8 +104,8 @@ Onde ficam os artefatos e como o plano é aprovado: [ADR-0015](adr/0015-artefato
 
 | Situação | O que fazer |
 |---|---|
-| Saiu uma versão nova do framework | `java .qa/bin/QaSync.java update`. O diff aparece no MR. O CI avisa quando a versão está desatualizada |
-| O MR muda um tópico, um endpoint ou um estado | Atualizar o `component.yaml` no mesmo MR. O CI acusa o esquecimento (drift) |
+| Saiu uma versão nova do framework | `java .qa/bin/QaSync.java update`. O diff aparece no MR. O `QaSync check` avisa quando a versão está desatualizada |
+| O MR muda um tópico, um endpoint ou um estado | Atualizar o `component.yaml` no mesmo MR. O `system-map validate`, rodado na máquina, acusa o esquecimento (drift) |
 | O time tem uma convenção própria | Registrar em `.qa/local/regras.md`. Ela vence os packs, mas não os inegociáveis |
 | O time precisa desviar de um inegociável | Registrar em `.qa/local/excecoes.md`, com motivo, aprovador e validade |
 | Automação existente em TestNG | Continua em TestNG. O agente revisa e estende sem migrar |

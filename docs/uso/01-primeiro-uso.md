@@ -43,7 +43,7 @@ Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O qa-kit (op
 Baixe o framework uma vez, numa pasta ao lado dos seus repositórios:
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.3 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.4 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 Na raiz do repositório do time, numa branch nova:
@@ -53,10 +53,12 @@ git switch -c adota-qa-framework
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.4 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
-Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0-rc.3` com as credenciais do Git que você já usa.
+**Num repositório do time, use a URL do GitLab** em `--fonte`: ela fica gravada no manifesto (`.qa/qa-framework.properties`), e é por ela que o `update` e o `check` de cada pessoa buscam o framework. O `init` clona a tag `v1.0.0-rc.4` com as credenciais do Git que você já usa.
+
+**Para experimentar sozinho, sem o framework no GitLab da empresa**, o `--fonte` aceita a pasta do framework (`--fonte C:\caminho\do\qa-framework`). O `QaSync` lê o `dist/` dela e confere se o `dist/VERSAO` bate com o `--versao`. Use uma cópia fixa na tag (um clone ou um `git worktree` na `v1.0.0-rc.4`), não a cópia em que você mexe no framework. O caminho da pasta fica gravado no manifesto e não funciona na máquina de outra pessoa: antes de levar ao time, troque para a URL ([07](07-manter-e-atualizar.md)).
 
 O `init` instala só o framework de IA. O build é do time, também em **projeto novo** ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)); as opções `--perfil`, `--componente`, `--pacote` e `--sem-kit` do `init` saíram na 1.0.0-rc.2. Repositório que usava o kit da rc.1: [migração no guia 07](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
 
@@ -73,17 +75,17 @@ O `init` instala só o framework de IA. O build é do time, também em **projeto
 | `.qa/bin/QaSync.java` | A própria CLI, para `update` e `check` sem baixar nada | Framework |
 | `.qa/local/regras.md`, `.qa/local/excecoes.md` | Convenções do time e exceções aos inegociáveis. O framework **nunca** mexe aqui depois de criar | Time |
 
-**Arquivo do framework não se edita à mão.** O `check` e o CI acusam a diferença, e o `update` se recusa a sobrescrever sem `--forcar`. Para personalizar, use `.qa/local/` ([07](07-manter-e-atualizar.md)).
+**Arquivo do framework não se edita à mão.** O `QaSync check` acusa a diferença, e o `update` se recusa a sobrescrever sem `--forcar`. Para personalizar, use `.qa/local/` ([07](07-manter-e-atualizar.md)).
 
 ### Commit e MR
 
 Comite **tudo** o que o `init` criou, inclusive o lock, num MR próprio:
 
 ```powershell
-git add -A; git commit -m "Adota qa-framework 1.0.0-rc.3"
+git add -A; git commit -m "Adota qa-framework 1.0.0-rc.4"
 ```
 
-Título sugerido: **"Adota qa-framework 1.0.0-rc.3"**. O time revisa o que entrou antes de passar a usar.
+Título sugerido: **"Adota qa-framework 1.0.0-rc.4"**. O time revisa o que entrou antes de passar a usar.
 
 ## 3. Conferir na IDE
 
