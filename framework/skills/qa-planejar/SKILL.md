@@ -3,7 +3,7 @@ name: qa-planejar
 description: Planeja os testes de uma história do Jira de ponta a ponta, num único arquivo. Numera Regras, Critérios de aceite e Definições técnicas, aponta ambiguidades, lacunas e requisitos não funcionais esquecidos, faz a análise sistêmica e de risco (mapa do sistema + checklists RS e PF, impacto × probabilidade), deriva os cenários com técnicas explícitas, escolhe a camada de cada um, escreve os casos em Gherkin para o Zephyr e grava tudo em qa/historias/<CHAVE>.md para aprovação humana. Use quando pedirem para analisar ou refinar uma história, levantar riscos, montar o plano ou a estratégia de testes, ou escrever os casos de teste. Não escreve código de teste.
 license: Uso interno do qa-framework
 metadata:
-  qa-framework-version: "1.0.0-rc.2"
+  qa-framework-version: "1.0.0-rc.3"
   etapa: "1-4-planejamento"
   references: "principios/rastreabilidade.md,principios/garantias-de-confianca.md,principios/tecnicas-de-design.md,principios/escolha-de-camada.md,principios/zephyr-gherkin.md,checklists/riscos-sistemicos.md,checklists/performance.md"
 ---

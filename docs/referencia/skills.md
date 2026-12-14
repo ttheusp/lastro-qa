@@ -1,6 +1,6 @@
 # Skills
 
-As skills da 1.0.0-rc.2. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
+As skills da 1.0.0-rc.3. Cada uma é uma pasta com `SKILL.md` (as instruções), `references/` (o que ela lê sob demanda) e, em algumas, `assets/` (modelos). A fonte fica em `framework/skills/<skill>/`; o QaBuild copia as referências de `framework/conhecimento/` e dos packs para dentro de cada skill no `dist/`.
 
 | Skill | Etapa | Entrada | Saída | Aprovação humana |
 |---|---|---|---|---|

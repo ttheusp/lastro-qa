@@ -20,7 +20,7 @@ O framework **não cria o build**: o projeto de teste é um projeto Java comum d
 1. **Instale o framework de IA** (regras, skills e packs):
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api,kafka
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka
 ```
 
 Os packs são os do componente: eles trazem os padrões de API e de eventos que os testes usam.
@@ -113,7 +113,7 @@ O que o exemplo mostra:
 ```yaml
 include:
   - project: '<grupo>/qa-framework'
-    ref: 'v1.0.0-rc.2'
+    ref: 'v1.0.0-rc.3'
     file: '/framework/ci/qa-api-test.gitlab-ci.yml'
 ```
 

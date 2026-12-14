@@ -1,4 +1,4 @@
-# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v1.0.0-rc.2.
+# Template de CI do projeto de testes do ambiente integrado (<componente>-api-test), qa-framework v1.0.0-rc.3.
 # Guia: docs/uso/04-projeto-de-teste-do-ambiente-integrado.md
 #
 # Dois lados:
@@ -7,7 +7,7 @@
 #
 #      include:
 #        - project: '<grupo>/qa-framework'
-#          ref: 'v1.0.0-rc.2'
+#          ref: 'v1.0.0-rc.3'
 #          file: '/framework/ci/qa-api-test.gitlab-ci.yml'
 #
 #    Este template não tem lint do código de teste. Quem adota o qa-kit (projeto à parte) inclui o template dele ao

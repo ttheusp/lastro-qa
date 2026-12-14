@@ -43,7 +43,7 @@ Se um pack precisa de outro que faltou, o `QaSync` para e diz qual. O qa-kit (op
 Baixe o framework uma vez, numa pasta ao lado dos seus repositórios:
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.2 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.3 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 Na raiz do repositório do time, numa branch nova:
@@ -53,10 +53,10 @@ git switch -c adota-qa-framework
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
-Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0-rc.2` com as credenciais do Git que você já usa.
+Use sempre a **URL do GitLab** em `--fonte`, e não a pasta local: ela fica gravada no manifesto e é por ela que o `update` e o CI buscam o framework. O `init` clona a tag `v1.0.0-rc.3` com as credenciais do Git que você já usa.
 
 O `init` instala só o framework de IA. O build é do time, também em **projeto novo** ([03](03-componente-novo.md), [04](04-projeto-de-teste-do-ambiente-integrado.md)); as opções `--perfil`, `--componente`, `--pacote` e `--sem-kit` do `init` saíram na 1.0.0-rc.2. Repositório que usava o kit da rc.1: [migração no guia 07](07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2).
 
@@ -80,10 +80,10 @@ O `init` instala só o framework de IA. O build é do time, também em **projeto
 Comite **tudo** o que o `init` criou, inclusive o lock, num MR próprio:
 
 ```powershell
-git add -A; git commit -m "Adota qa-framework 1.0.0-rc.2"
+git add -A; git commit -m "Adota qa-framework 1.0.0-rc.3"
 ```
 
-Título sugerido: **"Adota qa-framework 1.0.0-rc.2"**. O time revisa o que entrou antes de passar a usar.
+Título sugerido: **"Adota qa-framework 1.0.0-rc.3"**. O time revisa o que entrou antes de passar a usar.
 
 ## 3. Conferir na IDE
 

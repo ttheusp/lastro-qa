@@ -1,8 +1,8 @@
 // CLI de sincronização do qa-framework (ADR-0004, ADR-0005). Single-file, JDK 21, sem dependências.
 // Nos repositórios dos times, ela fica em .qa/bin/QaSync.java e roda da raiz do repositório:
 //
-//   java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.2 --alvos copilot,claude --packs java-spring,kafka
-//                                   [--fonte-interna <url | pasta> --versao-interna 1.0.0-rc.2] [--extras agentes,hooks]
+//   java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.3 --alvos copilot,claude --packs java-spring,kafka
+//                                   [--fonte-interna <url | pasta> --versao-interna 1.0.0-rc.3] [--extras agentes,hooks]
 //                                   [--forcar]
 //   java .qa/bin/QaSync.java update [--para 1.1.0] [--forcar]   # aplica a versão do manifesto (ou a nova) e lista o que mudou
 //   java .qa/bin/QaSync.java check                              # CI: falha com drift; avisa quando há versão mais nova

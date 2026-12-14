@@ -9,7 +9,7 @@ aprovacao:                      # preenchida só depois de uma aprovação expl�
   por: ""                       # quem aprovou (git config user.name)
   data: ""                      # AAAA-MM-DDThh:mm
   versao:                       # a versão aprovada; se ficar diferente de versao, o plano precisa ser aprovado de novo
-framework: 1.0.0-rc.2
+framework: 1.0.0-rc.3
 ---
 # <CHAVE> – <título da história>
 

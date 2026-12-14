@@ -10,7 +10,7 @@ O framework **não cria o build**: o esqueleto é o do time (o modelo de projeto
 2. **Instale o framework de IA** (só as regras, skills e packs):
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
 3. Confira que o build passa:

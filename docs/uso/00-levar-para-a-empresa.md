@@ -10,7 +10,7 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
 
 ## 1. O que levar
 
-**O repositório inteiro, na tag `v1.0.0-rc.2`**. Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
+**O repositório inteiro, na tag `v1.0.0-rc.3`**. Não monte um pacote só com uma parte, porque cada peça é usada por alguém:
 
 | Pasta | Quem usa |
 |---|---|
@@ -49,7 +49,7 @@ Este guia mostra o que levar, como chegar lá e o que conferir na rede antes do 
    - **URL:** `https://github.com/ttheusp/lastro-qa.git`;
    - **Username** e **Password:** em branco (o repositório é público);
    - **Projeto:** `<grupo>/qa-framework`, com visibilidade **Internal**.
-2. Confira em *Code > Tags* que a `v1.0.0-rc.2` chegou.
+2. Confira em *Code > Tags* que a `v1.0.0-rc.3` chegou.
 
 ### Versões novas
 
@@ -100,7 +100,7 @@ qaMavenUrl=https://<repositorio-maven-da-empresa>/<caminho-do-proxy-do-maven-cen
 **Teste rápido na máquina da empresa** (prova o Git, o JDK e a CLI do framework, sem Docker):
 
 ```powershell
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.2 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.3 https://<gitlab-da-empresa>/<grupo>/qa-framework.git qa-framework
 ```
 
 ```powershell
@@ -108,7 +108,7 @@ mkdir teste-qa; cd teste-qa
 ```
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api
 ```
 
 ```powershell
@@ -131,7 +131,7 @@ Se a empresa adota o **qa-kit** (projeto à parte, com o repositório dele), acr
 
 ## 6. Checklist antes do primeiro time
 
-- [ ] Projeto `<grupo>/qa-framework` no GitLab, interno, com a tag `v1.0.0-rc.2` protegida.
+- [ ] Projeto `<grupo>/qa-framework` no GitLab, interno, com a tag `v1.0.0-rc.3` protegida.
 - [ ] Token de CI liberado para o grupo dos componentes do piloto.
 - [ ] Pipeline do próprio framework verde, ou com as falhas de rede entendidas.
 - [ ] Teste rápido do item 4 verde numa máquina da empresa.

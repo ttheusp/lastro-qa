@@ -1,14 +1,14 @@
-# Template de CI do qa-framework v1.0.0-rc.2 (Fase 4): os quality gates da arquitetura (docs/01-arquitetura.md, seção 9).
+# Template de CI do qa-framework v1.0.0-rc.3 (Fase 4): os quality gates da arquitetura (docs/01-arquitetura.md, seção 9).
 #
 # Uso no .gitlab-ci.yml do componente (o repositório do framework fica no GitLab corporativo, ADR-0004):
 #
 #   include:
 #     - project: '<grupo>/qa-framework'
-#       ref: 'v1.0.0-rc.2'
+#       ref: 'v1.0.0-rc.3'
 #       file: '/framework/ci/qa-framework.gitlab-ci.yml'
 #   variables:
 #     QA_FRAMEWORK_REPO: 'https://gitlab.example.com/<grupo>/qa-framework.git'   # clone das ferramentas na mesma tag
-#     QA_FRAMEWORK_REF: 'v1.0.0-rc.2'
+#     QA_FRAMEWORK_REF: 'v1.0.0-rc.3'
 #
 # Os jobs ficam no stage "test" (existe por padrão no GitLab) e não dependem uns dos outros. Nenhum job escreve fora
 # do pipeline: os relatórios saem como artefatos.
@@ -29,7 +29,7 @@ variables:
   # Onde estão as ferramentas do framework (tools/). Vazio = clonar QA_FRAMEWORK_REPO na QA_FRAMEWORK_REF.
   QA_FRAMEWORK_DIR: ""
   QA_FRAMEWORK_REPO: ""
-  QA_FRAMEWORK_REF: "v1.0.0-rc.2"
+  QA_FRAMEWORK_REF: "v1.0.0-rc.3"
   # Pasta da aplicação dentro do repositório (raiz = ".").
   QA_APP_DIR: "."
   # Caminhos relativos a QA_APP_DIR, separados por espaço.

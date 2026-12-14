@@ -1,6 +1,6 @@
 id: qa-kit
 descricao: Projetos que usam o qa-kit, o projeto de qualidade à parte (infra de teste por anotação, porta de eventos, convention plugins). Opcional; o framework funciona sem ele (ADR-0021).
-versao: 1.0.0-rc.2
+versao: 1.0.0-rc.3
 requer: [java-spring]
 conhecimento: [padroes.md, diagnostico.md]
 regras: []

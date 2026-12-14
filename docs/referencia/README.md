@@ -2,7 +2,7 @@
 
 Tudo o que o framework oferece, peça por peça: como funciona, os riscos e o arquivo-fonte. Para **usar** o framework, comece pelo [guia rápido](../uso/00-guia-rapido.md) e pelos [guias de uso](../uso/README.md). Esta referência é para quem precisa saber o que acontece por dentro: o mantenedor, o QA que revisa o framework e o dev que quer entender um gate que falhou.
 
-Versão descrita: **1.0.0-rc.2**. Em caso de dúvida, vale o código-fonte citado em cada página.
+Versão descrita: **1.0.0-rc.3**. Em caso de dúvida, vale o código-fonte citado em cada página.
 
 | Página | O que cobre |
 |---|---|

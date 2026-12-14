@@ -2,11 +2,20 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versionamento semântico: a versão do framework está em [framework/VERSAO](framework/VERSAO) e cada versão publicada é uma tag `vX.Y.Z`, que o `QaSync` clona ([ADR-0004](docs/adr/0004-distribuicao-e-sincronizacao-gitlab.md)). **Até a 1.0.0 oficial, as versões são RCs** (`1.0.0-rc.N`, tag `v1.0.0-rc.N`): entre RCs uma quebra é permitida, e cada item diz o que seria numa versão estável (**quebra**, **novo** ou **correção**). A 1.0.0 oficial sai depois do piloto com um time real e da revisão dos nomes provisórios ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md)).
 
-## [Não publicado]
+## [1.0.0-rc.3] - 2026-12-14
+
+Correção da `qa-componente-existente` e documentação de uso revista. Nada quebra para quem está na rc.2: basta o `update --para 1.0.0-rc.3` ([guia 07](docs/uso/07-manter-e-atualizar.md)).
 
 ### Corrigido
 
 - **Correção:** `qa-componente-existente`, replanejamento. Depois de aplicar as respostas do desenvolvedor, a skill relê o diagnóstico inteiro e corrige as frases que ficaram falsas: fontes, origem dos `COMP-n`, contagens, decisões. Antes, sobravam frases da versão anterior, como "o `qa/contexto.md` não existe" ou "nenhuma regra foi confirmada pelo desenvolvedor", que contradiziam a nova (2 de 3 execuções na bateria do [ADR-0020](docs/adr/0020-redistribuicao-de-testes-entre-camadas.md)). Uma linha nova no "Antes de entregar".
+- **Correção:** a validação do replanejamento ([ADR-0020](docs/adr/0020-redistribuicao-de-testes-entre-camadas.md), 6 execuções contra 3) zerou as frases da versão anterior e reduziu as contradições pela metade. Fica um resíduo: fato não confirmado gravado no `qa/contexto.md`, nos dois braços.
+
+### Documentação
+
+- **Novo:** "Recomendações para começar" no [guia de uso](docs/uso/README.md): por onde começar, o que revisar antes de aprovar, o `check` vermelho de propósito (T-28), Docker × embedded e o que ainda não foi validado.
+- **Correção:** os guias de uso cobrem o modo de infra (Testcontainers ou embedded, `-Pinfra`, `CI=true`), o que o agente faz quando o projeto não tem suporte de infra, como aprovar uma exceção à T-28, e três linhas novas em problemas comuns. Toda menção ao qa-kit diz que ele é opcional.
+- **Correção:** a 1.0.0-rc.1 é a primeira versão. Saiu da documentação de uso o histórico das versões 1.0.0 e 2.0.0, cujas tags foram apagadas ([ADR-0024](docs/adr/0024-versionamento-antes-da-1-0.md), nota de 13/12/2026).
 
 ## [1.0.0-rc.2] - 2026-12-12
 

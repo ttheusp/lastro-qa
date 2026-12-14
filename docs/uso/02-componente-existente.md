@@ -19,7 +19,7 @@
 Siga o [01. Primeiro uso](01-primeiro-uso.md). O `init` instala só o framework de IA e **não mexe no build**:
 
 ```powershell
-java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.2 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
+java ..\qa-framework\tools\qa-sync\QaSync.java init --fonte https://<gitlab-da-empresa>/<grupo>/qa-framework.git --versao 1.0.0-rc.3 --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
 Se o componente adotar o qa-kit (item 3), acrescente o pack `qa-kit` em `--packs` (precisa do `java-spring`): ele ensina o agente a escrever com a API do qa-kit. **Só depois** de o build declarar a dependência: com o pack e sem a dependência no build, o agente pergunta antes de acrescentá-la.
@@ -120,12 +120,12 @@ No `.gitlab-ci.yml` do componente:
 ```yaml
 include:
   - project: '<grupo>/qa-framework'
-    ref: 'v1.0.0-rc.2'
+    ref: 'v1.0.0-rc.3'
     file: '/framework/ci/qa-framework.gitlab-ci.yml'
 
 variables:
   QA_FRAMEWORK_REPO: 'https://<gitlab-da-empresa>/<grupo>/qa-framework.git'
-  QA_FRAMEWORK_REF: 'v1.0.0-rc.2'
+  QA_FRAMEWORK_REF: 'v1.0.0-rc.3'
 ```
 
 **Declare o `QA_FRAMEWORK_REF` sempre, igual ao `ref`.** O template traz um valor padrão, mas a variável deixa claro, no MR de atualização, que as ferramentas mudam junto com o template.
@@ -176,7 +176,7 @@ A lista completa de variáveis está no cabeçalho de [framework/ci/qa-framework
 
 ## Checklist
 
-- [ ] MR "Adota qa-framework 1.0.0-rc.2" aceito.
+- [ ] MR "Adota qa-framework 1.0.0-rc.3" aceito.
 - [ ] Pergunta de sanidade no Copilot ok ([01](01-primeiro-uso.md#3-conferir-na-ide)).
 - [ ] Se o time adotou o qa-kit (opcional): nível do qa-kit e das convenções escolhido por módulo.
 - [ ] `component.yaml` aprovado.

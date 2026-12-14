@@ -8,7 +8,7 @@ Procure pela mensagem ou pelo sintoma. Se não estiver aqui, registre no piloto 
 |---|---|---|
 | `Filename too long` no `git clone` ou no `init` | No Windows, a pasta + o caminho mais fundo do repositório (185 caracteres) passam de 260 | Uma vez na máquina: `git config --global core.longpaths true`. Ou clone numa pasta curta, como `C:
 epos` |
-| `git clone ... falhou` | Sem acesso ao projeto do framework, ou a tag não existe | Confira que você clona o framework com o Git (`git clone` da URL). Confira a tag em *Code > Tags*. A `--versao 1.0.0-rc.2` busca a tag `v1.0.0-rc.2` |
+| `git clone ... falhou` | Sem acesso ao projeto do framework, ou a tag não existe | Confira que você clona o framework com o Git (`git clone` da URL). Confira a tag em *Code > Tags*. A `--versao 1.0.0-rc.3` busca a tag `v1.0.0-rc.3` |
 | `fonte não encontrada` | `--fonte` com uma pasta que não existe | Use a URL do GitLab ([01, item 2](01-primeiro-uso.md#2-instalar)) |
 | `a fonte ... está na versão X, e o manifesto pede Y` | `--fonte` aponta para uma pasta local em outra versão | Use a URL do GitLab. Ela clona a tag certa |
 | `packs incompletos no manifesto: ...` | Um pack precisa de outro (por exemplo, `kafka` precisa de `rest-api`) | Acrescente o que a mensagem pede ([01, packs](01-primeiro-uso.md#1-escolher-alvos-e-packs)) |

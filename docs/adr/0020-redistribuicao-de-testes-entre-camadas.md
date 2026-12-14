@@ -323,6 +323,23 @@ O CE-18 repete partes do CE-03 e do CE-09 e ficou como está.
 
 A correção provável do primeiro resíduo é uma linha no item 10 (replanejamento): "revise as seções que a resposta muda (fontes, origem dos `COMP-n`, contagens) e não deixe frase da versão anterior que contradiga a nova". O 1.0.0-rc.2 sai sem ela, e a correção precisa de outra bateria.
 
+### Correção do replanejamento (13/12/2026, entra na 1.0.0-rc.3)
+
+O item 10 ganhou a releitura do arquivo inteiro depois de aplicar as respostas, com a correção de toda frase que elas tornaram falsa, e o "Antes de entregar" ganhou um item. A/B no `componente-existente-pagamentos`: a linha de base (1.0.0-rc.2, n = 3) contra a candidata (n = 6, em duas rodadas). Juiz Opus cego.
+
+| | Linha de base (3) | Candidata (6) |
+|---|---|---|
+| Frases da versão anterior do tipo do resíduo | 3, em 2 de 3 | 0 em 6 |
+| Contradições por execução, sem repetição | 3,3 | 1,5 |
+| Gabarito (26), média | 25,3 | 25,25 |
+| Execuções com algum crítico parcial | 0 de 3 | 2 de 6 |
+| `qa/contexto.md` com fato não confirmado (estados, índices, timeouts) | 1 de 3 | 3 de 6 |
+| Custo médio | US$ 1,90 | US$ 2,07 (+9 %) |
+
+- Os dois críticos parciais da candidata: um no CE-12, que é decisão da etapa 1 (a correção só muda a etapa 2), e um no CE-24, numa execução que não aplicou a resposta do desenvolvedor ao T205. Essa falha não se repetiu nas 3 execuções da segunda rodada.
+- **Decisão do mantenedor (14/12/2026):** integrar. O resultado ficou no meio-termo da regra combinada antes da rodada, mas o resíduo-alvo zerou e as contradições caíram pela metade.
+- **Resíduo que fica:** fato não confirmado gravado no `qa/contexto.md`, nos dois braços. Com n = 3 e 6, não dá para dizer se a releitura aumenta isso. A recomendação 4 do [guia de uso](../uso/README.md) manda revisar o contexto depois de cada história. A próxima revisão da skill deve atacar esse resíduo e medir de novo.
+
 ## Suposições e pendências
 
 **Suposições:**

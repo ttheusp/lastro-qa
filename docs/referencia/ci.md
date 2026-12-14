@@ -48,7 +48,7 @@ Não há job de evidência: ela está em espera ([ADR-0017](../adr/0017-evidenci
 |---|---|---|
 | `QA_FRAMEWORK_DIR` | vazio | Pasta com o framework. Vazio = clonar |
 | `QA_FRAMEWORK_REPO` | vazio | URL git do framework. Obrigatória se `QA_FRAMEWORK_DIR` estiver vazio |
-| `QA_FRAMEWORK_REF` | `v1.0.0-rc.2` | Tag das ferramentas |
+| `QA_FRAMEWORK_REF` | `v1.0.0-rc.3` | Tag das ferramentas |
 | `QA_APP_DIR` | `.` | Pasta da aplicação dentro do repositório |
 | `QA_SYSTEM_MAP_PATHS` | `.qa/system-map` | Fragmento do componente e snapshot do domínio |
 | `QA_COMPONENT_DIRS` | `.` | Pastas de componente de onde o extrator lê os fatos |

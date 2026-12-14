@@ -30,9 +30,9 @@ O código de qualidade que **não depende de IA** (infra de teste por Testcontai
 Precisa de JDK 21 e Git. A CLI `QaSync` é um único arquivo Java, sem dependências.
 
 ```bash
-git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.2 https://github.com/ttheusp/lastro-qa.git lastro-qa
+git clone -c core.longpaths=true --depth 1 --branch v1.0.0-rc.3 https://github.com/ttheusp/lastro-qa.git lastro-qa
 cd meu-componente
-java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.2 \
+java ../lastro-qa/tools/qa-sync/QaSync.java init --fonte https://github.com/ttheusp/lastro-qa.git --versao 1.0.0-rc.3 \
      --alvos copilot --packs java-spring,rest-api,kafka,postgresql
 ```
 
@@ -81,7 +81,7 @@ O passo a passo completo está nos **[guias de uso](docs/uso/README.md)**:
 
 **Em espera** ([ADR-0017](docs/adr/0017-evidencia-em-espera.md)): a coleta de evidência (módulo `kit-evidence`, skill `qa-evidencias`) e o relatório (`qa-relatorio`) saíram da distribuição e vão voltar como biblioteca própria. O código está guardado em [framework/em-espera/](framework/em-espera/README.md).
 
-## Situação (versão 1.0.0-rc.2)
+## Situação (versão 1.0.0-rc.3)
 
 | Agente | Formato gerado | Situação |
 |---|---|---|

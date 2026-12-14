@@ -23,7 +23,7 @@ lastro-qa/
 │   └── pesquisa/                     # Registros datados de pesquisa (formatos, MCP, stack, execução headless)
 │
 ├── framework/                        # ★ FONTE ÚNICA DE VERDADE (editar aqui, nunca em dist/)
-│   ├── VERSAO                        # Versão do framework (1.0.0-rc.2)
+│   ├── VERSAO                        # Versão do framework (1.0.0-rc.3)
 │   ├── nucleo/                       # N1 – núcleo corporativo
 │   │   ├── nucleo.md                 #   Fonte do bloco sempre presente (vira o bloco do AGENTS.md)
 │   │   └── regras/                   #   Regras com escopo por caminho (codigo-de-teste-java.md, T-01 a T-27)
@@ -144,7 +144,7 @@ Exemplo do manifesto (`.qa/qa-framework.properties`):
 
 ```properties
 # Versão do framework aplicada (tag semver)
-versao=1.0.0-rc.2
+versao=1.0.0-rc.3
 # Fontes, em ordem de composição (ADR-0005). URLs fictícias.
 fonte.publico=https://gitlab.example.com/qa/framework-qa.git
 # fonte.interno=https://gitlab.example.com/qa/framework-qa-interno.git

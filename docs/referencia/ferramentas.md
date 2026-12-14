@@ -28,7 +28,7 @@ O CI faz o mesmo: clona o framework na tag de `QA_FRAMEWORK_REF` e chama `$QA_FR
 **Comando** (na raiz do repositório do time; a cópia instalada fica em `.qa/bin/QaSync.java`):
 
 ```text
-java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.2 [--alvos copilot,claude,codex] [--packs java-spring,...]
+java .qa/bin/QaSync.java init   --fonte <url git | pasta> --versao 1.0.0-rc.3 [--alvos copilot,claude,codex] [--packs java-spring,...]
                                 [--fonte-interna <url | pasta> --versao-interna X.Y.Z] [--extras agentes,hooks]
                                 [--forcar] [--copilot-instrucoes agents-md|copilot-instructions]
 java .qa/bin/QaSync.java update [--para X.Y.Z] [--forcar]
@@ -58,8 +58,8 @@ No primeiro `init`, a CLI ainda não está no repositório: rode a do clone do f
 - **Conflitos.** Arquivo gerenciado editado à mão, ou arquivo do time no caminho de um gerenciado: a CLI lista os conflitos e **não grava nada**. `--forcar` sobrescreve.
 - **Nunca toca:** `.qa/local/` depois de criado.
 - **Repositório que vem da 1.0.0-rc.1** (com `.qa/kit/`, `.qa/build-logic/` e `.qa/qa.versions.toml` no lock): o `update` **não apaga** esses arquivos, porque o build do time pode ligá-los (`includeBuild`) e apagar o quebraria. Ele só os tira do lock (deixam de ser gerenciados), remove do manifesto as chaves `kit=` e `perfil=` (que antes dão um AVISO, nunca erro) e imprime um AVISO com o caminho da migração ([guia 07](../uso/07-manter-e-atualizar.md#migrar-da-100-rc1-para-a-100-rc2)). O `check` repete o aviso enquanto esses arquivos existirem, sem falhar. Quem os apaga é o time, depois que o build deixa de ligá-los.
-- **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.2`).
-- **Versões** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): `MAJOR.MINOR.PATCH` com pré-release opcional (`1.0.0-rc.1`), sem `v` na frente e sem metadado de build; o formato é conferido antes de clonar. A ordem segue o semver (`1.0.0-rc.1 < 1.0.0-rc.2 < 1.0.0-rc.10 < 1.0.0`). Na faixa `^X.Y[.Z][-pré]`, uma versão estável satisfaz se tiver a mesma MAJOR e não for menor que a mínima, e uma pré-release só satisfaz se for **exatamente** a mínima (entre RCs pode haver quebra). `^0.x` é recusada. O `check` avisa da estável mais nova; RC só para quem já está numa RC.
+- **Overlay interno** (`--fonte-interna`): acrescenta packs e arquivos de pack (N2). Não pode ter `<alvo>/base` nem sobrescrever arquivo do núcleo (N1), e declara em `dist/overlay.properties` a faixa do público que aceita (`requer-publico=^1.0.0-rc.3`).
+- **Versões** ([ADR-0024](../adr/0024-versionamento-antes-da-1-0.md)): `MAJOR.MINOR.PATCH` com pré-release opcional (`1.0.0-rc.1`), sem `v` na frente e sem metadado de build; o formato é conferido antes de clonar. A ordem segue o semver (`1.0.0-rc.1 < 1.0.0-rc.3 < 1.0.0-rc.10 < 1.0.0`). Na faixa `^X.Y[.Z][-pré]`, uma versão estável satisfaz se tiver a mesma MAJOR e não for menor que a mínima, e uma pré-release só satisfaz se for **exatamente** a mínima (entre RCs pode haver quebra). `^0.x` é recusada. O `check` avisa da estável mais nova; RC só para quem já está numa RC.
 - **Limite do Codex.** Se o `AGENTS.md` passar de 32.768 bytes com o alvo `codex`, a CLI avisa: o Codex ignora o que passa do limite.
 - **Extras.** `agentes` instala os agentes do alvo. `hooks` instala o [QaGuard](#qaguard) em `.qa/bin/` e a configuração do hook; no Claude Code e no Codex, a configuração só é criada se o arquivo não existir (se existir e não chamar o QaGuard, a CLI avisa o que acrescentar).
 
